@@ -1,0 +1,84 @@
+"""Exercise the desktop with a fresh private home and an actual display."""
+import argparse
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+import tkinter as tk
+from pathlib import Path
+
+from reflow.desktop import Desktop
+from reflow.models import GiB
+
+
+def wait(root, predicate):
+    end = time.monotonic() + 45
+    while time.monotonic() < end:
+        root.update()
+        if predicate():
+            root.update_idletasks()
+            return
+        time.sleep(.02)
+    raise TimeoutError("desktop did not reach expected state")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--capture", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as home:
+        root = tk.Tk()
+        errors = []
+        root.report_callback_exception = lambda kind, value, trace: errors.append(str(value))
+        ui = Desktop(root, Path(home))
+        try:
+            wait(root, lambda: not ui.busy and ui.plan is not None)
+            if ui.plan["name"] != "qwen35-08b" or ui.ready:
+                raise AssertionError("bad starting model or running state")
+            if not ui.keys["server"].instate(["disabled"]):
+                raise AssertionError("start enabled without local weights")
+            ui.selector.current(1)
+            wait(root, lambda: ui.plan and ui.plan["name"] == "qwen3-06b")
+            ui.slots.set("4")
+            wait(root, lambda: ui.plan and ui.plan["workload"]["concurrency"] == 4)
+            if ui.plan["kv"] != 7 * GiB // 4:
+                raise AssertionError("incorrect slot update")
+            for w, h in ((710,650), (876,728), (1120,810)):
+                root.geometry(f"{w}x{h}+0+0")
+                wait(root, lambda: root.winfo_width() == w and root.winfo_height() == h)
+                bounds = []
+                def inspect(parent):
+                    for child in parent.winfo_children():
+                        if not child.winfo_ismapped():
+                            raise AssertionError(f"unmapped content {child}")
+                        x = child.winfo_rootx() - root.winfo_rootx()
+                        y = child.winfo_rooty() - root.winfo_rooty()
+                        x1 = x + child.winfo_width()
+                        y1 = y + child.winfo_height()
+                        if x < -1 or y < -1 or x1 > w+1 or y1 > h+1:
+                            raise AssertionError(f"clipped {child}: {x,y,x1,y1} in {w,h}")
+                        if isinstance(child, tk.Label) and child.winfo_reqwidth() > child.winfo_width()+2:
+                            raise AssertionError(f"label clipped: {child.cget('text')}")
+                        if isinstance(child, tk.Label) and child.winfo_reqheight() > child.winfo_height()+2:
+                            raise AssertionError(f"row clipped: {child.cget('text')}")
+                        bounds.append((x,y,x1,y1))
+                        inspect(child)
+                inspect(root)
+                print(f"{w}x{h} checked {len(bounds)} widgets")
+                if args.capture and w == 876 and shutil.which("import"):
+                    subprocess.run(["import", "-window", str(root.winfo_id()), str(args.capture)], check=True)
+            ui.slots.set("0")
+            wait(root, lambda: ui.plan is None and ui.changed is None)
+            if not ui.keys["fetch"].instate(["disabled"]):
+                raise AssertionError("invalid concurrency allowed")
+            ui.slots.set("2")
+            wait(root, lambda: ui.plan and ui.plan["workload"]["concurrency"] == 2)
+            if errors:
+                raise AssertionError(errors)
+        finally:
+            root.destroy()
+
+
+if __name__ == "__main__":
+    main()
