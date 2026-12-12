@@ -30,12 +30,26 @@ def content(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verify_app(app, test_dir):
+def verify_app(app, test_dir, *, native=False):
     for code in (BASE / "reflow").glob("*.py"):
         check(content(code) == content(app / "reflow" / code.name), f"{code.name} differs")
     check(content(app / "start.py") == content(BASE / "packaging/start.py"), "launcher mismatch")
     for name in ("LICENSE", "SECURITY.md", "NOTICE", "README.md"):
         check(content(app / name) == content(BASE / name), f"{name} mismatch")
+    for src in (BASE / "runtime/licenses").glob("*.txt"):
+        check(content(app / "runtime/licenses" / src.name) == content(src), "missing component license")
+    check((app / "reflow/bin").is_dir() == native, "unexpected package type")
+    if native:
+        binary_root = app / "reflow/bin"
+        check((binary_root / "magnitude-THIRD-PARTY.txt").stat().st_size > 1000, "incomplete attributions")
+        for engine, flag in (("magnitude", "--help"), ("llama", "--version")):
+            manifest = json.loads((binary_root / (engine + ".json")).read_bytes())
+            binary = binary_root / manifest["binary"]
+            check(binary.parent == binary_root and binary.is_file(), "worker path mismatch")
+            check(content(binary) == manifest["sha256"], "sealed worker mismatch")
+            check((binary_root / (engine + "-LICENSE.txt")).is_file(), "upstream license missing")
+            subprocess.run([str(binary), flag], check=True, capture_output=True, timeout=30, cwd=test_dir)
+        print("  extracted native executables verified")
     check(not any(p.name.startswith(".env") or p.suffix in {".gguf", ".key", ".pem", ".part"}
                   for p in app.rglob("*")), "private file in package")
     result = subprocess.run([sys.executable, "-I", "-B", str(app / "start.py"),
@@ -75,7 +89,7 @@ def linux(pkg, target):
     check("Exec=/usr/bin/reflow desktop" in (root / "share/applications/reflow.desktop").read_text(),
           "desktop entry mismatch")
     check((root / "bin/reflow").stat().st_mode & 0o111, "missing CLI executable bit")
-    verify_app(root / "lib/reflow", target)
+    verify_app(root / "lib/reflow", target, native="-native-" in pkg.name)
 
 
 def windows(pkg, target):
@@ -86,7 +100,7 @@ def windows(pkg, target):
     for name in ("Install.cmd", "Uninstall.cmd", "setup.py", "app/Desktop.cmd", "app/reflow.cmd"):
         check((target / name).is_file(), f"missing {name}")
     check(files(target / "app") == json.loads((target / "app" / MARKER).read_text()), "payload drift")
-    verify_app(target / "app", target)
+    verify_app(target / "app", target, native="-native-" in pkg.name)
 
 
 def mac(pkg, target):
@@ -105,7 +119,7 @@ def mac(pkg, target):
         check(command.stat().st_mode & 0o111, "desktop launcher not executable")
         subprocess.run(["/bin/sh", "-n", str(command)], check=True)
         subprocess.run(["/bin/sh", "-n", str(bundles[0].parents[1] / "usr/local/bin/reflow")], check=True)
-    verify_app(bundle / "Resources", target)
+    verify_app(bundle / "Resources", target, native="-native-" in pkg.name)
 
 
 def main():

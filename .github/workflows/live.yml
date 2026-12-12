@@ -37,7 +37,7 @@ jobs:
           path: |
             reflow/bin
             build/stock-magnitude-engine
-          key: workers-v1-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/lock.json', 'tools/build.py') }}
+          key: workers-v2-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py') }}
           fail-on-cache-miss: false
       - name: Prepare verified inputs
         run: |

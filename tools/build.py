@@ -9,9 +9,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__:
+    from . import notices
+else:
+    import notices
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "runtime/lock.json").read_text())
 PATCH = ROOT / "runtime/reflow.patch"
+FALLBACK_PATCH = ROOT / "runtime/llama.patch"
 BIN = ROOT / "reflow/bin"
 SUFFIX = ".exe" if os.name == "nt" else ""
 
@@ -25,11 +31,11 @@ def hash_file(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def check_inputs(source):
-    for name, expected in LOCK["magnitude"]["inputs"].items():
+def check_inputs(source, engine="magnitude"):
+    for name, expected in LOCK[engine]["inputs"].items():
         if hash_file(source / name) != expected:
             raise ValueError(f"unexpected Magnitude input {name}")
-    run("git", "apply", "--check", PATCH, cwd=source)
+    run("git", "apply", "--check", PATCH if engine == "magnitude" else FALLBACK_PATCH, cwd=source)
 
 
 def git(repo, *args):
@@ -80,7 +86,7 @@ def magnitude(source, args):
             run("cargo", "test", "--locked", "-p", "magnitude-serving", "-p", "magnitude-scheduler",
                 "--lib", "--target-dir", dest, "-j", args.jobs, *(["--offline"] if args.offline else []),
                 cwd=source / "inference")
-        run(*cmd, cwd=source / "inference")
+        notices.build(cmd, source / "inference", BIN / "magnitude-THIRD-PARTY.txt")
         install(exe, BIN / ("reflow-engine" + SUFFIX))
     finally:
         run("git", "apply", "--reverse", PATCH, cwd=source)
@@ -88,11 +94,22 @@ def magnitude(source, args):
 
 
 def llama(source, args):
+    check_inputs(source, "llama")
+    run("git", "apply", FALLBACK_PATCH, cwd=source)
+    try:
+        build_llama(source, args)
+    finally:
+        run("git", "apply", "--reverse", FALLBACK_PATCH, cwd=source)
+    check_inputs(source, "llama")
+
+
+def build_llama(source, args):
     build = ROOT / "build/llama-build"
     flags = ["-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=OFF", "-DGGML_NATIVE=OFF",
              "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_SERVER=ON",
-             "-DLLAMA_BUILD_TOOLS=ON", "-DLLAMA_CURL=OFF", "-DLLAMA_SERVER_SSL=OFF",
-             "-DLLAMA_BUILD_WEBUI=OFF", "-DLLAMA_SERVER_WEBUI=OFF", "-DGGML_OPENMP=OFF",
+             "-DLLAMA_BUILD_TOOLS=ON", "-DLLAMA_BUILD_APP=OFF", "-DLLAMA_OPENSSL=OFF",
+             "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF", "-DLLAMA_CONNECT=OFF",
+             "-DLLAMA_SUBPROCESS=OFF", "-DGGML_OPENMP=OFF",
              "-DGGML_CUDA=" + ("ON" if args.cuda else "OFF")]
     if platform.system() == "Darwin":
         flags += ["-DGGML_METAL=ON", "-DGGML_METAL_EMBED_LIBRARY=ON"]
@@ -115,7 +132,7 @@ def main():
     ap.add_argument("--check-inputs", type=Path, help="verify a read-only local source selection")
     args = ap.parse_args()
     if args.check_inputs is not None:
-        check_inputs(args.check_inputs.resolve())
+        check_inputs(args.check_inputs.resolve(), args.only or "magnitude")
         return
     if args.jobs < 1:
         ap.error("choose a positive job count")
@@ -128,7 +145,7 @@ def main():
             install(source / "NOTICE", BIN / (name + "-NOTICE.txt"))
         output = BIN / (("reflow-engine" if name == "magnitude" else "llama-server") + SUFFIX)
         manifest = {"name": name, "commit": LOCK[name]["commit"], "binary": output.name,
-                    "sha256": hash_file(output), "patch": hash_file(PATCH) if name == "magnitude" else None}
+                    "sha256": hash_file(output), "patch": hash_file(PATCH if name == "magnitude" else FALLBACK_PATCH)}
         (BIN / (name + ".json")).write_text(json.dumps(manifest, indent=2) + "\n")
         print(json.dumps(manifest))
 

@@ -1,0 +1,189 @@
+--- a/tools/server/server-chat.cpp
++++ b/tools/server/server-chat.cpp
+@@ -667,6 +667,18 @@
+     // Handle Anthropic-specific output_config param
+     if (body.contains("output_config")) {
+         json output_config = json_value(body, "output_config", json::object());
++        // Reflow uses the same grammar as the Chat Completions handler.
++        if (output_config.contains("format")) {
++            const auto & format = output_config.at("format");
++            if (!format.is_object() || format.value("type", "") != "json_schema" ||
++                    !format.contains("schema") || !format.at("schema").is_object()) {
++                throw std::invalid_argument("expected output_config.format with a JSON schema");
++            }
++            oai_body["response_format"] = {
++                {"type", "json_schema"},
++                {"json_schema", {{"name", "message"}, {"schema", format.at("schema")}}}
++            };
++        }
+         std::string effort = json_value(output_config, "effort", std::string());
+         if (!effort.empty()) {
+             oai_body["reasoning_effort"] = effort;
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -448,6 +448,11 @@
+     std::string oai_resp_reasoning_id;
+     std::string oai_resp_message_id;
+ 
++    // Reflow carries Messages block state into the final partial parse.
++    bool had_thinking = false;
++    bool had_text = false;
++    size_t started_tools = 0;
++
+     virtual bool is_stop() override {
+         return true; // in stream mode, final responses are considered stop
+     }
+@@ -456,6 +461,9 @@
+ 
+     virtual void update(task_result_state & state) override {
+         is_updated = true;
++        had_thinking = state.thinking_block_started;
++        had_text = state.text_block_started;
++        started_tools = state.chat_msg.tool_calls.size();
+         oaicompat_msg = state.update_chat_msg(content, false, oaicompat_msg_diffs);
+ 
+         oai_resp_id = state.oai_resp_id;
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -676,6 +676,17 @@
+             {"call_id",   "call_" + tool_call.id},
+             {"name",      tool_call.name}
+         };
++        // The final arguments event belongs to the same item as its deltas.
++        server_sent_events.push_back(json {
++            {"event", "response.function_call_arguments.done"},
++            {"data", json {
++                {"type", "response.function_call_arguments.done"},
++                {"output_index", item_output_index},
++                {"item_id", "fc_" + tool_call.id},
++                {"arguments", tool_call.arguments},
++                {"name", tool_call.name}
++            }}
++        });
+         server_sent_events.push_back(json {
+             {"event", "response.output_item.done"},
+             {"data", json {
+@@ -801,6 +812,24 @@
+     return res;
+ }
+ 
++// A Messages stream has one open block. Close it before emitting a new one.
++static void reflow_close_previous(json & events, size_t next, bool thinking) {
++    if (next == 0) {
++        return;
++    }
++    if (thinking && next == 1) {
++        events.push_back({
++            {"event", "content_block_delta"},
++            {"data", {{"type", "content_block_delta"}, {"index", 0},
++                      {"delta", {{"type", "signature_delta"}, {"signature", ""}}}}}
++        });
++    }
++    events.push_back({
++        {"event", "content_block_stop"},
++        {"data", {{"type", "content_block_stop"}, {"index", next - 1}}}
++    });
++}
++
+ json server_task_result_cmpl_final::to_json_anthropic_stream() {
+     json events = json::array();
+ 
+@@ -817,9 +846,12 @@
+     size_t thinking_block_index = 0;
+     size_t text_block_index     = has_thinking ? 1 : 0;
+ 
+-    bool thinking_block_started = false;
+-    bool text_block_started     = false;
++    bool thinking_block_started = had_thinking;
++    bool text_block_started     = had_text;
+     std::unordered_set<size_t> tool_calls_started;
++    for (size_t i = 0; i < started_tools; ++i) {
++        tool_calls_started.insert(i);
++    }
+ 
+     for (const auto & diff : oaicompat_msg_diffs) {
+         // handle thinking/reasoning content
+@@ -855,6 +887,7 @@
+         // handle regular text content
+         if (!diff.content_delta.empty()) {
+             if (!text_block_started) {
++                reflow_close_previous(events, text_block_index, has_thinking);
+                 events.push_back({
+                     {"event", "content_block_start"},
+                     {"data", {
+@@ -887,6 +920,7 @@
+             size_t content_block_index = (has_thinking ? 1 : 0) + (has_text ? 1 : 0) + diff.tool_call_index;
+ 
+             if (tool_calls_started.find(diff.tool_call_index) == tool_calls_started.end()) {
++                reflow_close_previous(events, content_block_index, has_thinking);
+                 const auto & full_tool_call = oaicompat_msg.tool_calls[diff.tool_call_index];
+ 
+                 events.push_back({
+@@ -920,50 +954,7 @@
+         }
+     }
+ 
+-    // close content blocks in order
+-    if (has_thinking) {
+-        // Anthropic API requires a signature_delta before closing thinking blocks
+-        // We use an empty signature since we can't generate a cryptographic signature for local models
+-        events.push_back({
+-            {"event", "content_block_delta"},
+-            {"data", {
+-                {"type", "content_block_delta"},
+-                {"index", thinking_block_index},
+-                {"delta", {
+-                    {"type", "signature_delta"},
+-                    {"signature", ""}
+-                }}
+-            }}
+-        });
+-        events.push_back({
+-            {"event", "content_block_stop"},
+-            {"data", {
+-                {"type", "content_block_stop"},
+-                {"index", thinking_block_index}
+-            }}
+-        });
+-    }
+-
+-    if (has_text) {
+-        events.push_back({
+-            {"event", "content_block_stop"},
+-            {"data", {
+-                {"type", "content_block_stop"},
+-                {"index", text_block_index}
+-            }}
+-        });
+-    }
+-
+-    for (size_t i = 0; i < num_tool_calls; i++) {
+-        size_t content_block_index = (has_thinking ? 1 : 0) + (has_text ? 1 : 0) + i;
+-        events.push_back({
+-            {"event", "content_block_stop"},
+-            {"data", {
+-                {"type", "content_block_stop"},
+-                {"index", content_block_index}
+-            }}
+-        });
+-    }
++    reflow_close_previous(events, size_t(has_thinking) + size_t(has_text) + num_tool_calls, has_thinking);
+ 
+     events.push_back({
+         {"event", "message_delta"},
+@@ -1421,6 +1412,7 @@
+         // handle regular text content
+         if (!diff.content_delta.empty()) {
+             if (!text_started) {
++                reflow_close_previous(events, text_block_index, anthropic_has_reasoning);
+                 events.push_back({
+                     {"event", "content_block_start"},
+                     {"data", {
+@@ -1454,6 +1446,7 @@
+             size_t content_block_index = (anthropic_has_reasoning ? 1 : 0) + (text_started ? 1 : 0) + diff.tool_call_index;
+ 
+             if (!diff.tool_call_delta.name.empty()) {
++                reflow_close_previous(events, content_block_index, anthropic_has_reasoning);
+                 events.push_back({
+                     {"event", "content_block_start"},
+                     {"data", {

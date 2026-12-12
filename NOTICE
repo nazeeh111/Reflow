@@ -4,6 +4,13 @@ Copyright 2026 Reflow contributors
 The runtime overlay modifies the standalone Magnitude engine CLI,
 Copyright Magnitude contributors, Apache License 2.0.
 https://github.com/magnitudedev/magnitude
-See runtime/README.md for the exact upstream revision and changes.
+The CPU fallback modifies llama.cpp, Copyright the ggml authors,
+MIT License. Its modifications adapt the Responses and Messages APIs.
+https://github.com/ggml-org/llama.cpp
+
+See runtime/README.md for upstream revisions and modifications.
+Native packages include upstream licenses under reflow/bin and
+supporting third-party notices under runtime/licenses. The compiled
+Rust dependency inventory is in reflow/bin/magnitude-THIRD-PARTY.txt.
 
 Model weights are not included. Each model remains subject to its own license.

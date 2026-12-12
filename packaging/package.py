@@ -52,6 +52,10 @@ def app(root, native):
         write(root / name, (BASE / name).read_bytes())
     write(root / "start.py", (BASE / "packaging/start.py").read_bytes())
     write(root / "versions.json", (BASE / "runtime/lock.json").read_bytes())
+    for pattern in ("docs/*.md", "runtime/*.md", "runtime/*.patch", "runtime/licenses/*.txt", "research/*.md"):
+        for file in sorted(BASE.glob(pattern)):
+            write(root / file.relative_to(BASE), file.read_bytes())
+    write(root / "runtime/lock.json", (BASE / "runtime/lock.json").read_bytes())
     if native:
         versions = json.loads((BASE / "runtime/lock.json").read_text())
         for name in ("magnitude", "llama"):
@@ -67,11 +71,14 @@ def app(root, native):
             with binary.open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != metadata["sha256"]:
                     raise ValueError("worker digest mismatch")
-            if name == "magnitude" and metadata["patch"] != hashlib.sha256((BASE / "runtime/reflow.patch").read_bytes()).hexdigest():
+            patch = BASE / "runtime" / ("reflow.patch" if name == "magnitude" else "llama.patch")
+            if metadata["patch"] != hashlib.sha256(patch.read_bytes()).hexdigest():
                 raise ValueError("worker patch mismatch")
             dest = root / "reflow/bin"
             dest.mkdir(exist_ok=True)
             shutil.copy2(binary, dest / binary.name)
+            if name == "magnitude":
+                shutil.copy2(folder / "magnitude-THIRD-PARTY.txt", dest)
             for extra in (manifest, folder / (name + "-LICENSE.txt"), folder / (name + "-NOTICE.txt")):
                 if extra.name.endswith("-NOTICE.txt") and not extra.exists():
                     continue

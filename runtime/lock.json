@@ -10,6 +10,11 @@
   },
   "llama": {
     "repository": "https://github.com/ggml-org/llama.cpp.git",
-    "commit": "aa16847d7c49c1094d076dc8e1cdd2413b485a98"
+    "commit": "aa16847d7c49c1094d076dc8e1cdd2413b485a98",
+    "inputs": {
+      "tools/server/server-chat.cpp": "ddf7b177d217369cea3ba67127d8f7e8c1d8c0aed146263ab765dd3d2106d04a",
+      "tools/server/server-task.h": "9c90e40a9dd8b527cb401464efe9a328cdb657fb439ea12f3354748130faf3f3",
+      "tools/server/server-task.cpp": "fcd51200c59b3b8caf93c898831f2e9a9491fd4ba69b865887b9442370f28faf"
+    }
   }
 }

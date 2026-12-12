@@ -9,7 +9,7 @@ on:
         default: all
   push:
     branches: [main]
-    paths: ['.github/workflows/native.yml', 'runtime/reflow.patch', 'runtime/lock.json', 'tools/build.py']
+    paths: ['.github/workflows/native.yml', 'runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py']
 permissions:
   contents: read
 
@@ -23,11 +23,13 @@ jobs:
           - {os: macos-15, platform: macos}
           - {os: windows-2025, platform: windows}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 145
+    timeout-minutes: 260
     env:
       PYTHONUTF8: '1'
       CARGO_TERM_COLOR: never
       CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_STRIP: symbols
       CMAKE_BUILD_PARALLEL_LEVEL: '2'
     defaults:
       run:
@@ -51,7 +53,7 @@ jobs:
           path: |
             reflow/bin
             build/stock-magnitude-engine
-          key: workers-v1-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/lock.json', 'tools/build.py') }}
+          key: workers-v2-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py') }}
       - name: Build pinned workers
         if: steps.enabled.outputs.build == 'true' && steps.workers.outputs.cache-hit != 'true'
         run: |
