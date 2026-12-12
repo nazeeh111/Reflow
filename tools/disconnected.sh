@@ -13,14 +13,16 @@ if [ "$EXPERIMENT" = "guided" ]; then
         export CODEX_HOME="$PWD/work/sandbox-home"
         binary="$PWD/work/codex/codex"
         cd work/empty
-        "$binary" sandbox linux --help | head -30 || true
-        timeout 20 "$binary" sandbox linux -c 'sandbox_mode="read-only"' -- /usr/bin/printf 'sandbox self-test succeeded\n' || echo "sandbox self-test exit $?"
+        timeout 20 "$binary" sandbox -c 'sandbox_mode="read-only"' -- /usr/bin/printf 'sandbox self-test succeeded\n'
     )
 fi
 if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "agent" ]; then
+    exec python -m tools.agent_suite "$MODEL" --home work/profile --codex work/codex/codex --output evidence/live/observations.jsonl
+fi
 if [ "$EXPERIMENT" = "frozen" ]; then
     exec python -m research.frozen "$MODEL" --home work/profile --output evidence/live/paired.jsonl
 fi

@@ -57,7 +57,7 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
     secret = token(home)
     output = home / f"startup-{mode}.log"
     if mode == "product":
-        module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" else "reflow"
+        module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" and os.environ.get("EXPERIMENT") == "guided" else "reflow"
         cmd = [sys.executable, "-m", module, "--home", str(home), "serve", name, "--port", str(port),
                "--context", str(context), "--concurrency", str(slots), "--prefill", str(prefill)]
         if threads is not None:

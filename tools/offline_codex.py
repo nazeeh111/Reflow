@@ -32,7 +32,7 @@ def isolation():
             and all(x.split()[-1] == "lo" for x in routes6 if x.strip()))
 
 
-def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False):
+def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False, ticket_only=False):
     binary = Path(binary).resolve(strict=True)
     if digest(binary) != trusted_sha256:
         raise ValueError("Codex CLI differs from the trusted artifact")
@@ -64,6 +64,10 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
         question = ("Use exec_command with cmd set to cat counts.txt in the current directory. "
                     "Wait for its output. Reply with the exact ticket, then /, then red plus blue "
                     "as one decimal integer. No other text.")
+    if ticket_only:
+        secret = nonce
+        question = ("Read counts.txt in this folder with a local tool. Return only the value "
+                    "following ticket= on the first line. No surrounding text or formatting.")
     command, env = agent.command(profile, question, binary, json_events=True)
     env["HOME"] = str(case)
     env["USERPROFILE"] = str(case)
@@ -144,13 +148,15 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
     served = responses["responses_started"] >= responses["responses_completed"] >= 2
     correct = (final.strip() == secret and file_observed and unchanged and status == 0
                and same and served and isolation() and digest(binary) == trusted_sha256)
-    return {"model": name, "guided_command": guided, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
+    return {"model": name, "task": "ticket" if ticket_only else "ticket-and-sum", "guided_command": guided, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
             "weights_sha256": before["sha256"], "worker_sha256": before["worker_sha256"],
             "codex_sha256": digest(Path(binary).resolve()), "worker_unchanged": same,
             "network": "Linux loopback only", "tool_executions": len(commands), **responses,
             "command_attempts": attempts, "completed_items": items, "ticket_returned": nonce in final,
             "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
-            "file_unchanged": unchanged, "answer_correct": final.strip() == secret, "correct": correct}
+            "file_unchanged": unchanged, "answer_correct": final.strip() == secret,
+            "expected_sha256": hashlib.sha256(secret.encode()).hexdigest(),
+            "actual_sha256": hashlib.sha256(final.strip().encode()).hexdigest(), "correct": correct}
 
 
 def main():
