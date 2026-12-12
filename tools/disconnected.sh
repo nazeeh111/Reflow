@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -eu
 test "$(id -u)" != "0"
-test "$(ls /sys/class/net)" = lo
-test -z "$(ip route list default)"
+python -c 'from tools.offline_codex import isolation; import sys; sys.exit(0 if isolation() else "unexpected network interface or route")'
+test -z "$(ip -4 route list default)"
+test -z "$(ip -6 route list default)"
 python -m unittest discover
 if [ "$EXPERIMENT" = "smoke" ]; then
     flags=()

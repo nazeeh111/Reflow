@@ -374,7 +374,8 @@ def select(tuned, candidates):
 def run(args):
     arms = grid(args.concurrency, args.kv_mib<<20)
     gpu = device()
-    if platform.system() != "Linux" or set(p.name for p in Path("/sys/class/net").iterdir()) != {"lo"}:
+    from tools.offline_codex import isolation
+    if not isolation():
         raise RuntimeError("run inside a disconnected Linux network namespace with only loopback")
     if importlib.metadata.version("vllm") != VLLM:
         raise RuntimeError("expected vLLM version "+VLLM)

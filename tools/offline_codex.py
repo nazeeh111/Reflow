@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -20,9 +21,14 @@ def isolation():
     """Recognize a Linux namespace with no external interfaces or routes."""
     if sys.platform != "linux":
         return False
-    names = {p.name for p in Path("/sys/class/net").iterdir()}
+    # unshare --net keeps the outer mount namespace. sysfs may still list
+    # the host's interfaces. Ask the kernel from the current net namespace.
+    names = {name for _, name in socket.if_nameindex()}
     routes = Path("/proc/net/route").read_text().splitlines()[1:]
-    return names == {"lo"} and all(x.split()[0] == "lo" for x in routes if x.strip())
+    ipv6 = Path("/proc/net/ipv6_route")
+    routes6 = ipv6.read_text().splitlines() if ipv6.exists() else []
+    return (names == {"lo"} and all(x.split()[0] == "lo" for x in routes if x.strip())
+            and all(x.split()[-1] == "lo" for x in routes6 if x.strip()))
 
 
 def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):

@@ -67,7 +67,7 @@ jobs:
         run: |
           sudo unshare --net bash -euc '
             ip link set lo up
-            test "$(ls /sys/class/net)" = lo
+            ip -o link show
             cd "$1"
             exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/profile" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" MODEL="$6" EXPERIMENT="$7" bash tools/disconnected.sh
           ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$MODEL" "$EXPERIMENT"
