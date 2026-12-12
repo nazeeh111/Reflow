@@ -1,0 +1,192 @@
+import hashlib
+import io
+import json
+import os
+import struct
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from reflow import agent
+from reflow.cli import main
+from reflow.engine import launch
+from reflow.models import (CATALOG, GiB, Library, check_source, digest, fetch_part, inspect_gguf,
+                           private_dir, token)
+from reflow.plan import Workload, estimate
+
+
+def encoded(s):
+    return struct.pack("<Q", len(s)) + s.encode()
+
+
+def fixture(extra=(), arch="qwen3"):
+    fields = [("general.architecture", arch), ("general.license", "apache-2.0"),
+              (arch+".block_count", 28), (arch+".attention.head_count", 16),
+              (arch+".attention.head_count_kv", 8), (arch+".attention.key_length", 128),
+              (arch+".embedding_length", 1024), (arch+".context_length", 40960), *extra]
+    data = struct.pack("<4sIQQ", b"GGUF", 3, 1, len(fields))
+    for name, value in fields:
+        data += encoded(name)
+        if isinstance(value, str):
+            data += struct.pack("<I", 8) + encoded(value)
+        else:
+            data += struct.pack("<II", 4, value)
+    data += encoded("tensor") + struct.pack("<IQIQ", 1, 4, 0, 0)
+    return data.ljust((len(data)+31)//32*32, b"\0") + bytes(16)
+
+
+class Transfer(io.BytesIO):
+    def __init__(self, data, status=200, **headers):
+        super().__init__(data)
+        self.status = status
+        self.headers = headers
+
+    def open(self, request, timeout):
+        self.request = request
+        return self
+
+    def geturl(self):
+        return "https://huggingface.co/sample.gguf"
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.lib = Library(self.home)
+        self.src = self.home / "trusted.gguf"
+        self.src.write_bytes(fixture())
+        self.sha = digest(self.src)
+
+    def test_import_real_shape_and_readback(self):
+        info = self.lib.install("local", "Apache-2.0", self.sha, self.src)
+        self.assertEqual(info["kv_bytes"], 114688)
+        self.assertEqual(self.lib.load("local"), info)
+        self.assertEqual(info, self.lib.install("local", "Apache-2.0", self.sha, self.src))
+        self.lib.path("local").write_bytes(b"corrupt")
+        with self.assertRaises(ValueError):
+            self.lib.load("local")
+        self.assertEqual(digest(self.src), self.sha)
+
+    def test_reject_foreign_files_or_identity(self):
+        for name, license_id, sha in (("..", "MIT", self.sha), ("bad", "MIT", self.sha),
+                                      ("a", "Apache-2.0", "0" * 64), ("abc", "", self.sha)):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.lib.install(name, license_id, sha, self.src)
+        for data in (b"GGUF", b"print('oops')", fixture(arch="unknown"),
+                     fixture([("auto_map", "run")]), fixture([("general.license", "mit")]),
+                     fixture([("split.count", 3)]), fixture()[:-16]):
+            self.src.write_bytes(data)
+            with self.assertRaises(ValueError):
+                self.lib.install("bad", "Apache-2.0", digest(self.src), self.src)
+            self.assertFalse(self.lib.path("bad").exists())
+
+    @unittest.skipIf(os.name == "nt", "Windows symlink creation may need developer mode")
+    def test_reject_link_and_unprotected_secrets(self):
+        target = self.home / "linked.gguf"
+        target.symlink_to(self.src)
+        with self.assertRaises(ValueError):
+            inspect_gguf(target)
+        key = token(self.home)
+        self.assertEqual(len(key), 64)
+        self.assertEqual(key, token(self.home))
+        (self.home / "server.key").chmod(0o644)
+        with self.assertRaises(ValueError):
+            token(self.home)
+
+    def test_resume_interrupt_and_no_ranges(self):
+        data = self.src.read_bytes()
+        spec = {"max_bytes": len(data)+16, "sha256": self.sha, "url": Transfer(b"").geturl()}
+        part = self.home / "transfer.part"
+        with self.assertRaises(EOFError):
+            fetch_part(part, spec, Transfer(data[:8], **{"Content-Length": str(len(data))}))
+        self.assertEqual(part.read_bytes(), data[:8])
+        invalid = Transfer(data[8:], 206, **{"Content-Range": f"bytes 9-{len(data)-1}/{len(data)}"})
+        with self.assertRaises(ValueError):
+            fetch_part(part, spec, invalid)
+        self.assertEqual(part.read_bytes(), data[:8])
+        response = Transfer(data[8:], 206, **{"Content-Range": f"bytes 8-{len(data)-1}/{len(data)}"})
+        fetch_part(part, spec, response)
+        self.assertEqual(response.request.get_header("Range"), "bytes=8-")
+        self.assertEqual(part.read_bytes(), data)
+        part.write_bytes(b"stale")
+        fetch_part(part, spec, Transfer(data))
+        self.assertEqual(part.read_bytes(), data)
+        part.write_bytes(b"x")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            fetch_part(part, spec, Transfer(b"corrupt"))
+        self.assertFalse(part.exists())
+
+    def test_download_not_started_when_over_budget(self):
+        import contextlib
+        args = ["reflow", "--home", str(self.home), "fetch", "qwen3-06b", "--accept-license", "Apache-2.0"]
+        with patch("sys.argv", args), patch("reflow.plan.available_ram", return_value=1024), \
+                patch("reflow.models.fetch_part") as fetch, contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(), 1)
+            fetch.assert_not_called()
+
+    def test_redirects(self):
+        for url in ("http://huggingface.co/x", "file:///x", "https://huggingface.co.evil/x",
+                    "https://127.0.0.1", "https://u:p@hf.co/x"):
+            with self.assertRaises(ValueError):
+                check_source(url)
+        check_source("https://cas-bridge.xethub.hf.co/data")
+
+    def test_estimates_and_no_gpu_claim(self):
+        spec = CATALOG["qwen3-06b"]
+        plan = estimate(spec, Workload(concurrency=4), 8*GiB)
+        self.assertEqual(plan["kv"], 1879048192)
+        self.assertEqual(plan["fit"], "likely")
+        self.assertIsNone(plan["speed_prediction"])
+        self.assertEqual(estimate(spec, Workload(), None)["fit"], "unknown")
+        self.assertEqual(estimate(spec, Workload(), 8*GiB, device="cuda")["fit"], "unknown")
+        self.assertEqual(estimate(spec, Workload(), 8*GiB, 1, "cuda")["fit"], "over-budget")
+        self.assertEqual(estimate(spec, Workload(context=48000), 32*GiB)["fit"], "over-budget")
+        with self.assertRaises(ValueError):
+            Workload(concurrency=0)
+
+    def test_agent_is_reversible_and_drift_safe(self):
+        profile = agent.setup(self.home, "local", 9527)
+        path = profile / "config.toml"
+        before = path.read_bytes()
+        config = tomllib.loads(before.decode())
+        self.assertEqual(config["model_providers"]["reflow"]["base_url"], "http://127.0.0.1:9527/v1")
+        self.assertEqual(agent.setup(self.home, "local", 9527), profile)
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "private", "HTTP_PROXY": "private"}):
+            args, env = agent.command(self.home, "a task", "codex")
+            self.assertNotIn("OPENAI_API_KEY", env)
+            self.assertNotIn("HTTP_PROXY", env)
+            self.assertNotIn(token(self.home), repr(args) + before.decode())
+        path.write_bytes(before + b"\n# user change")
+        with self.assertRaises(ValueError):
+            agent.undo(self.home)
+        self.assertTrue(path.exists())
+        path.write_bytes(before)
+        (profile / "keep").write_text("mine")
+        agent.undo(self.home)
+        self.assertEqual((profile / "keep").read_text(), "mine")
+        self.assertFalse(path.exists())
+
+    def test_launch_is_local_and_pinned(self):
+        key = self.home / "key"
+        key.write_text("a"*64)
+        info = {"engine": "llama", "name": "qwen-test"}
+        with patch("reflow.engine.executable", return_value=Path("engine")), \
+             patch.dict(os.environ, {"HF_TOKEN": "private", "LLAMA_ARG_HOST": "bad"}):
+            cmd, env = launch(self.home, info, Workload(concurrency=3), "cpu", key, 9999, threads=1,
+                              batch_threads=4)
+            self.assertIn("12288", cmd)
+            self.assertIn("--offline", cmd)
+            self.assertNotIn("a"*64, cmd)
+            self.assertNotIn("HF_TOKEN", env)
+            self.assertNotIn("LLAMA_ARG_HOST", env)
+            info["engine"] = "magnitude"
+            cmd, env = launch(self.home, info, Workload(concurrency=2), "cpu", key, 9999, threads=2)
+            self.assertEqual(env["REFLOW_CONVERSATIONS"], "2")
+            self.assertEqual(env["REFLOW_CPU_WORKERS"], "2")
+            self.assertIn("--no-projector", cmd)
+            self.assertNotIn("--telemetry", cmd)

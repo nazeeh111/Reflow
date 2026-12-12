@@ -1,0 +1,182 @@
+"""Public entry point shared with the desktop."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import signal
+import sys
+import threading
+from http.client import HTTPException
+from dataclasses import asdict
+from pathlib import Path
+
+from . import __version__, agent, client
+from .engine import worker
+from .models import CATALOG, MiB, Library, private_dir, token
+from .plan import Workload, local_plan
+from .server import Gateway, endpoint, serve
+
+
+def home_dir():
+    return Path(os.environ.get("REFLOW_HOME", Path.home() / ".reflow")).expanduser().absolute()
+
+
+def emit(value):
+    print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
+
+
+def describe(home, name, work, device, ram=None, vram=None, download=False):
+    library = Library(home)
+    if download or not library.path(name).exists():
+        if name not in CATALOG:
+            raise ValueError("choose an installed model or catalog entry")
+        spec = CATALOG[name]
+        download = True
+    else:
+        spec = library.load(name)
+    result = local_plan(spec, work, device, home, ram, vram, download)
+    calibration = home / "calibration.json"
+    if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
+        previous = json.loads(calibration.read_bytes())
+        if (previous.get("sha256") == spec["sha256"] and previous.get("workload") == asdict(work)
+                and previous.get("device") == device):
+            result["calibration"] = previous.get("timing")
+    return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
+            "license": spec["license"], **result}
+
+
+async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,
+                     cert=None, tls_key=None, queue=8, bin_dir=None, threads=None, batch_threads=None,
+                     stop=None, ready=emit, allow_unknown=False):
+    tls = endpoint(host, port, cert, tls_key)
+    info = await asyncio.to_thread(Library(home).load, name)
+    plan = local_plan(info, work, device, home)
+    if plan["fit"] == "over-budget" or (plan["fit"] == "unknown" and not allow_unknown):
+        raise ValueError("cannot admit workload: " + ", ".join(plan["reasons"]))
+    if stop is None:
+        stop = threading.Event()
+    key = token(home)
+    async with worker(home, info, work, device, bin_dir, threads, batch_threads) as state:
+        process, worker_port, worker_key, startup = state
+        identity = dict(model=name, engine=info["engine"], sha256=info["sha256"], device=device,
+                        workload=asdict(work), startup_seconds=startup, threads=threads,
+                        batch_threads=batch_threads)
+        gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,
+                          queue, identity=identity)
+        await serve(gateway, process, host, port, tls, stop,
+                    lambda p: ready(dict(identity, host=host, port=p, tls=bool(tls))))
+
+
+def parser():
+    root = argparse.ArgumentParser(prog="reflow", description="Local inference for coding agents.")
+    root.add_argument("--version", action="version", version=__version__)
+    root.add_argument("--home", type=Path, default=home_dir(), help="private model and profile directory")
+    commands = root.add_subparsers(dest="cmd", required=True)
+    commands.add_parser("catalog", help="show licensed catalog and content pins without connecting")
+    commands.add_parser("list", help="verify and list installed models")
+    commands.add_parser("desktop", help="open the local desktop")
+    commands.add_parser("key", help="print the local client key to your terminal")
+    add = commands.add_parser("import", help="verify and register a licensed GGUF")
+    add.add_argument("name")
+    add.add_argument("file", type=Path)
+    add.add_argument("--sha256", required=True)
+    add.add_argument("--accept-license", required=True, metavar="LICENSE_ID")
+    for verb in ("plan", "fetch", "serve", "calibrate", "chat", "connect"):
+        cmd = commands.add_parser(verb)
+        cmd.add_argument("name", **({"choices": sorted(CATALOG)} if verb == "fetch" else {}))
+        if verb in ("plan", "fetch", "serve", "calibrate"):
+            cmd.add_argument("--context", type=int, default=4096, help="tokens per conversation, including output")
+            cmd.add_argument("--concurrency", type=int, default=1)
+            cmd.add_argument("--prefill", type=int, default=256)
+            cmd.add_argument("--reserve-mib", type=int, default=1024)
+            cmd.add_argument("--device", choices=("cpu", "metal", "cuda"), default="cpu")
+        if verb == "plan":
+            cmd.add_argument("--ram-mib", type=int)
+            cmd.add_argument("--vram-mib", type=int)
+        if verb in ("fetch", "serve"):
+            cmd.add_argument("--allow-unknown", action="store_true", help="allow missing memory telemetry only")
+        if verb == "fetch":
+            cmd.add_argument("--accept-license", required=True, metavar="LICENSE_ID")
+        if verb in ("serve", "calibrate", "chat", "connect"):
+            cmd.add_argument("--port", type=int, default=9527)
+        if verb == "serve":
+            cmd.add_argument("--host", default="127.0.0.1")
+            cmd.add_argument("--cert")
+            cmd.add_argument("--tls-key")
+            cmd.add_argument("--queue", type=int, default=8)
+            cmd.add_argument("--bin-dir", type=Path, help="trusted directory of built engines")
+            cmd.add_argument("--threads", type=int)
+            cmd.add_argument("--batch-threads", type=int, help="llama.cpp prefill threads")
+        if verb == "calibrate":
+            cmd.add_argument("--rounds", type=int, default=3)
+        if verb == "chat":
+            cmd.add_argument("prompt")
+            cmd.add_argument("--max-tokens", type=int, default=128)
+    commands.add_parser("disconnect", help="undo a Reflow-managed Codex connection")
+    run = commands.add_parser("codex", help="run one isolated, read-only Codex task")
+    run.add_argument("task")
+    return root
+
+
+def dispatch(a):
+    if a.cmd == "catalog":
+        return emit(CATALOG)
+    home = private_dir(a.home.expanduser().absolute())
+    lib = Library(home)
+    if a.cmd == "desktop":
+        from .desktop import main
+        return main(home)
+    if a.cmd == "list":
+        return emit([lib.load(d.name) for d in sorted(lib.root.iterdir())
+                     if not d.is_symlink() and (d / "model.gguf").is_file()])
+    if a.cmd == "import":
+        return emit(lib.install(a.name, a.accept_license, a.sha256, a.file))
+    if a.cmd == "key":
+        print(token(home))
+        return
+    if a.cmd in ("fetch", "plan", "serve", "calibrate"):
+        work = Workload(a.context, a.concurrency, a.prefill, a.reserve_mib * MiB)
+    if a.cmd == "plan":
+        return emit(describe(home, a.name, work, a.device,
+                             None if a.ram_mib is None else a.ram_mib * MiB,
+                             None if a.vram_mib is None else a.vram_mib * MiB))
+    if a.cmd == "fetch":
+        result = describe(home, a.name, work, a.device, download=True)
+        emit(result)
+        if result["fit"] == "over-budget" or result["fit"] == "unknown" and not a.allow_unknown:
+            raise ValueError("download stopped by preflight")
+        return emit(lib.install(a.name, a.accept_license, CATALOG[a.name]["sha256"]))
+    if a.cmd == "serve":
+        stop = threading.Event()
+        if hasattr(signal, "SIGTERM"):
+            signal.signal(signal.SIGTERM, lambda *_: stop.set())
+        return asyncio.run(run_server(home, a.name, work, a.device, a.host, a.port, a.cert,
+                                      a.tls_key, a.queue, a.bin_dir, a.threads, a.batch_threads,
+                                      stop=stop, allow_unknown=a.allow_unknown))
+    if a.cmd == "calibrate":
+        return emit(client.calibrate(home, a.port, lib.load(a.name), work, a.device, a.rounds))
+    if a.cmd == "chat":
+        for piece in client.chat(a.port, token(home), a.name, a.prompt, a.max_tokens):
+            print(piece, end="", flush=True)
+        print()
+    if a.cmd == "connect":
+        lib.load(a.name)
+        agent.setup(home, a.name, a.port)
+        emit({"profile": "isolated", "client": "codex", "port": a.port, "model": a.name})
+    if a.cmd == "disconnect":
+        agent.undo(home)
+        emit({"disconnected": True})
+    if a.cmd == "codex":
+        return agent.execute(home, a.task)
+
+
+def main():
+    try:
+        return dispatch(parser().parse_args())
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, RuntimeError, ValueError, EOFError, KeyError, HTTPException) as exc:
+        print(f"reflow: {exc}", file=sys.stderr)
+        return 1

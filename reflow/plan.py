@@ -1,0 +1,131 @@
+"""An explicit capacity estimate, independent of time measurements."""
+from __future__ import annotations
+
+import os
+import platform
+import re
+import shutil
+import subprocess
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from .models import GiB, MiB
+
+
+def available_ram():
+    try:
+        if platform.system() == "Linux":
+            values = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
+            available = int(values["MemAvailable"].split()[0]) * 1024
+            cgroup = Path("/sys/fs/cgroup")
+            if (cgroup / "memory.max").exists():
+                cap = (cgroup / "memory.max").read_text().strip()
+                if cap != "max":
+                    available = min(available, max(0, int(cap) - int((cgroup / "memory.current").read_text())))
+            return available
+        if platform.system() == "Darwin":
+            raw = subprocess.check_output(["/usr/bin/vm_stat"], text=True, timeout=5,
+                                          stderr=subprocess.DEVNULL)
+            page = int(re.search(r"page size of (\d+)", raw)[1])
+            counts = dict(re.findall(r"^Pages (free|inactive|speculative):\s+(\d+)", raw, re.M))
+            if "free" in counts:
+                return sum(map(int, counts.values())) * page
+        if os.name == "nt":
+            import ctypes
+
+            class Memory(ctypes.Structure):
+                _fields_ = [("size", ctypes.c_uint32), ("load", ctypes.c_uint32)] + [
+                    (n, ctypes.c_uint64) for n in ("total", "avail", "page", "free", "virt", "virt_free", "ext")
+                ]
+            result = Memory()
+            result.size = ctypes.sizeof(result)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(result)):
+                return result.avail
+    except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def gpu_info():
+    """Return a single NVIDIA device only. Never pool device budgets."""
+    binary = shutil.which("nvidia-smi")
+    if binary:
+        try:
+            row = subprocess.check_output(
+                [binary, "--query-gpu=name,memory.free,memory.total,driver_version",
+                 "--format=csv,noheader,nounits", "--id=0"], text=True, timeout=5,
+                stderr=subprocess.DEVNULL).strip()
+            name, free, total, driver = row.split(", ")
+            return {"name": name, "free": int(free) * MiB, "total": int(total) * MiB, "driver": driver}
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+@dataclass(frozen=True)
+class Workload:
+    context: int = 4096
+    concurrency: int = 1
+    prefill: int = 256
+    reserve: int = GiB
+
+    def __post_init__(self):
+        for n, low, high in ((self.context, 128, 1 << 20), (self.concurrency, 1, 32),
+                             (self.prefill, 1, self.context), (self.reserve, 0, 1 << 50)):
+            if type(n) is not int or not low <= n <= high:
+                raise ValueError(f"workload value {n} outside {low}..{high}")
+
+
+def estimate(spec, work, ram, vram=None, device="cpu", disk=None, calibration=None):
+    """Treat RAM and VRAM as independent, never count unified memory twice."""
+    for n in (ram, vram, disk):
+        if n is not None and (type(n) is not int or n < 0):
+            raise ValueError("invalid byte budget")
+    if device not in {"cpu", "cuda", "metal"}:
+        raise ValueError("use cpu, metal or cuda")
+    for key in ("max_bytes", "context", "kv_bytes", "state_bytes"):
+        if type(spec[key]) is not int or spec[key] < (0 if key == "state_bytes" else 1):
+            raise ValueError("invalid model geometry")
+    rows = (work.context + 255) // 256 * 256
+    kv = rows * spec["kv_bytes"] * work.concurrency
+    recurrent = spec["state_bytes"] * work.concurrency
+    weights = spec["max_bytes"]
+    # An explicit allowance, not an allocator measurement. It includes logits,
+    # kernel scratch, graph pools and model-independent service overhead.
+    workspace = max(512 * MiB, weights // 8) + work.prefill * 256 * 1024 + 16 * MiB * work.concurrency
+    required = weights + kv + recurrent + workspace
+    need_ram = required if device != "cuda" else weights + 512 * MiB
+    need_vram = required if device == "cuda" else 0
+    reasons, unknown = [], []
+    if work.context > spec["context"]:
+        reasons.append("context exceeds the model limit")
+    if ram is None:
+        unknown.append("available RAM unavailable")
+    elif need_ram + work.reserve > ram:
+        reasons.append("RAM or host reserve exceeded")
+    if device == "cuda":
+        if vram is None:
+            unknown.append("available VRAM unavailable")
+        elif need_vram + max(256 * MiB, work.reserve // 2) > vram:
+            reasons.append("VRAM or display reserve exceeded")
+    if disk is not None and disk < weights:
+        reasons.append("insufficient disk space")
+    timing = None
+    if calibration and calibration["sha256"] == spec["sha256"] and calibration["workload"] == asdict(work) \
+            and calibration["device"] == device:
+        timing = calibration["timing"]
+    return {"kind": "estimate", "device": device, "workload": asdict(work),
+            "fit": "over-budget" if reasons else "unknown" if unknown else "likely",
+            "reasons": reasons + unknown, "weights": weights, "kv": kv, "recurrent": recurrent,
+            "workspace": workspace, "ram_needed": need_ram, "vram_needed": need_vram,
+            "ram_available": ram, "vram_available": vram, "disk_available": disk,
+            "calibration": timing, "speed_prediction": None,
+            "assumptions": "Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."}
+
+
+def local_plan(spec, work, device, home, ram=None, vram=None, download=False):
+    if ram is None:
+        ram = available_ram()
+    if vram is None and device == "cuda":
+        vram = (gpu_info() or {}).get("free")
+    return estimate(spec, work, ram, vram, device, shutil.disk_usage(home).free if download else None)

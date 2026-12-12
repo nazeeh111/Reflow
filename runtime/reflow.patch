@@ -1,0 +1,170 @@
+--- a/inference/engine/cli/src/main.rs
++++ b/inference/engine/cli/src/main.rs
+@@ -18,7 +18,7 @@
+     DraftPolicy, ExecutionManifest, ModelMethod, ModelPolicy, PackageOptions, ProjectorSelection,
+     standard_service_limits,
+ };
+-use magnitude_engine::telemetry::{DEFAULT_TRACES_ENDPOINT, Telemetry, log_to_stderr};
++use magnitude_engine::telemetry::log_to_stderr;
+ use magnitude_engine::worker::transport::stdio_worker_transport;
+ use magnitude_engine::worker::{EngineClient, WorkerExit, serve_worker};
+ use magnitude_executor::platform::{DeviceRequest, ReleaseRate};
+@@ -51,7 +51,6 @@
+     numerical_profile: Option<magnitude_executor::NumericalProfile>,
+     lookahead: bool,
+     weight_bound: Option<WeightBound>,
+-    telemetry_endpoint: String,
+     device: DeviceRequest,
+     kernel_cache: Option<PathBuf>,
+     tuning: TuningSettings,
+@@ -61,7 +60,7 @@
+ const USAGE: &str = "magnitude-engine --model TARGET.gguf [--projector PROJECTOR.gguf | --no-projector] \
+ [--draft DRAFT.gguf] [--host ADDR] [--port N] [--served-model NAME] [--context-tokens N] \
+ [--output-capacity N] [--prefill-tokens N] [--method auto|plain|mtp|dflash|dspark|dflash2|lilicorr] [--mtp-proposals N] [--draft-budget JSON|adaptive] \
+-[--kv-codec dense|affine-k8v4] [--numerical-profile JSON_FILE] [--lookahead on|off] [--weight-cap BYTES | --device-room BYTES] [--telemetry URL] \
++[--kv-codec dense|affine-k8v4] [--numerical-profile JSON_FILE] [--lookahead on|off] [--weight-cap BYTES | --device-room BYTES] \
+ [--device auto|metal|cuda|vulkan|cpu|SELECTOR] [--cache-dir DIR] \
+ [--tuning-budget SECONDS] [--fresh-tuning] [--tuning-trace FILE]";
+ 
+@@ -118,7 +117,6 @@
+     let mut numerical_profile = defaults.numerical_profile;
+     let mut lookahead = defaults.lookahead;
+     let mut weight_bound = defaults.weight_bound;
+-    let mut telemetry_endpoint = DEFAULT_TRACES_ENDPOINT.to_owned();
+     let mut device = DeviceRequest::Automatic;
+     let mut kernel_cache = None;
+     let mut tuning = TuningSettings::STANDARD;
+@@ -163,7 +161,6 @@
+             "--lookahead" => lookahead = switch(&flag, &value(&flag, &mut args)?)?,
+             "--weight-cap" => weight_bound = bound(weight_bound, WeightBound::Cap(number(&flag, &mut args)?))?,
+             "--device-room" => weight_bound = bound(weight_bound, WeightBound::Room(number(&flag, &mut args)?))?,
+-            "--telemetry" => telemetry_endpoint = value(&flag, &mut args)?,
+             "--device" => {
+                 device = value(&flag, &mut args)?
+                     .parse()
+@@ -216,7 +213,6 @@
+         numerical_profile,
+         lookahead,
+         weight_bound,
+-        telemetry_endpoint,
+         device,
+         kernel_cache,
+         tuning,
+@@ -383,9 +379,24 @@
+ fn run() -> Result<(), String> {
+     let load_started = Instant::now();
+     let options = parse()?;
+-    let _telemetry = Telemetry::open(&options.telemetry_endpoint);
++    // Reflow keeps the worker private. All remote traffic terminates at
++    // the authenticated TLS listener in front of this loopback-only process.
++    if options.host != "127.0.0.1" {
++        return Err("Reflow engine requires IPv4 loopback".into());
++    }
++    let secret = std::env::var("REFLOW_WORKER_KEY").map_err(|_| "missing worker key")?;
++    if secret.len() != 64 || !secret.bytes().all(|b| b.is_ascii_hexdigit()) {
++        return Err("invalid worker key".into());
++    }
++    let expected = format!("Bearer {secret}");
+     log_to_stderr()?;
+     let mut service = standard_service_limits();
++    if let Ok(value) = std::env::var("REFLOW_CONVERSATIONS") {
++        service.conversations = value.parse().map_err(|_| "invalid conversation limit")?;
++        if service.conversations.get() > 32 {
++            return Err("maximum 32 conversations".into());
++        }
++    }
+     if let Some(prefill_tokens) = options.prefill_tokens {
+         service.prefill = magnitude_executor::PrefillAllowance::Explicit(prefill_tokens);
+     }
+@@ -478,7 +489,24 @@
+                 )
+                 .with_state(serving.clone()),
+         )
+-        .merge(magnitude_serving::router(serving));
++        .merge(magnitude_serving::router(serving))
++        .layer(axum::middleware::from_fn(
++            move |req: axum::extract::Request, next: axum::middleware::Next| {
++                let allowed = req.headers().get(axum::http::header::AUTHORIZATION)
++                    .is_some_and(|value| {
++                        let bytes = value.as_bytes();
++                        bytes.len() == expected.len() && bytes.iter().zip(expected.as_bytes())
++                            .fold(0u8, |diff, (a, b)| diff | (a ^ b)) == 0
++                    });
++                async move {
++                    if allowed {
++                        next.run(req).await
++                    } else {
++                        StatusCode::UNAUTHORIZED.into_response()
++                    }
++                }
++            },
++        ));
+     let runtime = seismic_threads_tokio::runtime().map_err(|error| error.to_string())?;
+     runtime.block_on(async move {
+         let listener = tokio::net::TcpListener::bind((options.host.as_str(), options.port))
+--- a/inference/seismic/backends/cpu/src/workers.rs
++++ b/inference/seismic/backends/cpu/src/workers.rs
+@@ -735,7 +735,15 @@
+     /// SMT sibling participants (pinned after the physical cores) for
+     /// bandwidth-bound single-row decode launches.
+     pub(crate) fn new_host(physical: usize) -> Result<Self, std::io::Error> {
+-        let max_units = seismic_lang::cpu::CPU_MAX_UNITS as usize;
++        // Reflow: opt-in cap before topology selection, including SMT siblings.
++        // Leave the original worker planner and default untouched.
++        let limit = seismic_lang::cpu::CPU_MAX_UNITS as usize;
++        let max_units = match std::env::var("REFLOW_CPU_WORKERS") {
++            Ok(value) => value.parse::<std::num::NonZeroUsize>()
++                .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidInput, err))?
++                .get().min(limit),
++            Err(_) => limit,
++        };
+         let physical = physical.clamp(1, max_units);
+         #[cfg(target_os = "linux")]
+         let (total, pinned) = match seismic_threads::affinity::physical_then_smt_cpus(physical, max_units) {
+--- a/inference/engine/serving/src/anthropic.rs
++++ b/inference/engine/serving/src/anthropic.rs
+@@ -106,6 +106,13 @@
+     pub struct OutputConfig {
+         #[schema(nullable = false)]
+         pub effort: Option<ReasoningEffortRequest>,
++        pub format: Option<MessageFormat>,
++    }
++
++    #[derive(Debug, Deserialize, ToSchema)]
++    #[serde(tag = "type", rename_all = "snake_case")]
++    pub enum MessageFormat {
++        JsonSchema { schema: Map<String, Value> },
+     }
+ 
+     #[derive(Debug, Deserialize, ToSchema)]
+@@ -418,9 +425,18 @@
+         Some(AnthropicToolChoice::None) => (ToolChoice::None, false),
+     };
+     let tools = Tools::new(definitions, choice, parallel).map_err(invalid)?;
+-    let effort = request
+-        .output_config
+-        .and_then(|config| config.effort)
++    // Reflow uses the same engine constraint as Chat Completions.
++    let (effort, format) = request.output_config
++        .map(|config| (config.effort, config.format))
++        .unwrap_or_default();
++    let output = match format {
++        Some(schema::MessageFormat::JsonSchema { schema }) => OutputFormat::JsonSchema {
++            name: "message".into(),
++            schema: JsonSchema::new(schema).map_err(|err| ApiError::invalid(err.to_string()))?,
++        },
++        None => OutputFormat::Text,
++    };
++    let effort = effort
+         .map(|effort| effort.normalize())
+         .transpose()?;
+     if effort == Some("none") {
+@@ -454,7 +470,7 @@
+             conversation,
+             tools,
+             reasoning,
+-            output: OutputFormat::Text,
++            output,
+             template_arguments: Map::new(),
+         },
+         reasoning_budget: budget,

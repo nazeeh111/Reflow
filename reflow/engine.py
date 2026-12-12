@@ -1,0 +1,133 @@
+"""Manage one pinned worker. Never choose another model on failure."""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import secrets
+import socket
+import tempfile
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from .models import Library, private_dir
+
+
+def executable(engine, directory=None):
+    root = Path(directory) if directory else Path(__file__).resolve().parent / "bin"
+    name = {"magnitude": "reflow-engine", "llama": "llama-server"}[engine]
+    path = root / (name + (".exe" if os.name == "nt" else ""))
+    if not path.is_file():
+        raise FileNotFoundError(f"{path.name} missing. Install a Reflow build or run tools/build.py.")
+    return path.resolve(strict=True)
+
+
+def launch(home, info, work, device, key_path, port, bin_dir=None, threads=None, batch_threads=None):
+    engine = info["engine"]
+    model_path = Library(home).path(info["name"])
+    if device not in ("cpu", "cuda", "metal") or not 1 <= port <= 65535:
+        raise ValueError("invalid local worker options")
+    if any(v is not None and (type(v) is not int or v < 1 or v > 256) for v in (threads, batch_threads)):
+        raise ValueError("thread limits must be 1..256")
+    # Do not inherit credentials, proxy settings, model repositories, tool
+    # settings, dynamic-library overrides or telemetry exporters.
+    env = {k: v for k, v in os.environ.items() if k.upper() in {
+        "HOME", "PATH", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "LANG",
+        "USERPROFILE", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "CUDA_VISIBLE_DEVICES",
+    }}
+    cmd = [str(executable(engine, bin_dir)), "--host", "127.0.0.1", "--port", str(port),
+           "--model", str(model_path)]
+    if engine == "magnitude":
+        if batch_threads is not None:
+            raise ValueError("Magnitude uses one worker pool. Use --threads only.")
+        env.update(REFLOW_WORKER_KEY=key_path.read_text("ascii").strip(),
+                   REFLOW_CONVERSATIONS=str(work.concurrency))
+        if threads:
+            env["REFLOW_CPU_WORKERS"] = str(threads)
+        cache = private_dir(home / "kernels")
+        cache = private_dir(cache / f"{device}-{threads or 'auto'}")
+        cmd.extend(["--no-projector", "--served-model", info["name"], "--device", device,
+                    "--context-tokens", str(work.context), "--prefill-tokens", str(work.prefill),
+                    "--method", "plain", "--kv-codec", "dense", "--cache-dir", str(cache)])
+    else:
+        cmd.extend(["--offline", "--no-webui", "--no-slots", "--api-key-file", str(key_path),
+                    "--alias", info["name"], "--parallel", str(work.concurrency),
+                    "--ctx-size", str(work.context * work.concurrency), "--cache-ram", "0",
+                    "--no-context-shift",
+                    "--batch-size", str(max(work.prefill, work.concurrency)),
+                    "--ubatch-size", str(work.prefill), "--reasoning", "off"])
+        if device == "cpu":
+            cmd.extend(["--device", "none", "--gpu-layers", "0", "--no-kv-offload"])
+        else:
+            cmd.extend(["--device", "CUDA0" if device == "cuda" else "Metal",
+                        "--gpu-layers", "all"])
+        if threads:
+            cmd.extend(["--threads", str(threads)])
+        if batch_threads:
+            cmd.extend(["--threads-batch", str(batch_threads)])
+    return cmd, env
+
+
+async def readiness(port, key, name):
+    """Authenticate and check the served identity, never rely on a port opening."""
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+    try:
+        writer.write(("GET /v1/models HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                      f"Authorization: Bearer {key}\r\nConnection: close\r\n\r\n").encode())
+        await writer.drain()
+        headers = await reader.readuntil(b"\r\n\r\n")
+        if headers.split()[1] != b"200":
+            return False
+        body = await reader.read()
+        if b"transfer-encoding: chunked" in headers.lower():
+            from .server import decode_chunks
+            body = decode_chunks(body)
+        payload = json.loads(body)
+        return any(x.get("id") == name for x in payload["data"])
+    finally:
+        writer.close()
+
+
+@asynccontextmanager
+async def worker(home, info, work, device, bin_dir=None, threads=None, batch_threads=None,
+                 startup_timeout=600):
+    home = private_dir(home)
+    # The operating system selects a loopback port. A stolen port must fail
+    # authenticated readiness and must not receive the public client key.
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    secret = secrets.token_hex(32)
+    with tempfile.TemporaryDirectory(dir=home) as tmp:
+        key_file = Path(tmp) / "worker.key"
+        key_file.write_text(secret + "\n", encoding="ascii")
+        cmd, env = launch(home, info, work, device, key_file, port, bin_dir, threads, batch_threads)
+        started = time.monotonic()
+        process = await asyncio.create_subprocess_exec(*cmd, env=env, cwd=tmp,
+                                                        stdin=asyncio.subprocess.DEVNULL,
+                                                        stdout=asyncio.subprocess.DEVNULL,
+                                                        stderr=asyncio.subprocess.DEVNULL)
+        try:
+            while process.returncode is None:
+                try:
+                    ready = await asyncio.wait_for(readiness(port, secret, info["name"]), 2)
+                except (OSError, EOFError, TimeoutError, ValueError, KeyError, IndexError):
+                    ready = False
+                if ready:
+                    await asyncio.sleep(0.05)
+                    if process.returncode is None:
+                        yield process, port, secret, time.monotonic() - started
+                        return
+                if time.monotonic() - started > startup_timeout:
+                    raise TimeoutError("model did not become ready before startup timeout")
+                await asyncio.sleep(0.2)
+            raise RuntimeError(f"local engine exited during startup ({process.returncode})")
+        finally:
+            if process.returncode is None:
+                process.terminate()
+                try:
+                    await asyncio.wait_for(process.wait(), 10)
+                except TimeoutError:
+                    process.kill()
+                    await process.wait()

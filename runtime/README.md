@@ -1,0 +1,16 @@
+# Runtime provenance
+
+The primary engine is [Magnitude at 7b6ee694](https://github.com/magnitudedev/magnitude/tree/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference). [The patch](reflow.patch) is relative to the repository root. It changes only the standalone CLI, the CPU worker pool limit and Messages format adaptation. The default scheduler, state owner, kernel code, numerical profiles, batch selection and allocator are upstream. The CLI no longer opens a trace exporter. It requires an independent worker credential on every route, binds to IPv4 loopback and accepts a bounded conversation count for state planning. Setting REFLOW_CPU_WORKERS caps available CPU participants before SMT placement. The default remains upstream. The Messages adapter maps output_config.format to the engine's existing JSON Schema constraint.
+
+Build from a clean project root with Git, the upstream Rust 1.91.1 toolchain, a C++ compiler, Python 3.11+ and CMake. On Windows use a Visual Studio developer shell. Toolchain installation, fetching and compiling are online preparation steps. Check out the exact revisions and lock Cargo dependencies with the included builder.
+
+```sh
+python3 tools/build.py --test --baseline
+python3 -m reflow --help
+```
+
+The optional --offline build needs both pinned Git directories under build/ and a populated Cargo cache. Files from reflow/bin/ are generated locally. The unmodified control remains under build/ and should only be used on a network-isolated benchmark host. It lacks the production access controls. Never expose a baseline server to a shared network.
+
+The Qwen3 0.6B control uses [llama.cpp at aa16847d](https://github.com/ggml-org/llama.cpp/tree/aa16847d7c49c1094d076dc8e1cdd2413b485a98). Its GGUF architecture is qwen3. This differs from the pinned Magnitude registry's qwen35 family. The compatible worker is selected explicitly by GGUF architecture. It is never selected on an execution error, and never changes weights. Local CPU mode disables layer and KV offload. Only installed, verified GGUF files are passed to the workers. No model repository executable or Python extension is imported.
+
+For the offline CPU instrument, compile [cpu_probe.cpp](../research/cpu_probe.cpp) against the same pinned llama.cpp headers and libraries. Include include/ and ggml/include/, and link llama, ggml and ggml-base. Use a trusted directory for dynamic CPU backends. Running the instrument does not start a network service. See the [measurement protocol](../research/PROTOCOL.md).

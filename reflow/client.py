@@ -1,0 +1,110 @@
+"""Local-only client with exact wire-stream handling and calibration."""
+from __future__ import annotations
+
+import concurrent.futures
+import http.client
+import json
+import statistics
+import time
+from dataclasses import asdict
+from contextlib import closing
+
+from .models import store_json, token
+
+
+def sse(source):
+    pending = []
+    for raw in source:
+        if len(raw) > (4 << 20):
+            raise ValueError("oversized event")
+        line = raw.decode("utf-8").rstrip("\r\n")
+        if not line:
+            if pending:
+                data = "\n".join(pending)
+                pending.clear()
+                yield data if data == "[DONE]" else json.loads(data)
+        elif line.startswith("data:"):
+            pending.append(line[5:].removeprefix(" "))
+    if pending:
+        raise ValueError("incomplete event stream")
+
+
+def post(port, secret, path, body, timeout=900):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        conn.request("POST", path, json.dumps(body, ensure_ascii=False).encode(),
+                     {"Content-Type": "application/json", "Authorization": f"Bearer {secret}"})
+        res = conn.getresponse()
+        if res.status != 200:
+            raise ValueError(f"local server returned {res.status}")
+        if res.headers.get_content_type() != "text/event-stream":
+            raise ValueError("expected SSE stream")
+        yield from sse(res)
+    finally:
+        conn.close()
+
+
+def chat(port, secret, model, prompt, limit=128):
+    terminal = done = False
+    for event in post(port, secret, "/v1/chat/completions",
+                      {"model": model, "messages": [{"role": "user", "content": prompt}],
+                       "stream": True, "temperature": 0, "max_tokens": limit}):
+        if event == "[DONE]":
+            done = True
+            break
+        if "error" in event:
+            raise ValueError("local inference failed")
+        for choice in event.get("choices", []):
+            if choice.get("finish_reason") is not None:
+                terminal = True
+            if content := choice.get("delta", {}).get("content"):
+                yield content
+    if not (terminal and done):
+        raise ValueError("truncated completion")
+
+
+def calibrate(home, port, info, work, device, samples=3):
+    """Measure this model at this concurrency. No extrapolation to other models."""
+    key = token(home)
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=10)) as conn:
+        conn.request("GET", "/reflow/status", headers={"Authorization": "Bearer " + key})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("cannot verify the active local worker")
+        status = json.loads(response.read())
+        if (status.get("sha256") != info["sha256"] or status.get("workload") != asdict(work)
+                or status.get("device") != device):
+            raise ValueError("calibration settings do not match the running worker")
+
+    def once(i):
+        started = time.perf_counter()
+        a, b = (i % 5) + 1, (i * 3) % 4 + 1
+        prompt = f"Return only the integer result of {a} + {b}."
+        text, first = "", None
+        failure = None
+        try:
+            for piece in chat(port, key, info["name"], prompt, 32):
+                if first is None:
+                    first = (time.perf_counter() - started) * 1000
+                text += piece
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            failure = type(exc).__name__
+        return {"correct": failure is None and text.strip() == str(a + b), "error": failure,
+                "ttft_ms": first, "elapsed_ms": (time.perf_counter() - started) * 1000}
+
+    if not 1 <= samples <= 20:
+        raise ValueError("choose 1..20 rounds")
+    start = time.perf_counter()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=work.concurrency) as pool:
+        rows = []
+        for i in range(samples):
+            rows.extend(pool.map(once, range(i * work.concurrency, (i + 1) * work.concurrency)))
+    timing = {"attempts": len(rows), "correct": sum(r["correct"] for r in rows),
+              "p50_accepted_ms": None, "calibration_seconds": time.perf_counter() - start}
+    correct_times = [r["elapsed_ms"] for r in rows if r["correct"]]
+    if correct_times:
+        timing["p50_accepted_ms"] = statistics.median(correct_times)
+    report = {"sha256": info["sha256"], "workload": asdict(work), "device": device,
+              "timing": timing, "rows": rows, "kind": "local calibration"}
+    store_json(home / "calibration.json", report)
+    return report

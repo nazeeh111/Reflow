@@ -1,0 +1,9 @@
+Reflow
+Copyright 2026 Reflow contributors
+
+The runtime overlay modifies the standalone Magnitude engine CLI,
+Copyright Magnitude contributors, Apache License 2.0.
+https://github.com/magnitudedev/magnitude
+See runtime/README.md for the exact upstream revision and changes.
+
+Model weights are not included. Each model remains subject to its own license.

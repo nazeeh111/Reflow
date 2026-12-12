@@ -1,0 +1,11 @@
+# Security boundaries
+
+Use one private Reflow home per OS account. The default is ~/.reflow. On POSIX a non-private home is refused. On Windows use an account-private directory with inherited user ACLs. Protect local backups. The client token never needs to be added to a command argument, Git file or agent configuration. The separate worker credential is temporary. Stop the server before rotating the client key. A new key is generated on next use when the old file has been removed.
+
+Prefer the default authenticated loopback listener. Remote access is opt-in and requires TLS with a certificate trusted by the client. It shares the same service identity, model and cache with the owner. Do not expose it to untrusted users or the open Internet. Apply network limits separately if necessary. The app cannot protect against another program that can read the same account’s private files or change its executable directory.
+
+Use licensed, trusted weights. A matching digest establishes file identity. It cannot prove a publisher is safe. The model store accepts only validated single-file GGUF v3 inputs for explicitly recognized architectures, with an independently supplied digest and license identifier. It never imports model repository code. It does not audit the native model parser or sandbox the native kernels. A model’s embedded template can affect generated text. Never grant trust to a suggested command merely because a local model produced it.
+
+The worker command line is assembled from fixed options and validated values. A manually selected bin directory and CPU backend directory contain executable code. Only supply trusted builds. The server rejects browser origins, arbitrary routes and hosted tool or media requests. Client-side agent tools and permissions remain the responsibility of that agent. Codex is a separate application. Its local profile disables analytics, web search, update checks and trace exporters. A disconnected test also needs external network isolation at the OS level.
+
+For a public issue, include only a minimal synthetic reproducer, version and platform. Omit credentials, prompts, private filenames, weights and crash dumps. For sensitive reports use private vulnerability reporting on the repository if available.
