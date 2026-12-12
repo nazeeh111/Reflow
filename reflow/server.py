@@ -57,6 +57,15 @@ def local_functions(declarations):
     for item in declarations:
         if isinstance(item, dict) and item.get("type") == "namespace":
             members = item.get("tools")
+            # Codex exec offers this interactive helper even in read-only,
+            # noninteractive mode. It cannot be called by a headless agent.
+            if (item.get("name") == "message_user" and len(declarations) > 1
+                    and isinstance(members, list) and len(members) == 1
+                    and isinstance(members[0], dict) and members[0].get("type") == "function"
+                    and members[0].get("name") == "request_user_input"
+                    and any(isinstance(x, dict) and x.get("type") == "function"
+                            and x.get("name") == "exec_command" for x in declarations)):
+                continue
             if item.get("name") != "functions" or not isinstance(members, list) or not members:
                 raise Problem(400, "only the default functions namespace is supported")
             flat.extend(members)

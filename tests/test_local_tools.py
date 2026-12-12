@@ -40,3 +40,17 @@ class LocalTools(unittest.TestCase):
                     [grouped([grouped([first])])], [grouped([{"type": "web_search", "name":"read"}])]):
             with self.assertRaises(Problem):
                 validate(body(bad), "local", responses=True)
+
+    def test_only_exact_noninteractive_helper_excluded(self):
+        command = {"type": "function", "name": "exec_command"}
+        member = {"type": "function", "name": "request_user_input"}
+        declaration = {"type": "namespace", "name": "message_user", "tools": [member]}
+
+        def request(items):
+            return validate(json.dumps(dict(model="local", tools=items)).encode(), "local", responses=True)
+
+        self.assertEqual(request([command, declaration])["tools"], [command])
+        for items in ([declaration], [command, dict(declaration, tools=[dict(member, type="web_search")])],
+                      [command, dict(declaration, tools=[member, member])]):
+            with self.assertRaises(Problem):
+                request(items)
