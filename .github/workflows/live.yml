@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed]
         default: smoke
 permissions:
   contents: read
@@ -68,7 +68,7 @@ jobs:
             count=2
             case "$EXPERIMENT" in
               product|admission|reuse|disabled|slots) context=4096 ;;
-              four) context=4096; count=4 ;;
+              four|primed) context=4096; count=4 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
             esac
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" | tee evidence/live/download.jsonl

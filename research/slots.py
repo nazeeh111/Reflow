@@ -25,9 +25,11 @@ WORKER = Path("reflow/bin/reflow-engine")
 LIMITS = dict(version=2, max_rss=MAX_RSS, max_delay=MAX_DELAY, max_rss_gap=MAX_SAMPLE_GAP)
 
 
-def ordering(i, plan=2):
+def ordering(i, plan=2, primed=False):
     require(plan in (2,4), "unsupported conversation plan")
     settings = tuple((n * (plan//2), reuse) for n,reuse in ORDER)
+    if primed:
+        settings = settings[:2]
     return settings[::-1] if i % 2 else settings
 
 
@@ -48,15 +50,16 @@ def sample(pid):
     return meter
 
 
-async def serve(state, client_key, permits, work):
+async def serve(state, client_key, permits, work, primed=False):
     port, secret, pid, _ = state
     gateway = Gateway(MODEL, "magnitude", client_key, secret, port, permits, queue=8)
     phases = []
     async with await asyncio.start_server(gateway.handle, "127.0.0.1", 0, limit=MAX_HEADER) as listener:
         public = listener.sockets[0].getsockname()[1]
-        for label in ("cold", "warm"):
+        for label in ("prime" if primed else "cold", "warm"):
             stats = vars(gateway.counters).copy()
-            rec = await asyncio.to_thread(phase, label, work, pid, public, client_key, rss_factory=sample)
+            rec = await asyncio.to_thread(phase, label, work, pid, public, client_key, rss_factory=sample,
+                                          serial=label=="prime")
             rec["counter_delta"] = {k:v-stats[k] for k,v in vars(gateway.counters).items()}
             phases.append(rec)
     return phases
@@ -65,22 +68,25 @@ async def serve(state, client_key, permits, work):
 def comparison(data):
     cfg = data[0]["configuration"]
     plan = cfg["plan_slots"]
+    primed = cfg.get("history") == "serial"
+    start_label = "prime" if primed else "cold"
+    width = 1 + len(ordering(0,plan,primed))
     comparison_key = "one_minus_two" if plan == 2 else "two_minus_four"
     require(data[0]["id"] == identity(cfg) and cfg["rounds"] == ROUNDS and cfg["model"] == MODEL
             and cfg["weights"] == WEIGHTS and cfg["context"] == CONTEXT and cfg["limits"] == LIMITS
             and plan in (2,4) and cfg["queue"] == 8 and cfg["prefill"] == 256
             and cfg["tuning_seconds"] == 2 and data[-1] == {"verified_end": True}
-            and len(data) == 3+5*ROUNDS and data[1]["calibrated"]["count"] > 0, "unverified sweep")
-    observed = {k:{"cold":[],"warm":[]} for k in ordering(0,plan)}
+            and len(data) == 3+width*ROUNDS and data[1]["calibrated"]["count"] > 0, "unverified sweep")
+    observed = {k:{start_label:[],"warm":[]} for k in ordering(0,plan,primed)}
     used = set()
     errors = []
     for i in range(ROUNDS):
-        draw, *runs = data[2+5*i:7+5*i]
+        draw, *runs = data[2+width*i:2+width*(i+1)]
         seed = draw["slot_draw"]
         require(draw["index"] == i and seed not in used and draw["tasks"] == workload(seed, True),
                 "missing or altered task")
         used.add(seed)
-        for key, run in zip(ordering(i,plan), runs):
+        for key, run in zip(ordering(i,plan,primed), runs):
             slots, reuse = key
             work = workload(seed, reuse)
             require(run["trial"] == i and (run["permits"],run["reuse"]) == key
@@ -88,7 +94,7 @@ def comparison(data):
                     and run["worker"] == cfg["worker"], "invalid slot trial")
             if run["error"]:
                 errors.append([i, slots, reuse, run["error"]])
-            require([p["phase"] for p in run["phases"]] == ["cold","warm"], "missing phase")
+            require([p["phase"] for p in run["phases"]] == [start_label,"warm"], "missing phase")
             for p in run["phases"]:
                 if run["error"]:
                     require(not p["credited"] and p["arrivals"] == len(work) and p["failed"] == len(work)
@@ -133,10 +139,24 @@ def comparison(data):
                     lost_correct=sum(y["correct"] and not x["correct"] for x,y in pairs),
                     gained_correct=sum(x["correct"] and not y["correct"] for x,y in pairs),
                     matched_input_counts=equal("input_tokens"), matched_hits=equal("cached_tokens"))
+    if primed:
+        # Report every round. Never discard a pair for unequal realized hits.
+        result["history"] = []
+        for i in range(ROUNDS):
+            checks = {}
+            for label in ("prime","warm"):
+                a,b = (observed[n,True][label][i] for n in (plan//2,plan))
+                pairs = list(zip(a["rows"],b["rows"]))
+                checks[label] = dict(both_eligible=a["eligible"] and b["eligible"],
+                    equal_inputs_and_hits=all(x.get(k) is not None and x[k]==y.get(k)
+                                               for x,y in pairs for k in ("input_tokens","cached_tokens")),
+                    equal_outputs=all(x.get("output_hash") and x["output_hash"]==y.get("output_hash")
+                                      for x,y in pairs))
+            result["history"].append(checks)
     return result
 
 
-def experiment(home, output, plan):
+def experiment(home, output, plan, primed=False):
     if not isolation() or Library(home).load(MODEL)["sha256"] != WEIGHTS:
         raise ValueError("disconnected 4B worker required")
     workspace = home / "slots"
@@ -146,7 +166,8 @@ def experiment(home, output, plan):
     cfg = dict(revision=os.environ.get("REFLOW_REVISION"), hardware=cpu_name(), cpus=os.cpu_count(),
                kernel=platform.release(), model=MODEL, weights=WEIGHTS, worker=digest(WORKER), device="cpu",
                rounds=ROUNDS, context=CONTEXT, prefill=256, queue=8, plan_slots=plan, tuning_seconds=2,
-               limits=LIMITS, vram=None, filesystem="uncontrolled", cold="after readiness")
+               limits=LIMITS, vram=None, filesystem="uncontrolled", cold="after readiness",
+               history="serial" if primed else "burst")
     with output.open("x") as stream:
         def emit(v):
             print(json.dumps(v, separators=(",", ":"), allow_nan=False), file=stream, flush=True)
@@ -161,7 +182,7 @@ def experiment(home, output, plan):
         for i in range(ROUNDS):
             seed, _ = new_workload(MODEL, used)
             emit(dict(index=i, slot_draw=seed, tasks=workload(seed, True)))
-            for slots, reuse in ordering(i,plan):
+            for slots, reuse in ordering(i,plan,primed):
                 work = workload(seed, reuse)
                 local = copy_snapshot(cache, workspace / f"slot-{i}-{slots}-{reuse}", original)
                 begin = time.perf_counter()
@@ -169,13 +190,13 @@ def experiment(home, output, plan):
                 try:
                     with server(home, MODEL, "reflow", CONTEXT, plan, tuning=2, exact_cache=local) as state:
                         startup = state[3]
-                        phases = asyncio.run(serve(state, client, slots, work))
+                        phases = asyncio.run(serve(state, client, slots, work, primed))
                 except Exception as exc:
                     failure = type(exc).__name__
                     phases = [dict(phase=s, arrivals=len(work), failed=len(work), credited=0, correct=0,
                                    eligible=False, rows=[dict(id=t["id"], correct=False, status="unavailable",
                                                               budget_ms=t["budget_ms"]) for t in work])
-                              for s in ("cold","warm")]
+                              for s in ("prime" if primed else "cold","warm")]
                 emit(dict(trial=i, permits=slots, reuse=reuse, worker=digest(WORKER), initial_cache=original,
                           final_cache=snapshot(local), workload=identity(work), startup_s=startup, phases=phases,
                           error=failure, total_s=time.perf_counter()-begin))
@@ -191,5 +212,6 @@ if __name__ == "__main__":
     parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--plan",type=int, choices=(2,4), default=2)
+    parser.add_argument("--prime",action="store_true")
     args = parser.parse_args()
-    experiment(private_dir(args.home.resolve()), args.output, args.plan)
+    experiment(private_dir(args.home.resolve()), args.output, args.plan, args.prime)

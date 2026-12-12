@@ -110,12 +110,20 @@ class RSS:
                 "sampler_error": self.error, "rss_complete": complete}
 
 
-def phase(label, work, pid, port, key, arrival=None, *, rss_factory=RSS):
+def phase(label, work, pid, port, key, arrival=None, *, rss_factory=RSS, serial=False):
     with Pulse() as pulse, rss_factory(pid) as rss:
         ready = CLOCK()
         origin = arrival if arrival is not None else ready
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(work)) as pool:
-            rows = list(pool.map(lambda w: request(port, key, w, origin, ready), work))
+        if serial:
+            # A common, measured priming sequence. The next request arrives
+            # only after its predecessor has completed. The burst stays intact.
+            rows = []
+            for task in work:
+                now = CLOCK()
+                rows.append(request(port,key,dict(task, at_ms=0),now,now))
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(work)) as pool:
+                rows = list(pool.map(lambda w: request(port, key, w, origin, ready), work))
         elapsed = CLOCK()-origin
     delay = distribution(pulse.delay)
     peak = max((v for _, v in rss.values), default=0)

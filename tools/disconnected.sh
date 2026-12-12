@@ -23,6 +23,9 @@ python -m unittest discover
 if [ "$EXPERIMENT" = "provider" ]; then
     exec python -m research.provider --home work/profile --output evidence/live/provider.jsonl
 fi
+if [ "$EXPERIMENT" = "primed" ]; then
+    exec python -m research.slots --plan 4 --prime --home work/profile --output evidence/live/slots.jsonl
+fi
 if [ "$EXPERIMENT" = "four" ]; then
     exec python -m research.slots --plan 4 --home work/profile --output evidence/live/slots.jsonl
 fi
