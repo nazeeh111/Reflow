@@ -52,6 +52,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 
 | Job selection | Catalog name | Question |
 | --- | --- | --- |
+| `tool-order` | `qwen35-08b` | Did both workers preserve call counts and argument order in the [same-weight CPU comparison](tool-choice.md)? |
 | `trace`, `paired` | `qwen35-08b` | Which request stages and selected settings matter? |
 | `frozen`, `no-reuse` | `qwen35-08b` | What changes with identical initial kernel files, then zero reported prompt reuse? |
 | `startup` | `qwen35-08b` | How much of first launch is optional kernel search? |

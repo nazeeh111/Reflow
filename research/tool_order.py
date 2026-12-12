@@ -5,6 +5,7 @@ import argparse
 from collections import Counter, defaultdict
 from contextlib import closing
 from dataclasses import asdict
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -17,10 +18,11 @@ import time
 
 from reflow.client import post, status_at
 from reflow.engine import executable
-from reflow.models import Library, digest
+from reflow.models import CATALOG, Library, digest
 from reflow.plan import Workload
 from tools.live import cpu_name, server
 from tools.offline_codex import isolation
+from .build_instruction import BEFORE, AFTER, PAIR, ARMS
 from .codex_pairs import TreeRSS, limits, MEMORY
 from .measure import distribution, identity, paired_interval, Pulse
 from .paired import MAX_DELAY, MAX_SAMPLE_GAP
@@ -39,7 +41,26 @@ PLAN = dict(model=MODEL, weights=WEIGHTS, workload=asdict(WORK), device="cpu",
 CLOCK = time.monotonic
 
 
-def requests(seed):
+FAMILIES = ("qwen35-08b", "qwen35-2b", "qwen35-4b")
+ORIGINAL_PATCH = "9e48dc5a8fea1ca77ca27cee55349939070b8bd2366bf512505feccee8f86fec"
+MAGNITUDE = "7b6ee6945995776aa16ea17b6eebad8363e3d0fc"
+
+
+def check_pair(build, actual):
+    require(build["upstream"]==MAGNITUDE and build["overlay"]==ORIGINAL_PATCH
+            and (build["original"],build["modified"])==(BEFORE,AFTER)
+            and build["binaries"]==actual and set(actual)==set(ARMS)
+            and build["rustc"].startswith("rustc 1.91.1 "), "different research controls")
+
+
+def settings(model):
+    if model is None:
+        return PLAN
+    require(model in FAMILIES, "unsupported comparison")
+    return dict(PLAN, model=model, weights=CATALOG[model]["sha256"], study="selection")
+
+
+def requests(seed, model=MODEL):
     rng = random.Random(seed)
     a,b,c,d,e,f = rng.sample(range(10,100),6)
     cases = (
@@ -51,7 +72,7 @@ def requests(seed):
     for protocol in PATHS:
         for expected, prompt in cases:
             for choice in ("mandatory","automatic"):
-                body = payload(protocol,MODEL,prompt,"tools",PLAN["output_cap"])
+                body = payload(protocol,model,prompt,"tools",PLAN["output_cap"])
                 if choice == "automatic":
                     del body["tool_choice"]
                 work.append((protocol,choice,expected,body))
@@ -96,7 +117,8 @@ def observe(port, key, job):
 
 
 def verify_service(state, cfg, worker):
-    require(state["engine"]==worker and state["model"]==MODEL and state["sha256"]==WEIGHTS
+    engine = "magnitude" if worker in ARMS else worker
+    require(state["engine"]==engine and state["model"]==cfg["model"] and state["sha256"]==cfg["weights"]
             and state["worker_sha256"]==cfg["binaries"][worker] and state["device"]=="cpu"
             and state["workload"]==PLAN["workload"] and state["session"], "unexpected service")
 
@@ -105,7 +127,8 @@ def trial(home, worker, index, jobs, config):
     phases = []
     error = boot = None
     try:
-        with server(home,MODEL,"product",WORK.context,1,portable=worker=="llama") as (port,key,pid,boot):
+        with server(home,config["model"],"product",WORK.context,1,portable=worker=="llama",
+                    bin_dir=PAIR/worker if worker in ARMS else None) as (port,key,pid,boot):
             state = status_at(port,key)
             verify_service(state,config,worker)
             for label in PASSES:
@@ -133,32 +156,70 @@ def trial(home, worker, index, jobs, config):
     return dict(worker=worker, index=index, error=error, boot_s=boot, phases=phases)
 
 
-def run(home, path):
+def exclusions(model, panel):
+    if model is None:
+        require(panel is None, "unexpected panel")
+        return set()
+    if model!=MODEL:
+        require(panel=="control", "expected a control panel")
+        return set()
+    require(panel in ("a","b"), "expected a primary panel")
+    directory = Path(__file__).resolve().parents[1]/"evidence/serving"
+    used = set()
+    for i in (1,2):
+        rows = (directory/f"tool-order-{i}.jsonl").read_bytes().splitlines()
+        used.update(wire(item) for row in map(json.loads,rows) if "seed" in row
+                    for item in requests(row["seed"]))
+    require(len(used)==210,"unexpected prior cohort")
+    return used
+
+
+def in_panel(jobs, panel):
+    if panel not in ("a","b"):
+        return True
+    for protocol,choice,_,body in jobs:
+        if protocol=="responses" and choice=="mandatory":
+            if int(identity(body["input"]),16)%2!=int(panel=="b"):
+                return False
+    return True
+
+
+def run(home, path, control=None, panel=None):
     require(isolation(),"requires isolated loopback")
+    plan = settings(control)
+    engines = ARMS if control else ENGINES
     def binaries():
-        return {e:digest(executable(e)) for e in ENGINES}
-    require(Library(home).load(MODEL)["sha256"]==WEIGHTS,"incorrect model")
-    config = dict(PLAN, binaries=binaries(), revision=os.environ["REFLOW_REVISION"], host=cpu_name(),
+        if control:
+            return {e:digest(PAIR/e/"reflow-engine") for e in engines}
+        return {e:digest(executable(e)) for e in engines}
+    require(Library(home).load(plan["model"])["sha256"]==plan["weights"],"incorrect model")
+    config = dict(plan, binaries=binaries(), revision=os.environ["REFLOW_REVISION"], host=cpu_name(),
                   cpus=os.cpu_count(), network="Linux loopback only")
-    seen = set()
+    if control:
+        config["pair"] = json.loads((PAIR/"control.json").read_bytes())
+        check_pair(config["pair"],config["binaries"])
+        config["panel"] = panel
+    seen = exclusions(control,panel)
     with path.open("x",encoding="ascii",newline="\n") as f:
         def emit(item):
             print(json.dumps(item,sort_keys=True,allow_nan=False,separators=(",",":")),file=f,flush=True)
         emit(dict(configuration=config,id=identity(config)))
         os.fsync(f.fileno())
         for i in range(ROUNDS):
-            while True:
+            for _ in range(10000):
                 seed = secrets.randbits(63)
-                jobs = requests(seed)
+                jobs = requests(seed,plan["model"])
                 hashes = {wire(j) for j in jobs}
-                if len(hashes)==18 and seen.isdisjoint(hashes):
+                if len(hashes)==18 and seen.isdisjoint(hashes) and in_panel(jobs,panel):
                     seen.update(hashes)
                     break
+            else:
+                raise RuntimeError("input space exhausted")
             emit(dict(draw=i,seed=seed))
-            for worker in ENGINES if i%2==0 else ENGINES[::-1]:
+            for worker in engines if i%2==0 else engines[::-1]:
                 emit(trial(home,worker,i,jobs,config))
         emit(dict(verified_end=bool(isolation() and binaries()==config["binaries"]
-                                    and Library(home).load(MODEL)["sha256"]==WEIGHTS)))
+                                    and Library(home).load(plan["model"])["sha256"]==plan["weights"])))
 
 
 def valid(row, job):
@@ -176,24 +237,40 @@ def valid(row, job):
     return exact(row["calls"],job[2])
 
 
+@lru_cache(maxsize=64)
+def interval(deltas):
+    # Identical paired differences imply identical deterministic resamples.
+    return tuple(paired_interval(deltas))
+
+
 def analyze(data):
     require(len(data)==2+3*ROUNDS and data[-1]=={"verified_end":True},"unverified ledger")
     cfg = data[0]["configuration"]
-    require(data[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in PLAN.items())
+    paired = cfg.get("study")=="selection"
+    require(paired or not {"study","pair"}.intersection(cfg),"unknown design")
+    engines = ARMS if paired else ENGINES
+    plan = settings(cfg["model"] if paired else None)
+    if paired:
+        check_pair(cfg["pair"],cfg["binaries"])
+    require(data[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in plan.items())
+            and isinstance(cfg["host"],str) and cfg["host"].strip() and cfg["host"]!="unknown"
+            and type(cfg["cpus"]) is int and cfg["cpus"]>0
             and cfg["network"]=="Linux loopback only" and re.fullmatch("[0-9a-f]{40}",cfg["revision"])
-            and set(cfg["binaries"])==set(ENGINES) and len(set(cfg["binaries"].values()))==2
+            and set(cfg["binaries"])==set(engines) and len(set(cfg["binaries"].values()))==2
             and all(re.fullmatch("[0-9a-f]{64}",v) for v in cfg["binaries"].values()),"settings drift")
-    seen = set()
+    seen = exclusions(cfg["model"] if paired else None,cfg.get("panel"))
     scores = defaultdict(Counter)
     pairs = defaultdict(list)
     accounting = {}
+    automatic_differences = 0
     for i in range(ROUNDS):
         draw = data[3*i+1]
-        jobs = requests(draw["seed"])
+        jobs = requests(draw["seed"],plan["model"])
         ids = {wire(j) for j in jobs}
-        require(draw["draw"]==i and len(ids)==18 and seen.isdisjoint(ids),"incomplete or repeated draw")
+        require(draw["draw"]==i and len(ids)==18 and seen.isdisjoint(ids)
+                and in_panel(jobs,cfg.get("panel")),"incomplete or repeated draw")
         seen.update(ids)
-        for j,engine in enumerate(ENGINES if i%2==0 else ENGINES[::-1]):
+        for j,engine in enumerate(engines if i%2==0 else engines[::-1]):
             trial = data[3*i+2+j]
             require(trial["index"]==i and trial["worker"]==engine and len(trial["phases"])==2,
                     "arm order drift")
@@ -224,7 +301,8 @@ def analyze(data):
                     for k in ("queue_ms","elapsed_s"):
                         a[k].append(row[k])
                     scores[engine,label,choice,len(expected)][protocol]+=int(credit)
-                    pairs[label,choice,len(expected),i,protocol].append((engine,correct,credit))
+                    calls = [(c["lookup"],c["n"]) for c in row["calls"]]
+                    pairs[label,choice,len(expected),i,protocol].append((engine,correct,credit,calls))
     for a in accounting.values():
         for k in list(a):
             if isinstance(a[k],list):
@@ -239,29 +317,40 @@ def analyze(data):
                 for i in range(ROUNDS):
                     delta = 0
                     for protocol in PATHS:
-                        x,y = sorted(pairs[label,choice,arity,i,protocol],key=lambda row:ENGINES.index(row[0]))
+                        x,y = sorted(pairs[label,choice,arity,i,protocol],key=lambda row:engines.index(row[0]))
+                        if choice=="automatic" and x[3]!=y[3]:
+                            automatic_differences+=1
                         delta+=int(y[2])-int(x[2])
                         gained+=int(y[2] and not x[2])
                         lost+=int(x[2] and not y[2])
                         lost_valid+=int(x[1] and not y[1])
                     changes.append(delta)
                 comparisons[f"{label}-{choice}-{arity}"] = dict(
-                    **{engine:dict(scores[engine,label,choice,arity]) for engine in ENGINES},
+                    **{engine:dict(scores[engine,label,choice,arity]) for engine in engines},
                     gained=gained,lost=lost,lost_correct=lost_valid,deltas=changes,
-                    paired_95=paired_interval(changes))
+                    paired_95=list(interval(tuple(changes))))
     primary = [comparisons[f"{k}-mandatory-2"] for k in PASSES]
-    return dict(accounting=accounting,groups=comparisons,complete=clean,
-                qualifies_in_this_job=clean and all(r["paired_95"][0]>0 and not r["lost_correct"]
-                                                   for r in primary), serving_gain=False)
+    positive = all(r["paired_95"][0]>0 and not r["lost_correct"] for r in primary)
+    result = dict(accounting=accounting,groups=comparisons,complete=clean,
+                  qualifies_in_this_job=clean and positive,serving_gain=False)
+    if paired:
+        # Only the two primary panels require improvement. A tie in the
+        # larger controls is acceptable. All panels require no losses.
+        stable = not any(x["lost_correct"] or x["lost"] for x in comparisons.values())
+        passed = clean and stable and not automatic_differences and (cfg["model"]!=MODEL or positive)
+        result.update(automatic_differences=automatic_differences,qualifies_in_this_job=passed)
+    return result
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home",type=Path)
+    parser.add_argument("--panel",choices=("a","b","control"))
+    parser.add_argument("--control",choices=FAMILIES,help="run matched Magnitude instruction controls")
     parser.add_argument("--output",type=Path,required=True,help="read existing ledger unless --home is set")
     args=parser.parse_args()
     if args.home:
-        run(args.home.resolve(),args.output)
+        run(args.home.resolve(),args.output,args.control,args.panel)
     result=analyze(list(map(json.loads,args.output.read_bytes().splitlines())))
     print(json.dumps(result,indent=2,sort_keys=True))
     if not result["complete"]:

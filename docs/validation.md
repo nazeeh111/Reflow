@@ -71,6 +71,10 @@ A later confirmation held **one [revision](https://github.com/nazeeh111/Reflow/c
 
 The [later package candidate](https://github.com/nazeeh111/Reflow/commit/482caec6b7310d007214d2b7ccad0651b5c0aaaf) again passed 36 of 36 API probes. The three fresh jobs used the same weights, executable and Codex hashes. Each ran the read-only ticket and sum exercise with only loopback. All three read the input and completed two Responses calls. The [first job](../evidence/agent/qwen35-4b-candidate-1.jsonl) returned the ticket but missed the exact answer in 68.63 s on an EPYC 7763. The [second](../evidence/agent/qwen35-4b-candidate-2.jsonl) and [third](../evidence/agent/qwen35-4b-candidate-3.jsonl) passed in 17.32 and 18.08 s on Xeon 6975P-C hosts. These are version-specific smoke tests, separate from matched performance comparisons.
 
+### Ordered calls with different arguments
+
+The [paired worker check](tool-choice.md) tested 864 requests across two CPU hosts. Portable CPU answered 432 of 432 correctly. The original Magnitude worker answered 304 of 432 correctly. Every stream completed, but 128 answers stopped after the first requested lookup. The jobs varied both tool choice and the requested number of calls. The outcome helps choose a worker for one task family. It cannot isolate a serving gain.
+
 ## Installed applications
 
 [Build](https://github.com/nazeeh111/Reflow/actions/runs/48989446377) · [Installation run](https://github.com/nazeeh111/Reflow/actions/runs/48989646753) · [Recorded checks](../evidence/installed.json) · [Recount](../tests/test_install_evidence.py)

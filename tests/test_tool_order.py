@@ -16,7 +16,7 @@ def calls(values):
 
 
 def fixture():
-    cfg = dict(study.PLAN,network="Linux loopback only",revision="c"*40,
+    cfg = dict(study.PLAN,network="Linux loopback only",revision="c"*40,host="test CPU",cpus=4,
                binaries={"magnitude":"a"*64,"llama":"b"*64})
     log = [dict(configuration=cfg,id=study.identity(cfg))]
     for i in range(study.ROUNDS):

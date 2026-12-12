@@ -71,3 +71,11 @@ The first independent AI reviewer recommended holding the draw. The selected con
 A fresh reviewer then regenerated the 32 workloads and independently regraded all 102,400 [simulated observations](../evidence/simulation/replays.jsonl). They reproduced the credit changes, uncertainty intervals and memory charges, including the loss of 72 valid completions when the large adaptive probe returned a slab. Their review covered the raw records and calibration arithmetic. The generated summary, external benchmark measurements and remote installer staging were outside that review.
 
 The [results](simulation.md) correct a double rounding of batching throughput and distinguish the adaptive payback test from a separate fixed-policy calculation. The reviewer also reproduced the two CPU queue reconstructions, all three Mac numerical checks, ten late Mac arrivals, the candidate's two exact Codex answers in three attempts and the 27 missing second lookups across three installers. The findings support keeping the current scheduler. No reviewer measured Reflow on a GPU.
+
+## Tool selection
+
+An independent reviewer reconstructed all 864 wire digests from the seeds and regraded the two [worker jobs](tool-choice.md). They reproduced every summary field. Enumerating all 46,656 ordered resamples of the six paired rounds per cell confirmed the bootstrap endpoints. The shared two-call request reduces distinct first-pass prompts to eleven. Every observed loss was a stream that ended after the first correct lookup.
+
+The reviewer demonstrated three ways a malformed stream could pass the old decoder. The [new checks](../tests/test_unambiguous_results.py) reject terminal item type changes, repeated JSON fields and duplicate stream endings. The older ledgers retained normalized calls. They cannot establish whether any of those wire errors occurred. The historical totals use the grader frozen for those jobs.
+
+The [separate instruction study](../research/SELECTION.md) permits ties on larger controls. The original scorer incorrectly required positive effects on every model. The corrected version requires positive intervals on both 0.8B panels and checks the larger models for losses. It also compares automatic call arguments and checks for repeated bodies across panels.

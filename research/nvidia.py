@@ -28,6 +28,7 @@ from pathlib import Path
 from reflow.client import sse
 from reflow.models import CATALOG, inspect_gguf
 from .measure import distribution, identity, file_hash, Pulse
+from reflow.client import strict_json
 from .protocols import decode, payload
 
 CLOCK = time.perf_counter
@@ -134,7 +135,7 @@ def grade(result, job):
     else:
         if result["calls"]:
             return False
-        obj = json.loads(result["text"])
+        obj = strict_json(result["text"])
     return obj == {"n": job["expected"]} and type(obj["n"]) is int
 
 

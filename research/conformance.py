@@ -9,6 +9,7 @@ from pathlib import Path
 from reflow.cli import home_dir
 from reflow.client import post, status_at
 from reflow.models import token
+from reflow.client import strict_json
 from .protocols import PATHS, decode, payload, require
 
 
@@ -16,7 +17,7 @@ def check(call, protocol, model, mode):
     if mode == "schema":
         obj = decode(call(payload(protocol, model, 'Return a JSON object with integer n equal to 7.', mode)),
                      protocol)
-        value = json.loads(obj["text"])
+        value = strict_json(obj["text"])
         require(value == {"n": 7} and type(value["n"]) is int and not obj["calls"], "wrong schema result")
     elif mode == "tools":
         obj = decode(call(payload(protocol, model, "Call lookup twice in order, first n=4 then n=7.", mode)),

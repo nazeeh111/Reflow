@@ -46,7 +46,8 @@ def get(port, key, path):
 
 @contextmanager
 def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
-           cache_root=None, on_started=None, exact_cache=None, queue=8, queue_order="fifo", portable=False):
+           cache_root=None, on_started=None, exact_cache=None, queue=8, queue_order="fifo", portable=False,
+           bin_dir=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -56,13 +57,15 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
     work = Workload(context, slots, prefill)
     secret = token(home)
     output = home / f"startup-{mode}.log"
-    if portable and mode != "product":
-        raise ValueError("portable comparison requires the application gateway")
+    if (portable or bin_dir) and mode != "product":
+        raise ValueError("worker selection requires the application gateway")
     if mode == "product":
         module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" and os.environ.get("EXPERIMENT") == "guided" else "reflow"
         cmd = [sys.executable, "-m", module, "--home", str(home), "serve", name, "--port", str(port),
                "--context", str(context), "--concurrency", str(slots), "--prefill", str(prefill),
                "--queue", str(queue), "--queue-order", queue_order]
+        if bin_dir:
+            cmd.extend(["--bin-dir",str(bin_dir)])
         if portable:
             cmd.append("--portable")
         if threads is not None:

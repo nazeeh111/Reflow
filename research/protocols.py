@@ -1,6 +1,8 @@
 """Protocol assertions for live runs and local transport fixtures."""
 import json
 
+from reflow.client import strict_json
+
 PATHS = {"chat": "/v1/chat/completions", "responses": "/v1/responses", "messages": "/v1/messages"}
 
 
@@ -12,7 +14,7 @@ def require(ok, why):
 def decode(events, protocol):
     """Reconstruct emitted text and tool calls. A TCP EOF alone is not success."""
     calls, items, parts, text = {}, {}, {}, []
-    started = done = finish = False
+    started = done = finish = marker = False
     last_seq = -1
     response_id = None
     if protocol not in PATHS:
@@ -20,13 +22,16 @@ def decode(events, protocol):
 
     def register(index, cid, name):
         require(type(index) is int and index >= 0 and index not in calls, "invalid tool index")
-        require(cid and name and all(old["id"] != cid for old in calls.values()), "missing or duplicate tool")
+        require(isinstance(cid,str) and cid.strip() and isinstance(name,str) and name.strip()
+                and all(old["id"] != cid for old in calls.values()), "missing or duplicate tool")
         require(not calls or index > max(calls), "tool start order")
         calls[index] = dict(id=cid, name=name, arguments="")
 
     for event in events:
         if event == "[DONE]":
-            require(finish and (protocol == "chat" or done and protocol == "responses"), "premature end")
+            require(not marker and finish and (protocol=="chat" or done and protocol=="responses"),
+                    "premature or duplicate end")
+            marker = True
             done = True
             continue
         require(isinstance(event, dict) and not done and not event.get("error"), "unexpected event")
@@ -64,7 +69,9 @@ def decode(events, protocol):
             i = event.get("output_index")
             if typ == "response.output_item.added":
                 obj = event["item"]
-                require(i == len(items), "out-of-order item")
+                require(type(i) is int and i==len(items), "out-of-order item")
+                require(isinstance(obj.get("id"),str) and obj["id"].strip()
+                        and all(v[0]!=obj["id"] for v in items.values()), "missing or duplicate item id")
                 items[i] = (obj["id"], obj["type"], False)
                 if obj["type"] == "function_call":
                     register(i, obj["call_id"], obj["name"])
@@ -96,7 +103,10 @@ def decode(events, protocol):
                 require(response.get("id") == response_id, "changed response id")
                 require(response["status"] == "completed", "response did not complete")
                 terminal = response["output"]
-                require([o.get("id") for o in terminal] == [v[0] for v in items.values()], "output reordered")
+                require([(o.get("id"),o.get("type")) for o in terminal]==[v[:2] for v in items.values()],
+                        "output reordered or type changed")
+                require([i for i,o in enumerate(terminal) if o["type"]=="function_call"]==list(calls),
+                        "different terminal tool calls")
                 for index, obj in enumerate(terminal):
                     if index in calls:
                         call = calls[index]
@@ -153,8 +163,12 @@ def decode(events, protocol):
             else:
                 raise ValueError("unknown Messages event")
     require(done and finish, "truncated stream")
-    return {"text": "".join(text),
-            "calls": [dict(c, arguments=json.loads(c["arguments"] or "{}")) for c in calls.values()]}
+    result = []
+    for call in calls.values():
+        arguments = strict_json(call["arguments"] or "{}")
+        require(isinstance(arguments,dict), "tool arguments must be an object")
+        result.append(dict(call,arguments=arguments))
+    return {"text":"".join(text), "calls":result}
 
 
 def payload(protocol, model, prompt, mode="text", limit=128):

@@ -14,6 +14,20 @@ from .models import store_json, token
 CALIBRATION_VERSION = 2
 
 
+def strict_json(raw):
+    """Prevent ambiguous fields in streamed results, schemas and tool arguments."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj)!=len(pairs):
+            raise ValueError("duplicate JSON field")
+        return obj
+
+    def invalid(_):
+        raise ValueError("non-finite JSON constant")
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)
+
+
 def sse(source):
     pending = []
     for raw in source:
@@ -24,7 +38,7 @@ def sse(source):
             if pending:
                 data = "\n".join(pending)
                 pending.clear()
-                yield data if data == "[DONE]" else json.loads(data)
+                yield data if data == "[DONE]" else strict_json(data)
         elif line.startswith("data:"):
             pending.append(line[5:].removeprefix(" "))
     if pending:
