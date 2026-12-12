@@ -5,6 +5,9 @@ python -c 'from tools.offline_codex import isolation; import sys; sys.exit(0 if 
 test -z "$(ip -4 route list default)"
 test -z "$(ip -6 route list default)"
 export REFLOW_PUBLIC_TEST=1
+if [ "$EXPERIMENT" = "surface" ]; then
+    exec python -m tools.codex_surface "$MODEL"
+fi
 python -m unittest discover
 if [ "$EXPERIMENT" = "smoke" ]; then
     flags=()
