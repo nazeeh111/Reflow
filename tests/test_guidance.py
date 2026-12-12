@@ -51,7 +51,7 @@ class Advice(unittest.TestCase):
         from tools.installed import workload_options
         from reflow.plan import estimate, Workload
         calls = []
-        free = 3500*1024*1024
+        free = 3_387_736_064
         def launch(*argv):
             calls.append(argv)
             self.assertNotIn("--ram-mib",argv)
@@ -63,6 +63,8 @@ class Advice(unittest.TestCase):
             p, options = workload_options(launch,"qwen35-08b","darwin")
             self.assertEqual(p["fit"],"likely")
             self.assertIn("2048",options)
+            self.assertEqual(p["workload"]["prefill"],64)
+            self.assertEqual(p["workload"]["reserve"],384*1024*1024)
             self.assertEqual(len(calls),2)
             free = 1024
             with self.assertRaises(RuntimeError):

@@ -13,10 +13,9 @@ import time
 import zipfile
 
 from reflow import __version__
-from reflow.client import status_at, post
+from reflow.client import status_at
 from reflow.models import CATALOG, digest
-from research.conformance import check as check_protocol
-from research.protocols import PATHS
+from research.conformance import replay
 from tools.live import get
 
 
@@ -69,7 +68,7 @@ def workload_options(launch, name, platform):
     if platform == "darwin" and name == "qwen35-08b":
         # A seven-GB ARM runner may have less than 4 GB free. Test a smaller
         # context on this host if necessary. Never override physical readings.
-        profiles.append(["--context","2048","--concurrency","1","--reserve-mib","512"])
+        profiles.append(["--context","2048","--concurrency","1","--prefill","64","--reserve-mib","384"])
     for options in profiles:
         plan = json.loads(launch("plan",name,*options))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
@@ -138,17 +137,14 @@ def exercise(cmd, directory, env, name):
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
         print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
+        report = replay(port,key,name,mixed=True,timeout=180)
+        require(report["stable"] and report["worker"]==cli_binary["sha256"], "worker changed during replay")
         failures = []
-        for proto, path in PATHS.items():
-            for kind in ("text", "schema", "tools", "cancel"):
-                try:
-                    before = status_at(port, key)["counters"]["cancelled"]
-                    check_protocol(lambda body: post(port, key, path, body, timeout=90), proto, name, kind)
-                    if kind == "cancel":
-                        require(status_at(port, key)["counters"]["cancelled"] > before, "unobserved disconnect")
-                    print("Installed pass", name, proto, kind, flush=True)
-                except Exception as exc:
-                    failures.append((proto, kind, type(exc).__name__, str(exc)[:120]))
+        for result in report["results"]:
+            if result["passed"]:
+                print("Installed pass", name, result["wire"], result["check"], flush=True)
+            else:
+                failures.append((result["wire"],result["check"],result["failure"],result["reason"]))
         print("Installed outcomes", sys.platform, name, state["worker_sha256"], failures, flush=True)
         # The small Qwen3.5 model failed the same two-lookup question in
         # development. Record each wrong answer. Missing or malformed events,

@@ -87,6 +87,11 @@ jobs:
             dist/Reflow-*.zip
             dist/Reflow-*.deb
           retention-days: 7
+      - name: Exercise installed Apple Silicon workers on a single-target build
+        if: inputs.target == 'macos' && runner.os == 'macOS'
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+        run: python -m tools.installed dist
       - name: Test upstream serving and scheduling contracts
         if: steps.enabled.outputs.build == 'true' && runner.os == 'Linux' && steps.workers.outputs.cache-hit != 'true'
         run: |

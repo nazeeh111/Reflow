@@ -31,7 +31,7 @@ def sse(source):
         raise ValueError("incomplete event stream")
 
 
-def post(port, secret, path, body, timeout=900, progress=False):
+def post(port, secret, path, body, timeout=900, progress=False, *, observation=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {secret}"}
@@ -39,6 +39,9 @@ def post(port, secret, path, body, timeout=900, progress=False):
             headers["Magnitude-Include-Progress"] = "true"
         conn.request("POST", path, json.dumps(body, ensure_ascii=False).encode(), headers)
         res = conn.getresponse()
+        if observation is not None:
+            queue = res.getheader("X-Reflow-Queue-Ms")
+            observation.update(http_status=res.status, queue_ms=None if queue is None else float(queue))
         if res.status != 200:
             raise ValueError(f"local server returned {res.status}")
         if res.headers.get_content_type() != "text/event-stream":
