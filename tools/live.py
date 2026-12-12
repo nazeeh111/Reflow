@@ -46,7 +46,7 @@ def get(port, key, path):
 
 @contextmanager
 def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
-           cache_root=None, on_started=None):
+           cache_root=None, on_started=None, exact_cache=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -57,7 +57,8 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
     secret = token(home)
     output = home / f"startup-{mode}.log"
     if mode == "product":
-        cmd = [sys.executable, "-m", "reflow", "--home", str(home), "serve", name, "--port", str(port),
+        module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" else "reflow"
+        cmd = [sys.executable, "-m", module, "--home", str(home), "serve", name, "--port", str(port),
                "--context", str(context), "--concurrency", str(slots), "--prefill", str(prefill)]
         if threads is not None:
             cmd += ["--threads", str(threads)]
@@ -69,7 +70,8 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")
         cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads,
                           tuning_seconds=tuning)
-        cache = private_dir((cache_root or home) / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}")
+        cache = (private_dir(exact_cache) if exact_cache is not None else
+                 private_dir((cache_root or home) / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}"))
         cmd[cmd.index("--cache-dir")+1] = str(cache)
         if mode == "stock":
             cmd[0] = str(Path("build/stock-magnitude-engine").resolve(strict=True))
@@ -223,6 +225,10 @@ def main():
                         agent = exercise(home, args.model, port, args.codex.resolve(), private_dir(home/"agent"), 420,
                                          trusted_sha256=expected, guided=args.guided)
                         emit(dict(test="disconnected-codex", **agent))
+                        if os.environ.get("REFLOW_PUBLIC_TEST") == "1":
+                            for line in (home / "startup-product.log").read_text(errors="replace").splitlines():
+                                if line.startswith("CLIENT_EVENTS "):
+                                    print(line[:600], flush=True)
                         if not agent["correct"]:
                             failed.append("disconnected-codex")
             except Exception as e:
