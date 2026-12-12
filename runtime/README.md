@@ -2,6 +2,8 @@
 
 The primary engine is [Magnitude at 7b6ee694](https://github.com/magnitudedev/magnitude/tree/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference). [The patch](reflow.patch) is relative to the repository root. It changes only the standalone CLI, the CPU worker pool limit and Messages format adaptation. The default scheduler, state owner, kernel code, numerical profiles, batch selection and allocator are upstream. The CLI no longer opens a trace exporter. It requires an independent worker credential on every route, binds to IPv4 loopback and accepts a bounded conversation count for state planning. Setting REFLOW_CPU_WORKERS caps available CPU participants before SMT placement. The default remains upstream. The Messages adapter maps output_config.format to the engine's existing JSON Schema constraint.
 
+Follow [a real streamed request](../docs/trace.md) from the HTTP handler to the scheduler, including the timing limits of its progress events.
+
 Build from a clean project root with Git, the upstream Rust 1.91.1 toolchain, a C++ compiler, Python 3.11+ and CMake. On Windows use a Visual Studio developer shell. Toolchain installation, fetching and compiling are online preparation steps. Check out the exact revisions and lock Cargo dependencies with the included builder.
 
 ```sh
