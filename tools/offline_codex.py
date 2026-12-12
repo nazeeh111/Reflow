@@ -25,7 +25,10 @@ def isolation():
     return names == {"lo"} and all(x.split()[0] == "lo" for x in routes if x.strip())
 
 
-def exercise(home, name, port, binary, root, timeout=240):
+def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
+    binary = Path(binary).resolve(strict=True)
+    if digest(binary) != trusted_sha256:
+        raise ValueError("Codex CLI differs from the trusted artifact")
     info = Library(home).load(name)
     isolated = isolation()
     if not isolated:
@@ -93,11 +96,15 @@ def exercise(home, name, port, binary, root, timeout=240):
     unchanged = (directory / "counts.txt").read_text() == data
     after = status_at(port, token(home))
     same = all(after.get(k) == before[k] for k in ("sha256", "worker_sha256", "session", "model"))
-    correct = final.strip() == secret and file_observed and unchanged and status == 0 and same and isolation()
+    responses = {k: after["counters"][k] - before["counters"][k]
+                 for k in ("responses_started", "responses_completed")}
+    served = responses["responses_started"] >= responses["responses_completed"] >= 2
+    correct = (final.strip() == secret and file_observed and unchanged and status == 0
+               and same and served and isolation() and digest(binary) == trusted_sha256)
     return {"model": name, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
             "weights_sha256": before["sha256"], "worker_sha256": before["worker_sha256"],
             "codex_sha256": digest(Path(binary).resolve()), "worker_unchanged": same,
-            "network": "Linux loopback only", "tool_executions": len(commands),
+            "network": "Linux loopback only", "tool_executions": len(commands), **responses,
             "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
             "file_unchanged": unchanged, "answer_correct": final.strip() == secret, "correct": correct}
 
@@ -107,6 +114,7 @@ def main():
     p.add_argument("--home", type=Path, required=True)
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--binary", default=shutil.which("codex"))
+    p.add_argument("--sha256", required=True, help="digest of the verified Codex executable")
     p.add_argument("--port", type=int, default=9527)
     p.add_argument("--timeout", type=int, default=240)
     p.add_argument("model")
@@ -114,7 +122,7 @@ def main():
     if not args.binary:
         p.error("a local Codex CLI is required")
     result = exercise(args.home.resolve(), args.model, args.port, args.binary,
-                      private_dir(args.work.resolve()), args.timeout)
+                      private_dir(args.work.resolve()), args.timeout, trusted_sha256=args.sha256)
     print(json.dumps(result))
     return 0 if result["correct"] else 1
 

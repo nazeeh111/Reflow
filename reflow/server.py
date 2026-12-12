@@ -141,6 +141,8 @@ class Counters:
     queued: int = 0
     rejected: int = 0
     cancelled: int = 0
+    responses_started: int = 0
+    responses_completed: int = 0
 
 
 class Gateway:
@@ -259,6 +261,8 @@ class Gateway:
         try:
             queue_ms = (time.monotonic() - start) * 1000
             reader, upstream = await self.connect("127.0.0.1", self.port)
+            if path == "/v1/responses":
+                self.counters.responses_started += 1
             detail = "Magnitude-Include-Progress: true\r\n" if progress else ""
             upstream.write((f"{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n"
                             f"{detail}"
@@ -285,9 +289,17 @@ class Gateway:
                           "Cache-Control: no-store\r\nConnection: close\r\n\r\n").encode())
             sent[0] = True
             await writer.drain()
+            terminal_window = b""
+            observed = False
             while data := await reader.read(65536):
                 writer.write(data)
                 await writer.drain()
+                if path == "/v1/responses" and code == 200 and not observed:
+                    terminal_window += data
+                    if b"response.completed" in terminal_window:
+                        self.counters.responses_completed += 1
+                        observed = True
+                    terminal_window = terminal_window[-32:]
         finally:
             if upstream:
                 upstream.close()

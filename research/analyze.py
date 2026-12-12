@@ -77,13 +77,18 @@ def analyze(records, check_source=True):
                and summary["on_time"] == timely and valid == summary["eligible"]
                and summary["credited"] == (timely if valid else 0), "incorrect credit")
         groups.setdefault((trial["phase"], trial["threads"], trial["policy"]), []).append(trial)
-    controls = (rounds >= 5 and config["integrity_runs"] >= 3 and config["seed_mode"] == "drawn"
+    interruptions = [r["interruption"] for r in records if "interruption" in r]
+    controls = (not interruptions and rounds >= 5 and config["integrity_runs"] >= 3 and config["seed_mode"] == "drawn"
                 and bool(config["images"]))
     out = {"manifest": setup["id"], "pairs": rounds, "held_out": config["seed_mode"] == "drawn",
            "integrity_trials": len(integrity), "backend_images_verified": bool(config["images"]),
            "scope": "local CPU next-token controls", "gains_claimed": False,
            "preparation_seconds": next(r["preparation_seconds"] for r in records if "preparation_seconds" in r),
            "tuning_payback": None, "phases": {}}
+    out["interruptions"] = interruptions
+    out["unobserved_at_interruption"] = sum(len(i["unobserved_cold_arrivals"]) for i in interruptions)
+    out["arrivals_including_interruption"] = (sum(len(o["rows"]) for o in observations)
+                                             + out["unobserved_at_interruption"])
     for phase in ("cold", "warm"):
         baseline = groups[phase, *arms[0]]
         by_arm = {}

@@ -211,12 +211,20 @@ def device():
 def group_rss(group):
     """Conservative Linux process-group RSS, shared pages may be counted twice."""
     pages = 0
+    seen = False
     for path in Path("/proc").glob("[0-9]*/statm"):
+        pid = int(path.parent.name)
         try:
-            if os.getpgid(int(path.parent.name)) == group:
-                pages += int(path.read_text().split()[1])
-        except (ProcessLookupError, PermissionError, FileNotFoundError):
-            pass
+            belongs = os.getpgid(pid) == group
+        except ProcessLookupError:
+            continue
+        if not belongs:
+            continue
+        pages += int(path.read_text().split()[1])
+        if group == pid:
+            seen = True
+    if not seen or not pages:
+        raise RuntimeError("missing worker RSS")
     return pages * os.sysconf("SC_PAGE_SIZE")
 
 

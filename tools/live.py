@@ -194,7 +194,9 @@ def main():
                             if error:
                                 failed.append(proto+"-"+kind)
                     if args.codex:
-                        agent = exercise(home, args.model, port, args.codex.resolve(), private_dir(home/"agent"), 420)
+                        expected = (args.codex.parent/"verified.sha256").read_text().strip()
+                        agent = exercise(home, args.model, port, args.codex.resolve(), private_dir(home/"agent"), 420,
+                                         trusted_sha256=expected)
                         emit(dict(test="disconnected-codex", **agent))
                         if not agent["correct"]:
                             failed.append("disconnected-codex")
