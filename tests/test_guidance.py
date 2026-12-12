@@ -87,3 +87,13 @@ class Advice(unittest.TestCase):
             self.assertNotIn("e"*64,public)
             self.assertNotIn("/fixture/",public)
             self.assertIn("size 64",public)
+
+    def test_only_a_measured_capacity_failure_can_be_reported_as_such(self):
+        from tools.installed import capacity_exit
+        memory = "reflow: cannot admit workload: RAM or host reserve exceeded"
+        planning = "execution planning in host-ram: 1413845488 bytes are required but 1392050176 are available"
+        self.assertTrue(capacity_exit(1, memory+"\n", []))
+        self.assertTrue(capacity_exit(1, "", [planning]))
+        self.assertFalse(capacity_exit(1, "wrong model", []))
+        self.assertFalse(capacity_exit(2, memory, [planning]))
+        self.assertFalse(capacity_exit(1, "", ["execution planning in host-ram: invalid weights"]))

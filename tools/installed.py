@@ -89,10 +89,11 @@ class CapacityRefusal(RuntimeError):
 def workload_options(launch, name, platform, portable=False):
     options = ["--context","4096","--concurrency","1"]
     profiles = [options]
-    if platform == "darwin" and name == "qwen35-08b":
+    if platform == "darwin" and (name == "qwen35-08b" or name == "qwen3-06b"):
         # A seven-GB ARM runner may have less than 4 GB free. Test a smaller
         # context on this host if necessary. Never override physical readings.
-        profiles.append(["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"])
+        small = ["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"]
+        profiles = [small] if portable else profiles+[small]
     for options in profiles:
         plan = json.loads(launch("plan",name,*options,*(["--portable"] if portable else [])))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
@@ -100,6 +101,15 @@ def workload_options(launch, name, platform, portable=False):
         if plan["fit"] == "likely":
             return plan,options
     raise CapacityRefusal("insufficient measured memory or disk on this runner")
+
+
+def capacity_exit(exit_code, diagnostic, native_lines):
+    if exit_code != 1:
+        return False
+    if diagnostic.strip() == "reflow: cannot admit workload: RAM or host reserve exceeded":
+        return True
+    return any(re.search(r"execution planning in host-ram: \d+ bytes are required but \d+ are available",
+                         line) for line in native_lines)
 
 
 def exercise(cmd, directory, env, name, portable=False):
@@ -131,6 +141,8 @@ def exercise(cmd, directory, env, name, portable=False):
             launch("fetch", name, *workload, *route, "--accept-license", "Apache-2.0")
             break
         except subprocess.CalledProcessError as exc:
+            if exc.returncode==1 and "download stopped by preflight" in (exc.stderr or ""):
+                raise CapacityRefusal("updated capacity check before transfer") from exc
             print("Fetch exit", exc.returncode, "attempt", attempt+1, flush=True)
             if attempt == 2:
                 raise
@@ -147,9 +159,11 @@ def exercise(cmd, directory, env, name, portable=False):
     options = ["--tuning-seconds","2"] if engine == "magnitude" else route
     if engine == "magnitude" and sys.platform=="darwin":
         options += ["--threads","2"]
-    worker = subprocess.Popen([*arguments, "serve", name, *workload, "--port", str(port), *options],
-                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              env=dict(env,REFLOW_DIAGNOSTICS="1"), cwd=directory)
+    diagnostic = home / "launch-check.log"
+    with diagnostic.open("wb") as log:
+        worker = subprocess.Popen([*arguments,"serve",name,*workload,"--port",str(port),*options],
+                                  stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=log,
+                                  env=dict(env,REFLOW_DIAGNOSTICS="1"),cwd=directory)
     try:
         due = time.monotonic() + (630 if engine == "magnitude" else 180)
         while worker.poll() is None and time.monotonic() < due:
@@ -163,8 +177,8 @@ def exercise(cmd, directory, env, name, portable=False):
             reasons = startup_reason(home)
             for line in reasons:
                 print("Worker failure context",line,flush=True)
-            if worker.poll()==1 and any("execution planning in host-ram:" in line for line in reasons):
-                raise CapacityRefusal("native planner refused host memory")
+            if capacity_exit(worker.poll(), diagnostic.read_text(errors="replace"), reasons):
+                raise CapacityRefusal("capacity refused at service startup")
             raise RuntimeError("installed service failed readiness")
         require(state["sha256"] == info[0]["sha256"] and state["device"] == "cpu"
                 and state["worker_sha256"] == cli_binary["sha256"],
