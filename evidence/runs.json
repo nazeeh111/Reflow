@@ -1,0 +1,308 @@
+{
+  "serving/admission-4b.jsonl": {
+    "sha256": "36954b24cbd2ca686fbd97a5e34006269742574be564b37efcbc4b3e33c5e2da",
+    "records": 28,
+    "revision": "e9a881801a240ff0935ff7923cf450a539707c48",
+    "run": 48954800294,
+    "job": 150570182946,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "serving/admission-disabled.jsonl": {
+    "sha256": "33e4ddbccd4c6cfb9fea716d3c79e3710e4ec3dd9d27fea9c7746d3649ec48e9",
+    "records": 53,
+    "revision": "5397c3673ad0624716e56b659a4a85296fdfe417",
+    "run": 48956705559,
+    "job": 150576287439,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "serving/admission-reuse.jsonl": {
+    "sha256": "41608d10e61cab396af95feeb83c1289117265d92bcbda7650e312f80df8bab2",
+    "records": 53,
+    "revision": "5397c3673ad0624716e56b659a4a85296fdfe417",
+    "run": 48956693386,
+    "job": 150576248518,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "agent/codex-check.jsonl": {
+    "sha256": "023774ccc0384fc759f0d588563dd7260e5fa4383ec3aa3313af34f9c5392fd9",
+    "records": 27,
+    "revision": "3f0bae32bef56a33d74db23450900e544f95a23d",
+    "run": 48964333735,
+    "job": 150600564623,
+    "outcome": "success",
+    "artifact": "codex-pairs.jsonl"
+  },
+  "agent/codex-pairs.jsonl": {
+    "sha256": "04c71cf589f00aba5e130bee759c04ad78d5c7cd294903b7d84e43e8abe35303",
+    "records": 27,
+    "revision": "301ebbd88546d4fda21cf2eed06f46e55272afae",
+    "run": 48961265387,
+    "job": 150590785345,
+    "outcome": "success",
+    "artifact": "codex-pairs.jsonl"
+  },
+  "agent/codex-pilot.jsonl": {
+    "sha256": "ecd138e68b4a1b809fa25e1200b9da9b2f4fa6cc67a8883beec96f67d9e9829c",
+    "records": 6,
+    "revision": "20fb7df9986508a7f6dff3006afe45e013c03459",
+    "run": 48959569269,
+    "job": 150585388694,
+    "outcome": "success",
+    "artifact": "codex-pairs.jsonl"
+  },
+  "serving/first-trace.jsonl": {
+    "sha256": "aae3d423ef6d74eb2951939d3e7a418364b3a3634ff1de8d355229c27a12f648",
+    "records": 25,
+    "revision": "843c4e9e0adfa83949696e2dfd33de0df5c01976",
+    "run": 48942565027,
+    "job": 150530772205,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "serving/four.jsonl": {
+    "sha256": "27f36f06e07c8e1032567d3fd81116facda4ef90a7a43535d9c1b9a210c08aec",
+    "records": 33,
+    "revision": "bbece1c2fc484a59271dd6ced40f1bc33271cc89",
+    "run": 48964738826,
+    "job": 150601836108,
+    "outcome": "success",
+    "artifact": "slots.jsonl"
+  },
+  "serving/frozen.jsonl": {
+    "sha256": "8d01c2a482796b3b6452e8df35414dbc3f72f0f87885341f2459d811a68e9e69",
+    "records": 20,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950385728,
+    "job": 150555926887,
+    "outcome": "success",
+    "artifact": "paired.jsonl"
+  },
+  "agent/llama-guided.jsonl": {
+    "sha256": "39d360d878f6f7c7b997d95bd5e900461b049640d46a0699656c5df548d326c9",
+    "records": 19,
+    "revision": "0de905108adce04e342f8990f75577b5c194b2d1",
+    "run": 48949830063,
+    "job": 150554157555,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/llama-initial.jsonl": {
+    "sha256": "6b1866c489ace2979b44c9336f6f331e9d2f6002b308c4fd7b1d5d14ca58d27e",
+    "records": 19,
+    "revision": "843c4e9e0adfa83949696e2dfd33de0df5c01976",
+    "run": 48942482677,
+    "job": 150530507490,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/llama-patched.jsonl": {
+    "sha256": "e84023cd5720ae555d97002015f9c2dd01ad61e78d4261c260324cef9cfb77aa",
+    "records": 19,
+    "revision": "129cab110421d47be013f47519f923ca17b2f75f",
+    "run": 48945662253,
+    "job": 150540764149,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/llama-ticket-attempts.jsonl": {
+    "sha256": "1b5e0ef8e09ab19abc58a1a63f8a8d87a214ab3b196e338a5b21d2b47cc25203",
+    "records": 9,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950199701,
+    "job": 150555322791,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/llama-unguided.jsonl": {
+    "sha256": "76dc664836e092794ecfdb5d462185fbfb180c2a9bbc3c1c85c7b3f9e979bc71",
+    "records": 19,
+    "revision": "fa5f64ffe76f5deeb9e638bfa6aa53927cf211c1",
+    "run": 48945356571,
+    "job": 150539770238,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/magnitude-unguided.jsonl": {
+    "sha256": "2465fd12e024bd7746a9ac8aea0f82934f47d32a069459b7373b34540469e520",
+    "records": 25,
+    "revision": "fa5f64ffe76f5deeb9e638bfa6aa53927cf211c1",
+    "run": 48945361192,
+    "job": 150539786653,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "serving/no-reuse.jsonl": {
+    "sha256": "225d3a5f90fed57ae61169c591936e37f928bc2dae8205b7ae4735836beb5861",
+    "records": 20,
+    "revision": "1109858bf5b95031f485fe3142484ce51e02d04c",
+    "run": 48951672361,
+    "job": 150560141764,
+    "outcome": "success",
+    "artifact": "paired.jsonl"
+  },
+  "serving/paired.jsonl": {
+    "sha256": "d4b7bc4d33ba03ecf04d24b8a16107433781f6439b079f78e5e4b8cd23032f3c",
+    "records": 40,
+    "revision": "8650afe976a775724952c44e73cc903e6b3557fe",
+    "run": 48944184692,
+    "job": 150536003477,
+    "outcome": "success",
+    "artifact": "paired.jsonl"
+  },
+  "serving/product-08b.jsonl": {
+    "sha256": "585dac72eb229ffbdc23c663dbbe6382babf522859bbd7451c3d2ae748c6f6ae",
+    "records": 18,
+    "revision": "eb685009f852a443c89b53487118eb19872a524f",
+    "run": 48952856982,
+    "job": 150563926855,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "serving/product-4b.jsonl": {
+    "sha256": "8d3773a84cddace073db77e0d10877e8690954ab81061eb75c9342a9535d64c8",
+    "records": 18,
+    "revision": "eb685009f852a443c89b53487118eb19872a524f",
+    "run": 48952865023,
+    "job": 150563953328,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "serving/product-initial.jsonl": {
+    "sha256": "c2dc101ddf53fb3f342989a3254280053ac1614e740c5bd38cacbf465d8f135b",
+    "records": 18,
+    "revision": "702ee4cf0103023a688f587a7772d5bf879c7d45",
+    "run": 48951807082,
+    "job": 150560566945,
+    "outcome": "success",
+    "artifact": "product.jsonl"
+  },
+  "agent/qwen35-2b-attempts.jsonl": {
+    "sha256": "bd0bc0eab4c15e3877b87a08632070fe4c899b5a0b0088db82a30b70dacae3ca",
+    "records": 9,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950400991,
+    "job": 150555974645,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-before-lookup-fix.jsonl": {
+    "sha256": "27381eaf31b3f4da716925ab0bcefb8cc4e55228152d2e78973996173e101050",
+    "records": 9,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950409016,
+    "job": 150556001875,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-confirm-1.jsonl": {
+    "sha256": "4cb85a94ead233b928af593e9764144d6527245d5656061b6379dc7c22ce7d54",
+    "records": 19,
+    "revision": "34915531a72e88c59d7482ddf3a408f2173c4c28",
+    "run": 48966929732,
+    "job": 150608731270,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-confirm-2.jsonl": {
+    "sha256": "4224de3bb759523ab8bcb7a49f8b1030ee8917cbe57ad0b8408fca15c7894425",
+    "records": 19,
+    "revision": "34915531a72e88c59d7482ddf3a408f2173c4c28",
+    "run": 48966936866,
+    "job": 150608754705,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-confirm-3.jsonl": {
+    "sha256": "ce628765caa03ad34787b9e38db07ed8f1112ab5b60963e28a777d19bef0c018",
+    "records": 19,
+    "revision": "34915531a72e88c59d7482ddf3a408f2173c4c28",
+    "run": 48966941515,
+    "job": 150608769486,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-lookup.jsonl": {
+    "sha256": "90454e3f25659554e7469e36fea6e8b68ca0a6783255435a4bf00a1242de22c6",
+    "records": 9,
+    "revision": "03cf053180b13b40c652694ea47267dff34f53d3",
+    "run": 48951355025,
+    "job": 150559115324,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-smoke-2.jsonl": {
+    "sha256": "ddb3f07ecf30c7088436c4fe2519cf93e055926246ac6b3032aa25aabb9476a9",
+    "records": 19,
+    "revision": "03cf053180b13b40c652694ea47267dff34f53d3",
+    "run": 48951362819,
+    "job": 150559141765,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-smoke-3.jsonl": {
+    "sha256": "a47bb5e02d4c80dc1d93967f0f0d38b26f069047584afb0e7b4f0deaadbd4cbe",
+    "records": 19,
+    "revision": "406b10f8f7e68d7cfb0d7020e59a705030c8b065",
+    "run": 48952444737,
+    "job": 150562628811,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-smoke.jsonl": {
+    "sha256": "889ae3eca8ee7cbdd49392723bfd28a03afbde778c459fa2cc378ba5366bb469",
+    "records": 19,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950414666,
+    "job": 150556018484,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-v3.jsonl": {
+    "sha256": "2abab00bdf76bb8f038333062fd33263da4313dce1fc95f489f728bac0b74df5",
+    "records": 9,
+    "revision": "406b10f8f7e68d7cfb0d7020e59a705030c8b065",
+    "run": 48952440434,
+    "job": 150562614942,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "serving/short-trace.jsonl": {
+    "sha256": "0874b8e393058cec6957bb4bf5a9641b98b7f82995c3b94f715d8ff769f80d81",
+    "records": 8,
+    "revision": "8650afe976a775724952c44e73cc903e6b3557fe",
+    "run": 48944176556,
+    "job": 150535975597,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "serving/slots.jsonl": {
+    "sha256": "ec7146286c6fbed9bd5e180b64cc190cf4c0a3f805ff5f33800ba2333b418afb",
+    "records": 33,
+    "revision": "7243d5d5b81445264a8f37e673a71d9541cf02fe",
+    "run": 48961799824,
+    "job": 150592478930,
+    "outcome": "success",
+    "artifact": "slots.jsonl"
+  },
+  "serving/startup-initial.jsonl": {
+    "sha256": "d2f2a8a01821a4af50ed639effda18af1a06674b8b5868153796e4e816c9c853",
+    "records": 27,
+    "revision": "8bb19e22d124fad558082f0952642773e44897f0",
+    "run": 48950394441,
+    "job": 150555954174,
+    "outcome": "success",
+    "artifact": "startup.jsonl"
+  },
+  "serving/startup.jsonl": {
+    "sha256": "9642d1ea5c6b834b469d6f816d89012f7303cd42803317103f6ee9d142966f34",
+    "records": 27,
+    "revision": "95cae9cff91296723ddf8ef0ff166f3d9df1e603",
+    "run": 48955352398,
+    "job": 150571946184,
+    "outcome": "success",
+    "artifact": "startup.jsonl"
+  }
+}

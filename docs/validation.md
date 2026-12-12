@@ -1,0 +1,135 @@
+# What finished correctly by deadline?
+
+**Keep the default scheduler and FIFO queue. No runtime advantage has been demonstrated.** Reducing optional kernel search cut first-launch time on the two CPU hosts studied. Stock Magnitude benefited too. The short search remains optional. An increase in answer speed alone could not fix the observed wrong answers.
+
+[Original CPU comparison](evidence.md) · [Decision criteria](acceptance.md) · [Source and protocol](../research/SERVING.md) · [Agent and queue statistics](../evidence/application-summary.json) · [GPU qualification still required](../research/NVIDIA.md)
+
+These are Linux CPU observations on separate four-vCPU hosted runners. Compare arms within a run. The processor names identify the underlying hosts, not the number of available cores. No VRAM was measured. Every study uses new random inputs from specified task families. These are unseen values, not unseen kinds of work. No private project was used as a task. Each arrival, including a failed or late one, belongs in the denominator. Wake delay is measured by a host thread and does not quantify desktop frame time. Group or tree RSS can double-count shared pages. A sampled peak is a lower bound on the peak of that metric.
+
+## Real Codex tasks
+
+[First pilot](../evidence/agent/codex-pilot.jsonl) · [Paired run](https://github.com/nazeeh111/Reflow/actions/runs/48961265387) · [Paired observations](../evidence/agent/codex-pairs.jsonl) · [Reconstruction](../evidence/agent/codex-pairs-summary.json)
+
+On a Xeon 6973P-C, Codex CLI 0.177.1 had to read a random local file and return either its ticket or the ticket and a sum. Each phase covered eight files, four tasks of each kind. The CLI ran in a new isolated profile with a read-only shell. The client, gateway and worker were unprivileged in a network namespace containing only loopback. Each credited exercise required the verified file contents in successful tool output, at least two complete local Responses calls, an unchanged input and an exact final answer. The grader preserves hashes and execution outcomes. It omits the transcript, arguments and shell output.
+
+The Qwen3.5 4B Q4_K_M model, 32,768-token context, one slot, greedy decoding and initial kernel directory were matched. Preparing the common snapshot took 216.40 seconds. The cold clock started before worker launch and the warm clock covered a new agent invocation on the same worker. Deadlines were 90 seconds cold and 60 seconds warm. All 32 attempts met both the 10 GiB RSS and 50 ms p99 wake limits. All returned before the deadline, including incorrect answers. There were no rejected calls.
+
+| Worker | Phase | Correct by deadline | Wrong | p50 task | p95 task | p95 queue per call | Output tokens/s¹ | Peak RSS | Worst p99 wake |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Magnitude | Cold | 5/8 | 3 | 39.30 s | 45.46 s | 1.02 ms | 1.20 | 4.16 GB | 2.35 ms |
+| Reflow | Cold | 5/8 | 3 | 37.69 s | 39.23 s | 0.92 ms | 1.25 | 4.16 GB | 2.17 ms |
+| Magnitude | Warm | 5/8 | 3 | 13.45 s | 15.00 s | 1.03 ms | 3.52 | 4.26 GB | 4.68 ms |
+| Reflow | Warm | 6/8 | 2 | 11.69 s | 13.09 s | 1.30 ms | 4.06 | 4.26 GB | 3.87 ms |
+
+¹ Nearest-rank p50 of total output tokens divided by whole task time. The latency p50 uses the same convention. With eight tasks p95 equals the slowest observation. Memory is in decimal GB.
+
+All 11 failures followed a successful read of the ticket and numeric field. They occurred on the arithmetic task. The 95% paired interval for the change in credit per task was [0, 0] cold and [0, 0.375] warm. One changed final answer in one warm round accounts for the difference. This cannot establish a benefit.
+
+The pilot had four correct but late results on an EPYC 7763 and different initial payloads. In the paired trial the original CLI payloads again differed. The instrument sent a single frozen, tool-free CLI starting request for each file to both workers. All eight initial wire hashes matched in each phase. Later requests retained real tool IDs and results. None of the full request sequences were byte-identical. Input token counts matched throughout only three of eight pairs per phase. Reported hit counts matched in every pair. The raw trial did not collect the later instruction experiment's pre-instruction hash. Its comparison field is unavailable. These are end-to-end agent observations. They cannot isolate an engine speedup.
+
+In a post hoc analysis, Reflow finished sooner on all eight tasks per phase. Mean paired time savings were 2.30 seconds cold and 1.73 seconds warm. Gateway observation of a text or function argument delta on the matched first call was earlier by 899 ms cold and 867 ms warm on average. This includes tool arguments that a user might never see. Stock used its trace provider pointed at a closed local endpoint. Reflow never starts that exporter. The software difference and later unmatched requests prevent attributing this pattern to the scheduler.
+
+## Prompt quality with the worker fixed
+
+[Run](https://github.com/nazeeh111/Reflow/actions/runs/48964333735) · [Raw data](../evidence/agent/codex-check.jsonl) · [Summary](../evidence/agent/codex-check-summary.json)
+
+This follow-up used the same Reflow 4B executable on both sides. Eight fresh file-and-sum tasks ran on a Xeon 6975P-C, with the same cold and warm budgets. A [generic instruction](../research/SERVING.md#arithmetic-instruction-control) asked for a read-only calculation to check the answer. All eight initial request hashes matched before the instruction in each phase. No full input was matched after it. The CLI made additional calls. A command count alone cannot verify the method used in the shell.
+
+| Phase | Original | With instruction | 95% paired credit change per file | Mean added time |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 4/8 | 8/8 | [0.125, 0.875] | 9.48 s |
+| Warm | 5/8 | 6/8 | [−0.25, 0.50] | 11.17 s |
+
+All attempts were eligible and within deadline, with no rejected calls. One original warm success was lost. The instruction stayed out of the default profile. These changes belong to the prompt, independent of serving speed.
+
+## Protocol and repeatability checks
+
+The [first Qwen3 fallback test](../evidence/agent/llama-initial.jsonl) passed nine of twelve. It failed Responses tools, Messages schema and Messages tools. The [adapter correction](../runtime/llama.patch) fixed delivery of the schema and event ordering. The [next fallback test](../evidence/agent/llama-patched.jsonl) passed twelve. The first [0.8B Magnitude test](../evidence/agent/magnitude-unguided.jsonl) failed all three tool cases. Protocol support does not guarantee a correct call from every model.
+
+Three separate runs using the 4B worker each passed all twelve live streaming checks covering text, JSON, ordered tools and cancellation followed by a checked response on each endpoint. Each also completed a real disconnected file-and-sum task. Elapsed agent times were [16.73 s](https://github.com/nazeeh111/Reflow/actions/runs/48950414666), [17.06 s](https://github.com/nazeeh111/Reflow/actions/runs/48951362819) and [68.52 s](https://github.com/nazeeh111/Reflow/actions/runs/48952444737). These checks had no performance credit threshold.
+
+The [separate six-task repetition](../evidence/agent/qwen35-4b-v3.jsonl) passed three of three lookups and two of three sums. The last answer was wrong. Earlier attempts include a 0/6 fallback result, 1/6 with 2B, and 3/6 and 5/6 with 4B under earlier file-read evidence rules. The first rule required an unrequested number on ticket lookups. A later rule missed evidence spread across separate commands. These attempts are [preserved as recorded](../evidence/agent). They do not form a model ranking or a comparison between serving implementations.
+
+A later confirmation held **one [revision](https://github.com/nazeeh111/Reflow/commit/34915531a72e88c59d7482ddf3a408f2173c4c28), one worker digest and one Codex executable** fixed across three clean jobs. Each API passed all four streaming checks in each job, including exactly one observed interruption per cancellation check. The separate file task passed **two of three** times. The [first](../evidence/agent/qwen35-4b-confirm-1.jsonl) returned a wrong final answer after four successful shell commands and five complete Responses calls. The [second](../evidence/agent/qwen35-4b-confirm-2.jsonl) and [third](../evidence/agent/qwen35-4b-confirm-3.jsonl) returned the correct answer. The respective agent times were 52.20, 25.75 and 69.45 seconds on EPYC 9V45, 9V45 and 7763 hosts. The three earlier successful smoke runs came from different revisions. The frozen check fails the three-consecutive-pass agent criterion.
+
+## Matched direct engine controls
+
+Both follow-ups used a Xeon 6975P-C with Qwen3.5 0.8B Q4_K_M, a 4,096-token context, 256 prefill tokens and one planned conversation. Five paired rounds covered 40 tasks per worker per phase. Cold requests began after a fresh process became ready. Warm replay used that process's own history. The starting kernel files came from separately verified copies of the same calibrated directory. Native code could still add records during a run.
+
+| Control | Cold credits, stock / Reflow | Warm credits, stock / Reflow | 95% change per cold round | 95% change per warm round |
+| --- | ---: | ---: | ---: | ---: |
+| [Same initial kernel snapshot](../evidence/serving/frozen-summary.json) | 36 / 36 | 36 / 36 | [0, 0] | [0, 0] |
+| [Snapshot and prompt reuse disabled](../evidence/serving/no-reuse-summary.json) | 36 / 35 | 35 / 35 | [−0.6, 0] | [0, 0] |
+
+[With reuse](../evidence/serving/frozen.jsonl), reported cache counts agreed for 29/40 cold and 31/40 warm requests. Exact output hashes agreed on 37 and 35. [With reuse disabled](../evidence/serving/no-reuse.jsonl), all 160 arrivals had zero reported hits. Reflow lost credit on an answer formatted as `79.0` instead of `79`. The exact rule stayed fixed. Output hashes agreed on 38 of 40 each phase. Each study passed 12 fresh-process comparisons after interruption. These comparisons test observed results, and cannot establish allocator safety for unobserved state.
+
+## Time to ready
+
+[Initial run](../evidence/serving/startup-initial.jsonl) · [Corrected run](https://github.com/nazeeh111/Reflow/actions/runs/48955352398) · [Raw observations](../evidence/serving/startup.jsonl) · [Summary](../evidence/serving/startup-summary.json)
+
+The initial timeout clock incorrectly included startup in the read timeout. All 160 cold arrivals failed and remain in the record. Those failures also changed warm history. Use only launch times from that study. On its Xeon 6975P-C host Reflow's median readiness was 235.76 s with 60 seconds of kernel search and 177.08 s with two. Magnitude took 235.01 s and 177.40 s.
+
+The corrected study on an EPYC 9V45 kept startup in the deadline, starting the stream timeout only after readiness. Every trial began with an empty kernel directory. The filesystem cache was uncontrolled. Five rounds compared four settings with identical draws per round, 40 arrivals per worker and setting in each phase. Cold deadlines were 132 and 138 seconds, warm deadlines 12 and 18 seconds. The resource limits were 6 GiB RSS and 50 ms p99 host wake delay.
+
+| Worker | Search | Median readiness | Correct cold | Late cold¹ | Credited cold | Credited warm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Magnitude | 60 s | 127.71 s | 30 | 13 | 22 | 31 |
+| Magnitude | 2 s | 69.56 s | 31 | 0 | 31 | 32 |
+| Reflow | 60 s | 127.47 s | 31 | 10 | 24 | 31 |
+| Reflow | 2 s | 68.62 s | 31 | 0 | 31 | 31 |
+
+¹ Includes wrong answers. No rejection, worker failure or ineligible phase occurred in the corrected study.
+
+For Reflow the shorter search reduced mean time to readiness by 60.40 s, with a 95% paired interval of 58.04–63.49 s. The corresponding change in cold credits was [0, 3.4] per round. Both warm settings earned 31. Stock also improved with the shorter search. Comparing Reflow directly to stock at two seconds gives equal cold credit and one lost warm answer. No overlay gain or tuning payback is established. Choose `--tuning-seconds 2` to try a separate cache on your machine. This only limits optional search, and does not bound total startup.
+
+## Memory fit and calibration
+
+The memory estimator runs before downloading a model. Its group RSS comparison includes shared pages counted by each process. The protocol exercises an interrupted download, a resumed range transfer, digest verification, startup and six local arithmetic checks at two concurrent requests and a context of 4,096. The table reports decimal GB. These are small individual checks. They cannot estimate false-positive rates for other devices, GPU backends, prompt lengths or levels of concurrency.
+
+| Submission | CPU | Forecast | Peak during setup | Peak during service | Calibration |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [0.8B original](../evidence/serving/product-initial.jsonl) | Xeon 6975P-C | 1.41 | 2.76 | 1.56 | 0/6 |
+| [0.8B revised](../evidence/serving/product-08b.jsonl) | Xeon 6973P-C | 3.02 | 2.77 | 1.56 | 6/6 |
+| [4B revised](../evidence/serving/product-4b.jsonl) | Xeon 6975P-C | 6.71 | 4.04 | 4.38 | 6/6 |
+
+The original forecast underestimated startup. The CPU planner now includes a separate Magnitude startup allowance of at least 1.5 GiB or one weight file, whichever is larger. Local calibration disables extended reasoning for short numeric answers and fails truncated responses. These changes affect planning and the calibration prompt. They do not improve serving credit by themselves.
+
+## Admissions under load
+
+The [direct controls](#matched-direct-engine-controls) exclude the application queue. Here the measured path includes the gateway. Traffic arrives in two waves of four, 300 ms apart. Single-turn tasks have deadlines of 12 seconds for text and JSON or 18 seconds for tools. Queue time is recorded at ingress and includes request parsing. A client timeout before headers leaves queue time unknown. All tasks retain their original arrival time. The cold and warm phases begin after worker readiness. Startup and kernel preparation costs are reported separately. The RSS and wake thresholds match the corrected launch study.
+
+In the two revised three-round product tests, a queue capacity of one rejected 27/48 arrivals with 0.8B and 30/48 with 4B. Capacity eight rejected none. Credits increased from 18 to 36 for 0.8B and 18 to 32 for 4B. All 48 answers were correct in the latter eight-place run, but 16 were late. This exploratory result motivated a direct test of pending work order.
+
+The [development comparison](../evidence/serving/admission-4b.jsonl) with 4B on a Xeon 6973P-C credited 43/80 FIFO and 53/80 deadline-ordered tasks across both phases. Both methods returned 80 correct answers. The 95% paired intervals for the changes per round included zero, [−0.4, 1.6] cold and [0, 2.8] warm. Two ten-round confirmations used fresh draws on EPYC 7763 hosts. Each row below covers 80 arrivals per method. The gateway returned no explicit rejections. Timeout counts reflect the 30-second socket timeout. They are included among failures. Observed completions can exceed 30 seconds when data continues arriving.
+
+| Reuse | Phase | FIFO / deadline correct | FIFO / deadline timeouts | FIFO / deadline credits | 95% paired credit change |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Enabled](../evidence/serving/admission-reuse.jsonl) | Cold | 33 / 38 | 42 / 36 | 0 / 0 | [0, 0] |
+| Enabled | Warm | 67 / 66 | 3 / 4 | 25 / 20 | [−1.8, 0.6] |
+| [Disabled](../evidence/serving/admission-disabled.jsonl) | Cold | 32 / 33 | 44 / 43 | 0 / 0 | [0, 0] |
+| Disabled | Warm | 33 / 29 | 45 / 47 | 0 / 0 | [0, 0] |
+
+Cold interruptions changed warm history. In the reuse-enabled warm comparison, reported cache counts matched on 52/80 pairs. With reuse disabled all reported counts were zero, but timed-out calls can lack usage entirely. Historical gateway disconnect counts exceeded client timeouts by eight across the two confirmations. The gateway could count a close after a terminal SSE frame as a cancellation. A regression test reproduced this on all three APIs and the counter now excludes those closes. The original counters remain unchanged. We cannot assign each historical close to a particular request. The earlier advantage did not repeat. FIFO remains the default. The opt-in `--queue-order deadline` uses the soft `X-Reflow-Target-Ms` for pending work. `X-Reflow-Timeout-Ms` remains the independent hard timeout. Neither policy preempts a live request.
+
+## Active requests
+
+[First raw observations](../evidence/serving/slots.jsonl) · [Summary](../evidence/serving/slots-summary.json) · [Run](https://github.com/nazeeh111/Reflow/actions/runs/48961799824)
+
+On a Xeon 6975P-C the 4B worker always planned for two conversations. Each launch started from a verified copy of one 176.82-second kernel calibration. The FIFO gateway admitted one or two active requests. The six rounds used identical input bodies within each pair. The transport observation limit increased to 180 seconds to retain late arrivals. Deadlines stayed unchanged. All 384 arrivals returned correct answers, with no rejections or timeouts, and all 48 phases met resource limits.
+
+| Prompt reuse | Phase | Credits with one / two active, of 48 each | p95 queue with one / two active | 95% change, one minus two per round |
+| --- | --- | ---: | ---: | ---: |
+| Enabled | Cold | 18 / 25 | 22.95 s / 17.60 s | [−1.83, −0.17] |
+| Enabled | Warm | 36 / 38 | 14.96 s / 13.30 s | [−1.17, 0.33] |
+| Disabled | Cold | 20 / 26 | 21.48 s / 18.28 s | [−1.67, −0.33] |
+| Disabled | Warm | 27 / 25 | 22.25 s / 17.54 s | [0, 0.67] |
+
+Two active requests improved cold credit in aggregate. Warm results were inconclusive. All input token counts matched. With reuse disabled all output hashes matched too. With reuse enabled, three warm output hashes differed only in JSON whitespace. The grader accepted every answer. Effective hit counts differed on five cold and eight warm requests. This is an admission setting comparison on one worker, separate from any gain against stock Magnitude.
+
+### Two or four active requests
+
+[Four-conversation observations](../evidence/serving/four.jsonl) · [Summary](../evidence/serving/four-summary.json) · [Run](https://github.com/nazeeh111/Reflow/actions/runs/48964738826)
+
+On an EPYC 7763, the separate four-conversation study used a common 91.41-second kernel calibration and six fresh paired rounds. All 384 responses were correct. All 48 phases met the resource bounds. There were no rejects or transport timeouts. With reuse enabled, four active requests earned 43 of 48 warm credits versus 28 of 48 with two. Four had more credits in all six warm rounds. The mean difference was 2.5 per round with a 95% paired interval of [2.17, 2.83] in favor of four. Warm p95 queue time was 9.53 seconds versus 15.31 seconds, and p95 end-to-end time was 17.04 versus 20.37 seconds. Peak warm tree RSS was 5.15 GB versus 4.98 GB.
+
+All request output hashes matched in this warm comparison. Reported hit counts agreed on 43 of 48 requests. Neither setting earned any cold credit. With reuse disabled, no task in either phase earned deadline credit. A difference between warm cache histories can explain part of a latency change. These data provide a reason to test a common history. They cannot establish a general default or a gain over Magnitude. The earlier two-conversation study ran on a different host.

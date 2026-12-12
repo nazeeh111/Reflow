@@ -35,6 +35,7 @@ jobs:
           BUILD: ${{ inputs.build }}
         run: |
           python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --run-id "$BUILD"
+          python3 -m research.receipts --history
           python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence/serving/summary.json
           python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence/serving/frozen-summary.json
           python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json

@@ -2,6 +2,8 @@
 
 The public acceptance unit is a correct task finished by its original deadline. [Acceptance criteria](acceptance.md) and [CPU protocol](../research/PROTOCOL.md) define denominators and gates.
 
+The [follow-up report](validation.md) covers actual disconnected Codex file tasks, the paired instruction control, direct engine controls, launch costs, memory fit, timeouts and admission experiments on Linux. See the [replay instructions](REPLAY.md) for local checks and the [consumer GPU protocol](../research/NVIDIA.md) for the unmeasured device comparison.
+
 The development machine is an Apple M4 with 32 GiB of unified memory and 10 cores. The available llama.cpp shared library was x86-64 under Rosetta. The local control used the CPU backend of that library and the existing Apache-2.0 Qwen3 0.6B Q4_K_M GGUF. It is not evidence for Magnitude, Apple GPU, NVIDIA or a native ARM build. Host load was very high and variable. Treat the initial traces as exploratory.
 
 ## Initial trace

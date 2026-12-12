@@ -351,7 +351,53 @@
         0
       ],
       "lost_correct": 0,
-      "same_base": 0,
+      "comparable_pairs": {
+        "before_instruction_initial": 0,
+        "wire_sha256_initial": 8,
+        "client_hash_initial": 8,
+        "request_initial": 8,
+        "inputs_hash_initial": 8,
+        "tools_hash_initial": 8,
+        "instructions_hash_initial": 8,
+        "inputs_sequence": 8,
+        "hits_sequence": 8,
+        "request_sequence": 8
+      },
+      "saved_task_seconds": {
+        "n": 8,
+        "changes": [
+          6.233937715999957,
+          1.6388275859999908,
+          1.578855104000013,
+          1.6057675020000488,
+          2.1146989329999997,
+          1.3645501560001776,
+          2.2570183309999265,
+          1.5682229010001265
+        ],
+        "paired_95": [
+          1.5874523006250456,
+          3.4829900649999885
+        ]
+      },
+      "saved_initial_delta_ms": {
+        "n": 8,
+        "changes": [
+          920.150083999999,
+          754.1975660000153,
+          875.0223799999621,
+          830.5990000000074,
+          1073.5717310000164,
+          798.4866249998959,
+          1214.5078979999653,
+          729.1895130001649
+        ],
+        "paired_95": [
+          801.9002068749899,
+          1011.4329288749957
+        ]
+      },
+      "same_base": null,
       "same_first_wire": 8,
       "same_first_cli": 0,
       "same_first_body": 8,
@@ -379,7 +425,53 @@
         0.375
       ],
       "lost_correct": 0,
-      "same_base": 0,
+      "comparable_pairs": {
+        "before_instruction_initial": 0,
+        "wire_sha256_initial": 8,
+        "client_hash_initial": 8,
+        "request_initial": 8,
+        "inputs_hash_initial": 8,
+        "tools_hash_initial": 8,
+        "instructions_hash_initial": 8,
+        "inputs_sequence": 8,
+        "hits_sequence": 8,
+        "request_sequence": 8
+      },
+      "saved_task_seconds": {
+        "n": 8,
+        "changes": [
+          1.8807350449999376,
+          1.8593814789999783,
+          1.9135151179999639,
+          1.6663191059999463,
+          1.6777153699998735,
+          1.2811290889999327,
+          1.8043184069999825,
+          1.7643288110000412
+        ],
+        "paired_95": [
+          1.585058851749956,
+          1.8445684038749661
+        ]
+      },
+      "saved_initial_delta_ms": {
+        "n": 8,
+        "changes": [
+          874.2211489999931,
+          901.5037120000216,
+          909.3939819999832,
+          798.8271540000369,
+          821.974768999894,
+          855.6269489999977,
+          880.5209580000337,
+          895.6903769999371
+        ],
+        "paired_95": [
+          839.7597549999532,
+          891.1650793749786
+        ]
+      },
+      "same_base": null,
       "same_first_wire": 8,
       "same_first_cli": 0,
       "same_first_body": 8,

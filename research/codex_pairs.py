@@ -352,13 +352,25 @@ def review(records):
     for phase in BUDGET:
         pairs = list(zip(*(history[mode][phase] for mode in modes)))
         delta = [b["credit"]-a["credit"] for a,b in pairs]
+        observed = {}
         def equal(k, first_only=False):
             def values(r):
                 return [q.get(k) for q in (r["calls"][:1] if first_only else r["calls"])]
-            return sum(bool(values(a)) and None not in values(a) and values(a) == values(b) for a,b in pairs)
+            sample = [(values(a), values(b)) for a,b in pairs]
+            sample = [(a,b) for a,b in sample if a and b and None not in a and None not in b]
+            observed[k + ("_initial" if first_only else "_sequence")] = len(sample)
+            return sum(a == b for a,b in sample) if sample else None
+        def gap(sample):
+            return dict(n=len(sample), changes=sample, paired_95=paired_interval(sample)
+                        if len(sample) == count else None)
+        seconds = [a["elapsed"]-b["elapsed"] for a,b in pairs
+                   if a.get("elapsed") is not None and b.get("elapsed") is not None]
+        first = [a["calls"][0]["first_ms"]-b["calls"][0]["first_ms"] for a,b in pairs
+                 if all(r["calls"] and r["calls"][0].get("first_ms") is not None for r in (a,b))]
         summary["comparison"][phase] = dict(
             delta=delta, interval=paired_interval(delta), lost_correct=sum(a["correct"] and not b["correct"]
                                                                          for a,b in pairs),
+            comparable_pairs=observed, saved_task_seconds=gap(seconds), saved_initial_delta_ms=gap(first),
             same_base=equal("before_instruction",True),
             same_first_wire=equal("wire_sha256", True), same_first_cli=equal("client_hash", True),
             same_first_body=equal("request", True), same_first_input=equal("inputs_hash", True),

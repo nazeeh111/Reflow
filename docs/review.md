@@ -26,3 +26,15 @@ python3 -m unittest tests.test_audit tests.test_ledger
 ```
 
 The measured review covered the first five-round Linux comparison, its two development traces and the five-round Mac control. It cannot qualify later builds, GPU behavior, arbitrary workloads or the safety of every model.
+
+## Follow-up review
+
+A new reviewer worked from an independent snapshot of the follow-up report, criteria, scoring programs and raw data. The review confirmed the scores and intervals in eleven serving logs. It checked all 32 paired Codex attempts, their file and answer hashes, deadlines, read evidence and first-request hashes. It verified the eleven wrong arithmetic answers. The apparent latency difference on the first call warranted a separate control for the stock trace exporter. No overall serving or agent reliability advantage met the criteria.
+
+The reviewer also reproduced a reporting failure when an entire phase timed out. The admission recorder now accepts an empty queue sample and retains all rejected or timed-out arrivals. A [regression test](../tests/test_product.py) replaces consecutive phases with eight timeouts and eight rejections and verifies that later trials remain counted. All historical phases contained at least one completion. Their grades stand.
+
+The historical cancellation count was higher than the number of transport timeouts. A socket test reproduced a false cancellation on each protocol when a client closed after the final event and the worker socket stayed open. [The gateway](../reflow/server.py) now distinguishes completed streams from live requests. The test also checks that an early disconnect still releases the worker and preserves the next answer. Historical counters remain unchanged.
+
+The review called for one frozen source revision across three Codex checks, and separate treatment of missing comparison fields. The [new reliability sample](validation.md#protocol-and-repeatability-checks) keeps the first failed task. [The analyzer](../research/codex_pairs.py) now reports the number of observable pairs and returns null for unrecorded fields. The original paired study never recorded a pre-instruction hash. Its reported initial wire hashes are available.
+
+This review covered the first Codex pairs, the startup experiments, the fixed direct controls, product and queue checks and the one-versus-two active comparison. It preceded the new reliability sample, instruction intervention, four-way admission test and standalone exporter study.

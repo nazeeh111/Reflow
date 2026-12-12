@@ -1,0 +1,79 @@
+# Reproduce a check
+
+Use a full clone for historical source checks. The Python 3.11+ standard library is sufficient for the offline regrading commands. Tk is needed for the desktop tests.
+
+```sh
+git clone https://github.com/nazeeh111/Reflow.git
+cd Reflow
+git rev-parse HEAD
+python3 -m unittest discover -v
+python3 -m research.receipts --history
+python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence/serving/summary.json
+python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence/serving/frozen-summary.json
+python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
+python3 -m research.analyze evidence/mac/replay.jsonl
+```
+
+These commands check existing data. Regrading does not generate a new inference measurement. Test failures or absent results should remain visible. The original cold timeouts are intentionally retained in `evidence/serving/startup-initial.jsonl`.
+
+## Live mixed workload and cancellation
+
+[Install the CPU package](INSTALL.md) on the host being tested. For a source build, substitute `python3 -m reflow` for `reflow` after [building the workers](../runtime/README.md). Use a separate private home for these checks. Keep it out of Git. These POSIX shell examples use the ignored work directory. On Windows use an absolute path under a private user directory and the installed `reflow.cmd` launcher.
+
+Prepare the weights while online, after reviewing the [publisher's model card and license](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF). The CPU fallback uses this Q8_0 file. Alternatively import the same licensed file and trusted SHA-256 under the catalog name.
+
+```sh
+mkdir -p work
+reflow --home "$PWD/work/profile" plan qwen3-06b --context 4096 --concurrency 1
+reflow --home "$PWD/work/profile" fetch qwen3-06b --accept-license Apache-2.0
+```
+
+Disconnect external networking, leaving loopback available. Start the server in one terminal. Use no other clients during this test.
+
+```sh
+reflow --home "$PWD/work/profile" serve qwen3-06b
+```
+
+Run the following from the checkout root in a second terminal. Keep both terminals on the same host.
+
+```sh
+python3 -m research.conformance qwen3-06b --home "$PWD/work/profile" --mixed
+git status --porcelain
+```
+
+The replay sends three waves of three requests. Each wave covers all three APIs with one text, one constrained object and one ordered tool request. The roles rotate across the APIs. The cancellation checks then run one at a time. Each requires an exact initial answer, a disconnect after visible text, exactly one observed cancellation, and equality of the next answer with the initial one. Keep the complete JSON, including failures, queue times when the response header was received and elapsed time from each wave's scheduled start. A worker change or missed control fails the command. The protocol replay does not score comparative performance.
+
+To exercise the primary Magnitude worker, repeat preparation and serving for a Qwen3.5 catalog entry. The small 0.8B model has failed the two-call task even when schema and cancellation checks pass. A model error is reported as a failure. Do not substitute an easier model to turn the result green.
+
+## Linux paired comparisons
+
+The [disconnected job](../.github/workflows/live.yml) is the executable recipe for real CPU trials. Its online step verifies pinned models and binaries. It then enters a new network namespace, brings up loopback only, drops privileges, clears the environment and runs [the selected test](../tools/disconnected.sh). Keep the upstream control inside this isolated namespace. It lacks authentication. Do not use a personal Codex account or working directory. The Codex exercises use the official pinned Linux client, file-backed random tasks and a functional read-only sandbox. Each public record omits transcripts, credentials, model files and shell output.
+
+| Job selection | Catalog name | Question |
+| --- | --- | --- |
+| `trace`, `paired` | `qwen35-08b` | Which request stages and selected settings matter? |
+| `frozen`, `no-reuse` | `qwen35-08b` | What changes with identical initial kernel files, then zero reported prompt reuse? |
+| `startup` | `qwen35-08b` | How much of first launch is optional kernel search? |
+| `product`, `admission`, `reuse`, `disabled` | `qwen35-4b` | How much work is lost to queuing, rejection or deadlines? |
+| `slots`, `four`, `primed` | `qwen35-4b` | What changes when a fixed worker admits fewer simultaneous requests? |
+| `smoke`, `agent` | `qwen35-4b` | Does the real local CLI complete the requested file tasks? |
+| `codex-pairs`, `codex-check` | `qwen35-4b` | Do worker choice and calculation instructions separately affect task success? |
+| `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
+
+A reproduction on another CPU is a new study. Keep the Git revision, binary hashes, processor, exact model, request settings, arrival schedule, sampling bounds, current cache state and unmodified result log. The generator draws new values after configuration freeze. The [protocol](../research/SERVING.md) explains why a seed alone is insufficient to establish equal effective state. The [NVIDIA matrix](../research/NVIDIA.md) needs separate hardware.
+
+## Numerical CPU probe
+
+For the separate [library comparison](../research/PROTOCOL.md), build `research/cpu_probe.cpp` with C++17 and the headers and shared libraries from the [locked llama.cpp revision](../runtime/lock.json). Point `--backends` only to a trusted local CPU library directory. Match compiler architecture to the libraries. The archived Mac controls used the x86-64 Ollama libraries under Rosetta. Another build should have its own recorded hashes.
+
+Use the licensed Qwen3 0.6B **Q4_K_M** blob with SHA-256 `7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa`. The earlier Q8_0 transfer cannot substitute for this separate historical control. With the probe, model and libraries under `work/`, set the hardware description to the actual test environment and use a new output name.
+
+```sh
+python3 -m research.replay_cpu --model work/Qwen3.gguf --probe work/cpu-probe \
+  --backends work/lib --hardware "REPLACE WITH ACTUAL HARDWARE AND EXECUTION MODE" \
+  --seed 669348915715545091 --threads split --policies prefix \
+  --rounds 1 --integrity-runs 1 --timeout 900 --output work/clean.jsonl
+python3 -m research.analyze work/clean.jsonl
+```
+
+This small replay compares token IDs and full-logit fingerprints with fresh contexts after interrupted prefill and decode, including a surviving request and prefix reuse. For a new comparative study, omit the seed, use three integrity runs and at least five paired rounds across `serial batched prefix chunked`. Include all incomplete phases and restart attempts. The [archived clean checkout](../evidence/mac/clean-commit) and its [raw replay](../evidence/mac/clean-mixed.jsonl) record an earlier revision.

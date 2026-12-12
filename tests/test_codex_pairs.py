@@ -95,3 +95,24 @@ class AgentComparison(unittest.TestCase):
         data[3]["rows"][0]["calls"][0]["hits"] = 9999999
         with self.assertRaises(ValueError):
             review(data)
+
+    def test_absent_comparisons_are_unknown_and_prompt_effect_is_separate(self):
+        from pathlib import Path
+        from research.codex_pairs import review, CHECK
+        folder = Path(__file__).resolve().parents[1]/"evidence"/"agent"
+        def read(name):
+            return list(map(json.loads,(folder/(name+".jsonl")).read_bytes().splitlines()))
+        pilot = review(read("codex-pilot"))
+        self.assertIsNone(pilot["comparison"]["cold"]["same_first_wire"])
+        pairs = review(read("codex-pairs"))
+        for stats in pairs["comparison"].values():
+            self.assertIsNone(stats["same_base"])
+            self.assertEqual(stats["comparable_pairs"]["before_instruction_initial"],0)
+            self.assertEqual(stats["same_first_wire"],8)
+        check = review(read("codex-check"))
+        self.assertEqual(check,json.loads((folder/"codex-check-summary.json").read_bytes()))
+        self.assertEqual(check["instruction"], CHECK)
+        self.assertEqual(check["comparison"]["cold"]["same_base"],8)
+        self.assertEqual(check["comparison"]["warm"]["lost_correct"],1)
+        self.assertEqual(check["results"]["checked"]["cold"]["credits"],8)
+        self.assertEqual(check["results"]["plain"]["cold"]["credits"],4)

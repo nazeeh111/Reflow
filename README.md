@@ -6,9 +6,9 @@ Reflow combines a desktop, a headless CLI and an authenticated server around [Ma
 
 **0.1.0 preview** · Apache-2.0 · Python 3.11+ · No hosted inference, accounts or usage reporting. Model licenses are separate.
 
-[Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Measurements](docs/evidence.md) · [Independent review](docs/review.md)
+[Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Codex and CPU results](docs/validation.md) · [Replay](docs/REPLAY.md) · [Independent review](docs/review.md) · [Raw observations](evidence/README.md)
 
-The CPU study found no repeatable increase in correct tasks completed by their deadlines. The first selected comparison lost a correct answer. Consumer NVIDIA results are unverified.
+No repeatable serving gain over Magnitude has been established. The first selected comparison lost a correct answer. Three runs from one revision passed all 36 API checks. Codex solved two of the three file tasks. Consumer NVIDIA results are unverified.
 
 ## Check fit offline
 
@@ -86,7 +86,7 @@ Send uncompressed text JSON requests with Content-Length. Closing an active stre
 
 ```sh
 python3 -m unittest discover -v
-python3 -m research.conformance qwen35-08b
+python3 -m research.conformance qwen3-06b --mixed
 ```
 
-The first command uses no network or weights. The second requires the running server. It fails on missing, truncated, reordered or incorrect responses. The [research protocol](research/PROTOCOL.md) and [acceptance criteria](docs/acceptance.md) distinguish library controls from application and agent results.
+The first command uses no network or weights. The second expects the running Qwen3 0.6B server. Replace the name with the model you are serving to test it. It fails on missing, truncated, reordered or incorrect responses. The [research protocol](research/PROTOCOL.md) and [acceptance criteria](docs/acceptance.md) distinguish library controls from application and agent results.

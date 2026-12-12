@@ -227,6 +227,59 @@
       "max": 85.896024794
     }
   },
+  "qwen35-4b-confirm-1.jsonl": {
+    "host": "AMD EPYC 9V45 96-Core Processor",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 0,
+    "failures": [
+      "disconnected-codex"
+    ],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 52.19875623300001,
+      "p95": 52.19875623300001,
+      "p99": 52.19875623300001,
+      "min": 52.19875623300001,
+      "max": 52.19875623300001
+    }
+  },
+  "qwen35-4b-confirm-2.jsonl": {
+    "host": "AMD EPYC 9V45 96-Core Processor",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 1,
+    "failures": [],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 25.751104542000007,
+      "p95": 25.751104542000007,
+      "p99": 25.751104542000007,
+      "min": 25.751104542000007,
+      "max": 25.751104542000007
+    }
+  },
+  "qwen35-4b-confirm-3.jsonl": {
+    "host": "AMD EPYC 7763 64-Core Processor",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 1,
+    "failures": [],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 69.45447603099996,
+      "p95": 69.45447603099996,
+      "p99": 69.45447603099996,
+      "min": 69.45447603099996,
+      "max": 69.45447603099996
+    }
+  },
   "qwen35-4b-lookup.jsonl": {
     "host": "AMD EPYC 7763 64-Core Processor",
     "model": "qwen35-4b",
