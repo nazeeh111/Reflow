@@ -7,9 +7,78 @@ import re
 import shutil
 import subprocess
 from dataclasses import asdict, dataclass, replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .models import GiB, MiB
+
+
+def linux_headroom(available, proc=Path("/proc/self"), fallback=Path("/sys/fs/cgroup")):
+    """Apply visible memory limits from the leaf process to its mount root."""
+    entries = {}
+    if (proc / "cgroup").exists():
+        for line in (proc / "cgroup").read_text().splitlines():
+            hierarchy, controllers, name = line.split(":",2)
+            if hierarchy == "0" and not controllers:
+                entries["cgroup2"] = name
+            if "memory" in controllers.split(","):
+                entries["cgroup"] = name
+
+    def clean(raw):
+        path = PurePosixPath(raw)
+        if not path.is_absolute() or ".." in path.parts:
+            raise ValueError("unknown cgroup namespace")
+        return path
+
+    def unescape(field):
+        return re.sub(r"\\([0-7]{3})",lambda m:chr(int(m[1],8)),field)
+
+    mounts = []
+    if entries and (proc / "mountinfo").exists():
+        for line in (proc / "mountinfo").read_text().splitlines():
+            left, right = line.split(" - ",1)
+            fs, _, options = right.split()[:3]
+            if fs not in entries or fs == "cgroup" and "memory" not in options.split(","):
+                continue
+            origin, target = map(unescape,left.split()[3:5])
+            mounts.append((fs,clean(origin),Path(target)))
+    if not mounts:
+        if not entries:
+            entries["cgroup2"] = "/"
+        mounts = [(fs,PurePosixPath("/"),fallback if fs=="cgroup2" else fallback/"memory") for fs in entries]
+
+    covered = set()
+    for fs,root,mount in mounts:
+        group = clean(entries[fs])
+        if group == PurePosixPath("/"):
+            # A namespace can expose the current group as its own root.
+            current = mount
+        elif group.is_relative_to(root):
+            current = mount / group.relative_to(root)
+        else:
+            continue
+        if not current.is_dir():
+            continue
+        covered.add(fs)
+        while True:
+            pairs = (("memory.max","memory.current"),("memory.high","memory.current")) if fs == "cgroup2" else (
+                ("memory.limit_in_bytes","memory.usage_in_bytes"),)
+            for bound, charge in pairs:
+                file = current / bound
+                if not file.exists():
+                    continue
+                ceiling = file.read_text().strip()
+                if ceiling == "max":
+                    continue
+                used = int((current / charge).read_text())
+                if used < 0:
+                    raise ValueError("invalid memory accounting")
+                available = min(available, max(0,int(ceiling)-used))
+            if current == mount:
+                break
+            current = current.parent
+    if any(name != "/" and fs not in covered for fs,name in entries.items()):
+        raise ValueError("cannot resolve process memory group")
+    return available
 
 
 def available_ram():
@@ -17,12 +86,7 @@ def available_ram():
         if platform.system() == "Linux":
             values = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
             available = int(values["MemAvailable"].split()[0]) * 1024
-            cgroup = Path("/sys/fs/cgroup")
-            if (cgroup / "memory.max").exists():
-                cap = (cgroup / "memory.max").read_text().strip()
-                if cap != "max":
-                    available = min(available, max(0, int(cap) - int((cgroup / "memory.current").read_text())))
-            return available
+            return linux_headroom(available)
         if platform.system() == "Darwin":
             raw = subprocess.check_output(["/usr/bin/vm_stat"], text=True, timeout=5,
                                           stderr=subprocess.DEVNULL)

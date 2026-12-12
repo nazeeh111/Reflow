@@ -8,9 +8,9 @@ The preview includes two native workers. The app needs Python 3.11 or newer. The
 
 Download the installer, `SHA256SUMS` and `SOURCE.txt` from the same release. Compare the source revision to the GitHub tag. Compare the entire file hash below with the entry in `SHA256SUMS`. The installers are unsigned and the macOS package is not notarized. A matching hash detects an altered download. It does not replace platform signing or verification of the release publisher. Respect device policy. Build from the [locked sources](../runtime/README.md) if you cannot run unsigned software.
 
-### macOS on Apple Silicon
+### macOS 15 or newer on Apple Silicon
 
-Use a current Python with Tk, such as the universal installer from [Python.org](https://www.python.org/downloads/macos/). Confirm that `python3 -m tkinter` opens a window. Then verify the package.
+The [upstream Apple platform requirements](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/docs/compatibility.md) apply. Use a current Python with Tk, such as the universal installer from [Python.org](https://www.python.org/downloads/macos/). Confirm that `python3 -m tkinter` opens a window. Then verify the package.
 
 ```sh
 shasum -a 256 Reflow-0.1.0-native-macos.pkg
@@ -19,6 +19,8 @@ shasum -a 256 Reflow-0.1.0-native-macos.pkg
 Open the package in Installer, review the destinations and install. Open Reflow from Applications. The CLI is `/usr/local/bin/reflow`. The package uses those paths, so preserve any unrelated files there before installing. Remove the matching application bundle and CLI launcher to uninstall. The private data directory is separate.
 
 ### Windows x64
+
+Use an x86-64-v2 or newer processor for Magnitude. For the fallback worker on x64, plan on AVX2, BMI2, FMA and F16C per the [pinned build options](https://github.com/ggml-org/llama.cpp/blob/aa16847d7c49c1094d076dc8e1cdd2413b485a98/ggml/CMakeLists.txt#L127-L155). Older CPUs have not been verified.
 
 Install Python with Tk and the `py` launcher. Check that `py -3 -m tkinter` opens a window. Verify in PowerShell.
 
@@ -36,7 +38,7 @@ Keep the extracted directory for `Uninstall.cmd`. Setup checks the existing inst
 
 ### Linux x86-64
 
-The native Debian package targets Ubuntu 24.04 x86-64. Check the hash, then install locally with APT.
+The native Debian package targets Ubuntu 24.04 x86-64 with the same CPU requirements as Windows. The planner bounds Linux headroom by visible process and ancestor memory limits. It treats a cgroup v2 high threshold as an additional responsiveness constraint. Check the hash, then install locally with APT.
 
 ```sh
 sha256sum Reflow-0.1.0-native-linux-amd64.deb
@@ -65,7 +67,7 @@ reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-license Apache-2
 reflow serve qwen35-08b --context 4096 --concurrency 2
 ```
 
-An over-budget plan stops before transfer. At the selected context, `estimated_slot_limit` gives the largest number of requests the memory estimate allows, capped at 32. A smaller count may finish earlier on CPU. `disk_needed` is an upper bound for additional weight storage. Leave room for filesystem metadata and local kernel caches too. Choose Resume or repeat the same fetch command after an interruption. An ignored HTTP Range triggers a fresh transfer. Reflow verifies the complete file before use. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
+An over-budget plan stops before transfer. The engine rechecks working memory during startup. A forecast can pass while the engine refuses an allocation, especially when other programs become active. A smaller context and prefill setting can reduce working memory. If an engine refuses to start, keep the failure and recheck available capacity before retrying. At the selected context, `estimated_slot_limit` gives the largest number of requests the memory estimate allows, capped at 32. A smaller count may finish earlier on CPU. `disk_needed` is an upper bound for additional weight storage. Leave room for filesystem metadata and local kernel caches too. Choose Resume or repeat the same fetch command after an interruption. An ignored HTTP Range triggers a fresh transfer. Reflow verifies the complete file before use. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
 
 ```sh
 reflow chat qwen35-08b "Return only the digit 6."

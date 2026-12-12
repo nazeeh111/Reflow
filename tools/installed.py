@@ -18,6 +18,7 @@ from reflow.client import status_at
 from reflow.models import CATALOG, digest
 from research.conformance import replay
 from tools.live import get
+from tools.release import receipt
 
 
 def require(value, reason):
@@ -198,6 +199,7 @@ def exercise(cmd, directory, env, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path)
+    parser.add_argument("--attest-build", type=int)
     args = parser.parse_args()
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("REFLOW_RUNNER_TYPE") == "github-hosted",
             "installation smoke test requires disposable hosted runner")
@@ -217,6 +219,11 @@ def main():
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")
+        require(digest(pkg)==expected, "installed file changed under test")
+        if args.attest_build is not None:
+            evidence = receipt(os.environ["GITHUB_SHA"],args.attest_build,name,expected)
+            with Path("receipt.json").open("x") as out:
+                json.dump(evidence,out,sort_keys=True)
         print("Verified", name, expected, flush=True)
 
 

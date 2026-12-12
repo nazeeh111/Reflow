@@ -47,9 +47,29 @@ def verify_artifacts(items, sha):
                 and re.fullmatch("sha256:[a-f0-9]{64}", item["digest"]), "unverified build metadata")
 
 
-def assemble(artifacts, dest, sha):
+def receipt(sha, build, filename, checksum):
+    require(re.fullmatch("[0-9a-f]{40}",sha) and re.fullmatch("[0-9a-f]{64}",checksum)
+            and type(build) is int and build > 0, "invalid verification receipt")
+    require(filename in {f"Reflow-{__version__}-native-{s}" for s in NAMES.values()},
+            "unexpected installer")
+    return dict(source=sha, build=build, asset=filename, sha256=checksum)
+
+
+def verify_tag(refs, sha, *, allow_missing=False):
+    target = "refs/tags/" + TAG
+    exact = [r["object"] for r in refs if r["ref"] == target]
+    if allow_missing and not exact:
+        return False
+    require(len(exact)==1 and exact[0]["type"]=="commit" and exact[0]["sha"]==sha,
+            "missing tag or incorrect release revision")
+    return True
+
+
+def assemble(artifacts, dest, sha, *, checks, build):
     require(re.fullmatch("[0-9a-f]{40}", sha), "full commit required")
     require({p.name for p in artifacts.iterdir()} == set(NAMES), "unexpected archives")
+    require({p.name for p in checks.iterdir()} == {"verified-"+name for name in NAMES},
+            "a platform test receipt is missing")
     dest.mkdir()
     hashes = {}
     for name, ending in sorted(NAMES.items()):
@@ -62,6 +82,10 @@ def assemble(artifacts, dest, sha):
         entry = digest(path)
         require(path.stat().st_size and (folder / "SHA256SUMS").read_text().splitlines() == [entry+"  "+asset],
                 "incorrect installer name or hash")
+        tested = checks / ("verified-"+name) / "receipt.json"
+        require(tested.is_file() and not tested.is_symlink() and not tested.parent.is_symlink()
+                and json.loads(tested.read_bytes()) == receipt(sha,build,asset,entry),
+                "installer differs from the exact bytes tested on "+name)
         shutil.copyfile(path, dest / asset)
         require(digest(dest / asset) == entry, "failed to stage installer bytes")
         hashes[asset] = entry
@@ -83,8 +107,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo")
     parser.add_argument("revision")
-    parser.add_argument("--run-id", type=int)
-    parser.add_argument("--release-id", type=int)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--run-id", type=int)
+    mode.add_argument("--stage-build", type=int)
+    mode.add_argument("--release-id", type=int)
+    parser.add_argument("--seal-draft", action="store_true")
     args = parser.parse_args()
     def api(suffix):
         return json.loads(subprocess.check_output(["gh", "api", f"repos/{args.repo}/{suffix}"]))
@@ -93,10 +120,23 @@ def main():
         prefix = f"actions/runs/{args.run_id}"
         verify_run(api(prefix), args.repo, args.revision)
         verify_artifacts(api(prefix+"/artifacts")["artifacts"], args.revision)
+    elif args.stage_build:
+        assemble(Path("installers"),Path("deliver"),args.revision,checks=Path("checks"),build=args.stage_build)
+        verify_tag(api("git/matching-refs/tags/"+TAG),args.revision,allow_missing=True)
     elif args.release_id:
-        validate_release(api(f"releases/{args.release_id}"), Path("deliver"), args.revision)
+        release = api(f"releases/{args.release_id}")
+        validate_release(release,Path("deliver"),args.revision)
+        require(release["draft"]==args.seal_draft,"unexpected draft state")
+        refs = api("git/matching-refs/tags/"+TAG)
+        if args.seal_draft and not verify_tag(refs,args.revision,allow_missing=True):
+            # GitHub can defer creating a draft's tag until publication.
+            # Create it once, only for fully verified assets. Never move it.
+            subprocess.run(["gh","api","--method","POST",f"repos/{args.repo}/git/refs",
+                            "-f","ref=refs/tags/"+TAG,"-f","sha="+args.revision],check=True)
+            refs = api("git/matching-refs/tags/"+TAG)
+        verify_tag(refs,args.revision)
     else:
-        assemble(Path("installers"), Path("deliver"), args.revision)
+        parser.error("positive run or release identifier required")
 
 
 if __name__ == "__main__":

@@ -77,17 +77,25 @@ jobs:
       - name: Check packaged bytes and run the actual installer and CPU server
         env:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          BUILD: ${{ inputs.build }}
           PYTHONUTF8: '1'
         run: |
           python packaging/verify.py
-          python -m tools.installed dist
+          python -m tools.installed dist --attest-build "$BUILD"
       - name: Check the installed Linux desktop
         if: runner.os == 'Linux'
         run: |
           cd "$RUNNER_TEMP"
           PYTHONPATH=/usr/lib/reflow xvfb-run -a -s '-screen 0 1280x960x24' /usr/bin/python3 -B "$GITHUB_WORKSPACE/tools/desktop_check.py"
+      - name: Preserve the installed file digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-${{ matrix.artifact }}
+          path: receipt.json
+          if-no-files-found: error
+          retention-days: 7
   release:
-    if: inputs.publish && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: install
     runs-on: ubuntu-24.04
     permissions:
@@ -104,18 +112,29 @@ jobs:
           github-token: ${{ github.token }}
           path: installers
           digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: verified-reflow-*
+          path: checks
+          digest-mismatch: error
+      - name: Compare each release file with its tested bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --run-id "$BUILD"
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --stage-build "$BUILD"
       - name: Verify the draft, publish and recheck all asset hashes
+        if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.build }}
         run: |
           set -euo pipefail
-          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --run-id "$BUILD"
-          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA"
           tag=$(python3 -c 'from tools.release import TAG; print(TAG)')
           gh release create "$tag" deliver/* --target "$GITHUB_SHA" --draft --prerelease --title "Reflow $tag preview" --notes-file docs/RELEASE.md
           release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
-          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id"
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id" --seal-draft
           gh release edit "$tag" --draft=false --prerelease
           python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"

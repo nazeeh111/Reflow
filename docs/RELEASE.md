@@ -10,4 +10,4 @@ Weights and the Codex CLI are separate. Use your own licensed GGUF file or choos
 
 [Install and verify](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/INSTALL.md) · [Measurements and limits](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/evidence.md) · [Source and build](https://github.com/nazeeh111/Reflow/tree/v0.1.0)
 
-The reviewed CPU comparison lost a correct answer. Qwen3.5 0.8B missed the ordered tool task on all three APIs. The pinned 4B setup passed 36 API checks across three runs and solved two of three Codex tasks. See [agent trials](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/validation.md) before choosing weights. No speedup, tuned NVIDIA comparison or GPU memory saving is claimed.
+The reviewed CPU comparison lost a correct answer. Qwen3.5 0.8B missed the ordered tool task on all three APIs. The 4B model passed five of six file tasks in a repeated session. In a separate fixed-revision check, it passed all 36 API probes and two of three Codex tasks. See [agent trials](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/validation.md) before choosing weights. No speedup, tuned NVIDIA comparison or GPU memory saving is claimed.

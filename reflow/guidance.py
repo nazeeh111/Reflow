@@ -3,7 +3,7 @@ from .plan import Workload
 
 TESTED = "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
 PROBES = {
-    TESTED: ("qwen35-4b-v3", "Disconnected CPU trial passed 5 of 6 file tasks. One sum was wrong."),
+    TESTED: ("qwen35-4b-v3", "CPU file tasks passed 5/6 in one trial and 2/3 in a separate check."),
     "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517":
         ("magnitude-unguided", "CPU test missed the ordered tool calls on all three APIs."),
     "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031":

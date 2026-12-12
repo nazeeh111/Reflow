@@ -2,7 +2,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from tools.release import NAMES, assemble, digest, verify_run, validate_release, TAG
+import json
+from tools.release import receipt, verify_tag, NAMES, assemble, digest, verify_run, validate_release, TAG
 
 
 class Release(unittest.TestCase):
@@ -19,13 +20,17 @@ class Release(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "in"
             dest = Path(folder) / "checked"
+            checks = Path(folder)/"receipts"
             for name, ending in NAMES.items():
                 path = root / name
                 path.mkdir(parents=True)
                 asset = path / f"Reflow-{TAG[1:]}-native-{ending}"
                 asset.write_bytes(b"test")
                 (path/"SHA256SUMS").write_text(digest(asset)+"  "+asset.name+"\n")
-            assemble(root, dest, sha)
+                folder_for_check = checks/("verified-"+name)
+                folder_for_check.mkdir(parents=True)
+                (folder_for_check/"receipt.json").write_text(json.dumps(receipt(sha,17,asset.name,digest(asset))))
+            assemble(root, dest, sha,checks=checks,build=17)
             record = dict(tag_name=TAG, target_commitish=sha, prerelease=True, assets=[
                 dict(name=p.name, state="uploaded", digest="sha256:"+digest(p)) for p in dest.iterdir()])
             validate_release(record, dest, sha)
@@ -34,4 +39,20 @@ class Release(unittest.TestCase):
                 validate_release(record, dest, sha)
             asset.write_bytes(b"changed")
             with self.assertRaises(ValueError):
-                assemble(root, Path(folder) / "second", sha)
+                assemble(root,Path(folder)/"second",sha,checks=checks,build=17)
+            # A replacement can have a self-consistent new SHA256SUMS file.
+            (asset.parent/"SHA256SUMS").write_text(digest(asset)+"  "+asset.name+"\n")
+            with self.assertRaisesRegex(ValueError,"exact bytes tested"):
+                assemble(root,Path(folder)/"third",sha,checks=checks,build=17)
+
+    def test_no_retargeting_or_unverified_release(self):
+        sha = "a"*40
+        self.assertFalse(verify_tag([],sha,allow_missing=True))
+        with self.assertRaises(ValueError):
+            verify_tag([],sha)
+        def tag(revision):
+            return [{"ref":"refs/tags/"+TAG, "object":{"type":"commit","sha":revision}}]
+        self.assertTrue(verify_tag(tag(sha),sha))
+        for permitted in (False,True):
+            with self.assertRaises(ValueError):
+                verify_tag(tag("b"*40),sha,allow_missing=permitted)

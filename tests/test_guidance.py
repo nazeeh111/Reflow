@@ -27,6 +27,12 @@ class Advice(unittest.TestCase):
                 self.assertEqual([r["passed"] for r in tools],[False]*3)
             elif head["model"] == "qwen3-06b":
                 self.assertFalse(any(r["file_observed"] for r in attempts))
+            elif head["model"] == "qwen35-4b":
+                self.assertIn(f'{sum(x["correct"] for x in attempts)}/{len(attempts)}',info["summary"])
+                repeats = [list(map(json.loads,(root/f"evidence/agent/qwen35-4b-confirm-{n}.jsonl").read_bytes().splitlines()))
+                           for n in range(1,4)]
+                self.assertTrue(all(r[0]["weights"] == sha for r in repeats))
+                self.assertIn(f'{sum(r[-2]["correct"] for r in repeats)}/3', info["summary"])
             else:
                 self.assertIn(f'{sum(x["correct"] for x in attempts)} of {len(attempts)}',info["summary"])
 
