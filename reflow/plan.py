@@ -93,7 +93,12 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
     # An explicit allowance, not an allocator measurement. It includes logits,
     # kernel scratch, graph pools and model-independent service overhead.
     workspace = max(512 * MiB, weights // 8) + work.prefill * 256 * 1024 + 16 * MiB * work.concurrency
-    required = weights + kv + recurrent + workspace
+    # Startup includes short-lived kernel preparation. The first Linux
+    # sample exceeded the steady estimate by 1,343,660,288 group-RSS bytes.
+    # Round up to 1.5 GiB and budget at least a second mapped weight file.
+    # This is a planning allowance, never a measurement of exclusive pages.
+    startup = max(1536 * MiB, weights) if device == "cpu" and spec.get("engine") == "magnitude" else 0
+    required = weights + kv + recurrent + workspace + startup
     need_ram = required if device != "cuda" else weights + 512 * MiB
     need_vram = required if device == "cuda" else 0
     reasons, unknown = [], []
@@ -113,10 +118,14 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
     return {"kind": "estimate", "device": device, "workload": asdict(work),
             "fit": "over-budget" if reasons else "unknown" if unknown else "likely",
             "reasons": reasons + unknown, "weights": weights, "kv": kv, "recurrent": recurrent,
-            "workspace": workspace, "ram_needed": need_ram, "vram_needed": need_vram,
+            "workspace": workspace + startup, "startup_allowance": startup,
+            "ram_without_startup_allowance": need_ram - startup,
+            "ram_needed": need_ram, "vram_needed": need_vram,
             "ram_available": ram, "vram_available": vram, "disk_available": disk,
             "calibration": None, "speed_prediction": None,
-            "assumptions": "Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."}
+            "assumptions": ("Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."
+                            + (" CPU startup allowance included in workspace, based on one Linux study."
+                               if startup else ""))}
 
 
 def local_plan(spec, work, device, home, ram=None, vram=None, download=False):

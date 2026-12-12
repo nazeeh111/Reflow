@@ -9,6 +9,17 @@ from reflow.models import CATALOG, GiB
 
 
 class Plans(unittest.TestCase):
+    def test_cpu_startup_is_included_in_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for concurrency in (1, 2):
+                plan = describe(Path(tmp), "qwen35-08b", Workload(4096, concurrency), "cpu", ram=3*GiB)
+                self.assertEqual(plan["fit"], "over-budget")
+                self.assertGreaterEqual(plan["ram_needed"], 2756075520)
+                self.assertEqual(plan["ram_needed"], plan["ram_without_startup_allowance"]
+                                 + plan["startup_allowance"])
+            other = describe(Path(tmp), "qwen3-06b", Workload(), "cpu", ram=3*GiB)
+            self.assertEqual(other["startup_allowance"], 0)
+
     def test_distinct_models_and_memory_limits(self):
         self.assertEqual(len(CATALOG), len({spec["sha256"] for spec in CATALOG.values()}))
         with tempfile.TemporaryDirectory() as tmp, patch("urllib.request.urlopen", side_effect=AssertionError):

@@ -11,6 +11,8 @@ from contextlib import closing
 
 from .models import store_json, token
 
+CALIBRATION_VERSION = 2
+
 
 def sse(source):
     pending = []
@@ -50,7 +52,7 @@ def chat(port, secret, model, prompt, limit=128):
     terminal = done = False
     for event in post(port, secret, "/v1/chat/completions",
                       {"model": model, "messages": [{"role": "user", "content": prompt}],
-                       "stream": True, "temperature": 0, "max_tokens": limit}):
+                       "stream": True, "temperature": 0, "enable_thinking": False, "max_tokens": limit}):
         if event == "[DONE]":
             done = True
             break
@@ -58,6 +60,8 @@ def chat(port, secret, model, prompt, limit=128):
             raise ValueError("local inference failed")
         for choice in event.get("choices", []):
             if choice.get("finish_reason") is not None:
+                if choice["finish_reason"] != "stop":
+                    raise ValueError("generation stopped before the requested answer was complete")
                 terminal = True
             if content := choice.get("delta", {}).get("content"):
                 yield content
@@ -115,7 +119,8 @@ def calibrate(home, port, info, work, device, samples=3):
               "sha256", "device", "workload")
     if any(after.get(k) != status.get(k) for k in fields):
         raise ValueError("worker changed during calibration")
-    report = {**{k: status.get(k) for k in fields if k != "session"}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
+    report = {"calibration_version": CALIBRATION_VERSION,
+              **{k: status.get(k) for k in fields if k != "session"}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
               "timing": timing, "rows": rows, "kind": "local calibration"}
     store_json(home / "calibration.json", report)
     return report

@@ -46,7 +46,8 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
             worker_sha = digest(executable(spec["engine"], bin_dir))
         except (ValueError, OSError):
             previous, worker_sha = {}, None
-        if (previous.get("sha256") == spec["sha256"] and previous.get("workload") == asdict(work)
+        if (isinstance(previous, dict) and previous.get("calibration_version") == client.CALIBRATION_VERSION
+                and previous.get("sha256") == spec["sha256"] and previous.get("workload") == asdict(work)
                 and previous.get("device") == device and previous.get("engine") == spec["engine"]
                 and previous.get("threads") == threads and previous.get("batch_threads") == batch_threads
                 and previous.get("tuning_seconds") == tuning_seconds
