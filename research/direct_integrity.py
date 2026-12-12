@@ -3,7 +3,7 @@ import time
 from contextlib import closing
 
 from reflow.client import post
-from tools.live import server, get
+from tools.live import DIRECT_TUNING_SECONDS, server, get
 from .measure import identity
 from .protocols import decode, payload, PATHS
 
@@ -42,15 +42,18 @@ def interrupt(port, secret, body, boundary):
 
 def check_direct(home, name, arm, context, repeats=3):
     """Measure output integrity, not absolute time until physical deallocation."""
+    def worker():
+        return server(home, name, arm.mode, context, arm.slots, arm.prefill, arm.threads,
+                      tuning=DIRECT_TUNING_SECONDS)
     rows = []
     for i in range(repeats):
         salt = f"reflow-direct-{i}"
         base = "Local test. " * 65
         probe = request_body(name, base + "Write only the numbers from 1 through 5 separated by commas.", salt)
         try:
-            with server(home, name, arm.mode, context, arm.slots, arm.prefill, arm.threads) as state:
+            with worker() as state:
                 expected = check_completion(*state[:2], probe)
-            with server(home, name, arm.mode, context, arm.slots, arm.prefill, arm.threads) as state:
+            with worker() as state:
                 for boundary, suffix in (("prefill", "Check every number. " * 450 + "What is 12 plus 13?"),
                                          ("decode", "Count from one to a hundred in words.")):
                     started = time.perf_counter()

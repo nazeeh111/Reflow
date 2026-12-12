@@ -22,10 +22,12 @@ from reflow.models import Library, digest, private_dir, token
 from reflow.plan import Workload
 from research.conformance import check
 from research.measure import identity
+from research.memory import snapshot
 from research.protocols import PATHS, decode, payload
 from .offline_codex import exercise, isolation
 
 clock = time.perf_counter
+DIRECT_TUNING_SECONDS = 2
 
 
 def free_port():
@@ -43,7 +45,7 @@ def get(port, key, path):
 
 
 @contextmanager
-def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900):
+def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -63,7 +65,9 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         if info["engine"] != "magnitude" or mode not in ("stock", "reflow"):
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")
         cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads)
-        cache = private_dir(home / f"cache-{mode}-{slots}-{prefill}-{threads}")
+        if tuning is not None:
+            cmd.extend(("--tuning-budget", str(tuning)))
+        cache = private_dir(home / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}")
         cmd[cmd.index("--cache-dir")+1] = str(cache)
         if mode == "stock":
             cmd[0] = str(Path("build/stock-magnitude-engine").resolve(strict=True))
@@ -142,6 +146,7 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--codex", type=Path)
     ap.add_argument("--baseline", action="store_true")
+    ap.add_argument("--direct", action="store_true", help="trace both direct engines at the short tuning budget")
     ap.add_argument("--context", type=int, default=32768)
     args = ap.parse_args()
     home = private_dir(args.home.resolve())
@@ -149,6 +154,8 @@ def main():
     if not isolation():
         raise RuntimeError("external network interfaces present")
     modes = ("stock", "reflow", "product") if args.baseline else ("product",)
+    if args.direct:
+        modes = ("stock", "reflow")
     failed = []
     with args.output.open("x") as f:
         def emit(record):
@@ -160,12 +167,15 @@ def main():
                   model=args.model, runner_commit=os.environ.get("REFLOW_REVISION")))
         for mode in modes:
             try:
-                with server(home, args.model, mode, args.context, 1) as (port, key, pid, startup):
-                    emit(dict(mode=mode, startup_seconds=startup, authenticated=mode != "stock"))
+                tuning = DIRECT_TUNING_SECONDS if args.direct else None
+                with server(home, args.model, mode, args.context, 1, tuning=tuning) as (port, key, pid, startup):
+                    emit(dict(mode=mode, startup_seconds=startup, authenticated=mode != "stock",
+                              tuning_seconds=tuning, memory=snapshot(get, port, key) if mode != "product" else None))
                     for phase in ("first", "repeat"):
                         try:
                             record = trace(port, key, args.model)
-                            emit(dict(mode=mode, phase=phase, **record))
+                            emit(dict(mode=mode, phase=phase, **record,
+                                      memory=snapshot(get, port, key) if mode != "product" else None))
                             if not record["correct"]:
                                 failed.append(mode+"-"+phase)
                         except Exception as e:

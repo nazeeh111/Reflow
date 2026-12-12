@@ -14,7 +14,8 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 
 from reflow.models import Library, digest
-from tools.live import server, cpu_name
+from tools.live import DIRECT_TUNING_SECONDS, server, cpu_name, get
+from .memory import snapshot
 from tools.offline_codex import isolation
 from .measure import Pulse, distribution, identity, file_hash, paired_interval
 from .nvidia import trace, request, group_rss
@@ -138,11 +139,16 @@ def phase(label, work, pid, port, key):
 def pair(home, name, arm, work, stage, index):
     phases, issue, startup = [], None, None
     launch = CLOCK()
+    readings = []
     try:
-        with server(home, name, arm.mode, CONTEXT, arm.slots, arm.prefill, arm.threads) as state:
+        with server(home, name, arm.mode, CONTEXT, arm.slots, arm.prefill, arm.threads,
+                    tuning=DIRECT_TUNING_SECONDS) as state:
             port, key, pid, startup = state
+            readings.append(snapshot(get, port, key))
             for label in ("cold", "warm"):
-                phases.append(phase(label, work, pid, port, key))
+                item = phase(label, work, pid, port, key)
+                phases.append(item)
+                readings.append(snapshot(get, port, key))
     except Exception as exc:
         issue = type(exc).__name__
         for label in ("cold", "warm")[len(phases):]:
@@ -151,7 +157,7 @@ def pair(home, name, arm, work, stage, index):
             phases.append(dict(phase=label, eligible=False, credited=0, on_time=0, failed=len(work),
                                arrivals=len(work), correct=0, rejected=0, rows=rows))
     return dict(stage=stage, index=index, name=arm.name, settings=asdict(arm), startup_s=startup,
-                phases=phases, cost_s=CLOCK()-launch, failure=issue, workload_id=identity(work))
+                phases=phases, memory=readings, cost_s=CLOCK()-launch, failure=issue, workload_id=identity(work))
 
 
 def score(pairs):
@@ -250,7 +256,11 @@ def analysis(data):
                 deltas=deltas, paired_95=interval, payback_workloads=payback,
                 load_s=distribution(t["startup_s"] for t in groups[key]),
                 ttft_ms=distribution(r.get("first_ms") for r in rows),
-                queue_ms=distribution(r.get("native_queue_ms") for r in rows),
+                queue_to_progress_ms=distribution(r.get("native_queue_ms") for r in rows),
+                ttft_less_prompt_ms=distribution(r.get("ttft_less_prompt_ms") for r in rows),
+                prompt_ms=distribution(r.get("timings", {}).get("prompt_ms") for r in rows),
+                predicted_ms=distribution(r.get("timings", {}).get("predicted_ms") for r in rows),
+                hit_tokens=distribution(r.get("cached_tokens") for r in rows),
                 client_wait_ms=distribution(r.get("dispatch_wait_ms") for r in rows),
                 e2e_ms=distribution(r["e2e_ms"] for r in rows),
                 stream_gaps_ms=distribution(dt for r in rows for dt in r.get("stream_gaps_ms", [])),
@@ -295,13 +305,16 @@ def experiment(args):
                 weights=info["sha256"], binary_hashes=[digest(b) for b in bins],
                 revision=os.environ.get("REFLOW_REVISION"), model=args.model,
                 context=CONTEXT, arrivals_per_wave=SLOTS, max_rss=MAX_RSS, max_delay=MAX_DELAY,
-                max_rss_gap=MAX_SAMPLE_GAP,
+                max_rss_gap=MAX_SAMPLE_GAP, tuning_budget_s=DIRECT_TUNING_SECONDS,
                 hardware=cpu_name(), cpus=os.cpu_count(), kernel=platform.release(), vram=None,
                 threads="workers are chosen during tuning", rounds=args.rounds,
                 tuning_rounds=2, configurations=[asdict(a) for a in stock+candidates],
                 kernel_cache="separate per setting, populated in tuning", filesystem="uncontrolled",
                 scope="prompt-cold after readiness, warm follows same trace, startup separate",
-                source={x: file_hash(Path("research")/(x+".py")) for x in ("paired", "nvidia", "protocols", "measure", "direct_integrity")})
+                source={x: file_hash(Path("research")/(x+".py")) for x in
+                        ("paired", "nvidia", "protocols", "measure", "direct_integrity", "memory")},
+                launch_source={str(path): file_hash(path) for path in
+                               map(Path, ("tools/live.py", "reflow/engine.py", "reflow/client.py"))})
     with args.output.open("x") as f:
         def emit(value):
             print(json.dumps(value, separators=(",", ":"), allow_nan=False), file=f, flush=True)

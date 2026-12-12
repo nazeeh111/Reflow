@@ -10,14 +10,14 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs]
+        options: [smoke, paired, inputs, trace]
         default: smoke
 permissions:
   contents: read
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 260
     env:
       PYTHONUTF8: '1'
       MODEL: ${{ inputs.model }}

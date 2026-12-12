@@ -158,7 +158,11 @@ def request(port, key, job, origin, ready):
                 if event == "[DONE]":
                     break
                 if event.get("timings"):
-                    row["timings"] = event["timings"]
+                    row["timings"] = timing = event["timings"]
+                    if "time_to_first_token_ms" in timing and "prompt_ms" in timing:
+                        # This residual also includes preprocessing. A queued-to-prefill
+                        # event interval can include an entire prefill dispatch.
+                        row["ttft_less_prompt_ms"] = timing["time_to_first_token_ms"] - timing["prompt_ms"]
                 if phase := event.get("progress"):
                     now = CLOCK()
                     row.setdefault("progress", []).append([round((now-arrived)*1000, 3), phase["phase"]])
@@ -181,6 +185,7 @@ def request(port, key, job, origin, ready):
             finished = CLOCK()
             result = decode(events, "chat")
             row["status"] = "complete"
+            row["answer"] = [result["text"], [[x["name"], x["arguments"]] for x in result["calls"]]]
             row["correct"] = grade(result, job)
             row["output_hash"] = identity([result["text"], [(x["name"], x["arguments"]) for x in result["calls"]]])
     except Exception as e:
