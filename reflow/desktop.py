@@ -16,7 +16,8 @@ from .plan import Workload
 
 INK, MUTED, PAPER, HAIR = "#141414", "#555b63", "#ffffff", "#e3e5e7"
 BLUE, FOG, RED = "#1d5fbf", "#f2f4f7", "#a62f23"
-LABELS = {"qwen35-08b": "Qwen3.5 0.8B · Q4_K_M", "qwen3-06b": "Qwen3 0.6B · Q8_0"}
+LABELS = {"qwen35-08b": "Qwen3.5 0.8B · Q4_K_M", "qwen3-06b": "Qwen3 0.6B · Q8_0",
+          "qwen35-2b": "Qwen3.5 2B · Q4_K_M", "qwen35-4b": "Qwen3.5 4B · Q4_K_M"}
 
 
 def gib(size):

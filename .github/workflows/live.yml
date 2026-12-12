@@ -5,7 +5,7 @@ on:
       model:
         description: Public model pin
         type: choice
-        options: [qwen35-08b, qwen3-06b]
+        options: [qwen35-08b, qwen3-06b, qwen35-2b, qwen35-4b]
         default: qwen35-08b
       experiment:
         description: Protocol and Codex checks or matched serving trials

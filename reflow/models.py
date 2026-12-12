@@ -46,6 +46,20 @@ CATALOG = {
         "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
         "quantization": "Q8_0", "engine": "llama",
     },
+    "qwen35-2b": {
+        "architecture": "qwen35", "license": "Apache-2.0", "max_bytes": 1_300_000_000,
+        "context": 262144, "kv_bytes": 12288, "state_bytes": 64 * MiB,
+        "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+        "quantization": "Q4_K_M", "engine": "magnitude",
+    },
+    "qwen35-4b": {
+        "architecture": "qwen35", "license": "Apache-2.0", "max_bytes": 2_800_000_000,
+        "context": 262144, "kv_bytes": 32768, "state_bytes": 96 * MiB,
+        "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+        "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+        "quantization": "Q4_K_M", "engine": "magnitude",
+    },
 }
 
 
