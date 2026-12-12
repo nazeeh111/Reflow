@@ -282,7 +282,7 @@ class Gateway:
 
     async def handle(self, reader, writer):
         start = time.monotonic()
-        sent = [False]
+        sent = [False, False]  # HTTP headers, then an observed terminal SSE frame
         self.connections += 1
         try:
             if self.connections > self.limit + 32:
@@ -303,7 +303,7 @@ class Gateway:
                     done, _ = await asyncio.wait([task, gone], return_when=asyncio.FIRST_COMPLETED)
                     if task in done:
                         await task
-                    else:
+                    elif not sent[1]:
                         self.counters.cancelled += 1
                 finally:
                     for item in (task, gone):
@@ -375,13 +375,17 @@ class Gateway:
                           "Cache-Control: no-store\r\nConnection: close\r\n\r\n").encode())
             sent[0] = True
             await writer.drain()
-            receipt = (Completion(chunks) if path == "/v1/responses" and code == 200
+            protocol = {"/v1/chat/completions":"chat", "/v1/responses":"responses",
+                        "/v1/messages":"messages", "/anthropic/v1/messages":"messages"}.get(path)
+            receipt = (Completion(chunks, protocol) if protocol and code == 200
                        and mime == b"text/event-stream" else None)
             while data := await reader.read(65536):
                 writer.write(data)
                 await writer.drain()
                 if receipt and receipt.feed(data):
-                    self.counters.responses_completed += 1
+                    sent[1] = True
+                    if protocol == "responses":
+                        self.counters.responses_completed += 1
         finally:
             if upstream:
                 upstream.close()

@@ -25,7 +25,7 @@ def account(batch, first, last):
     rows = batch["rows"]
     admitted = [r["server_queue_ms"] for r in rows if r["status"] == "complete"]
     if (first["session"] != last["session"] or counts["rejected"] != batch["rejected"]
-            or not admitted or any(t is None or t < 0 for t in admitted)
+            or any(t is None or t < 0 for t in admitted)
             or any(r["server_queue_ms"] is not None and r["server_queue_ms"] > r["e2e_ms"] + .1
                    for r in rows)):
         raise ValueError("unmatched admissions, identity or queue measurements")

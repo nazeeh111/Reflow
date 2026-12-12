@@ -32,3 +32,19 @@ class Receipts(unittest.TestCase):
         self.assertEqual(sum(observer.feed(bytes([x])) for x in framed + b"0\r\n\r\n"), 1)
         for prefix in (b"zz\r\n", b"0\r\n\r\n", b"1\r\nX--", b"f000000\r\n"):
             self.assertFalse(Completion(True).feed(prefix + framed))
+
+    def test_only_terminal_data_frames_end_a_stream(self):
+        for protocol, beginning, body, end in (
+            ("chat", b"", frame(choices=[{"delta":{"content":"[DONE]"}}]),b"data: [DONE]\n\n"),
+            ("messages",frame(type="message_start"),frame(type="content_block_delta",text="message_stop"),
+             frame(type="message_stop")),
+        ):
+            plain = Completion(False, protocol)
+            self.assertFalse(plain.feed(beginning+body))
+            self.assertTrue(plain.feed(end))
+            self.assertFalse(plain.feed(end))
+            data = beginning+body+end
+            chunked = b"".join(b"1\r\n"+bytes([b])+b"\r\n" for b in data)
+            observed = Completion(True,protocol)
+            self.assertEqual(sum(observed.feed(bytes([v])) for v in chunked),1)
+        self.assertFalse(Completion(False,"messages").feed(frame(type="message_stop")))

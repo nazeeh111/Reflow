@@ -110,6 +110,9 @@ class Transport(unittest.IsolatedAsyncioTestCase):
         obj = json.loads(body)
         protocol = next(k for k, p in PATHS.items() if route(p, "magnitude").encode() in header)
         frames = stream_fixture(protocol, bool(obj.get("tools")))
+        if protocol == "responses" and b"hold-open" in body:
+            frames[0]["response"] = {"id":"hold"}
+            frames[-1]["response"]["id"] = "hold"
         sink.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n")
         for item in frames[:3]:
             sink.write(encode(item))
@@ -120,6 +123,10 @@ class Transport(unittest.IsolatedAsyncioTestCase):
                 self.disconnected.set()
         else:
             sink.write(b"".join(map(encode, frames[3:])))
+            if b"hold-open" in body:
+                await sink.drain()
+                if await peer.read() == b"":
+                    self.disconnected.set()
         sink.close()
 
     async def send(self, proto, mode="schema", prompt="number", key=CLIENT, extra=b""):
@@ -166,6 +173,19 @@ class Transport(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(json.loads(decode(sse(io.BytesIO(body)), proto)["text"]), {"n": 7})
         self.assertEqual(self.gateway.counters.cancelled, 3)
         self.assertEqual(len(self.requests), 6)
+
+    async def test_client_closing_after_sse_terminal_is_not_cancelled(self):
+        for proto in PATHS:
+            self.disconnected.clear()
+            reader, writer = await self.send(proto, prompt="hold-open")
+            await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"),10)
+            for _ in stream_fixture(proto,False):
+                await asyncio.wait_for(reader.readuntil(b"\n\n"),10)
+            writer.close()
+            await asyncio.wait_for(self.disconnected.wait(),10)
+        self.assertEqual(self.gateway.counters.cancelled,0)
+        self.assertEqual(self.gateway.counters.responses_completed,1)
+        self.assertEqual(self.gateway.counters.active,0)
 
     async def test_overload_and_queued_abort(self):
         _, first = await self.send("chat", prompt="stall")

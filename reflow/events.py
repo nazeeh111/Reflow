@@ -1,4 +1,4 @@
-"""Observe terminal Responses events without changing proxied HTTP bytes."""
+"""Observe terminal streaming events without changing proxied HTTP bytes."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,10 @@ class Completion:
 
     LIMIT = 4 << 20
 
-    def __init__(self, chunked):
+    def __init__(self, chunked, protocol="responses"):
+        if protocol not in ("chat", "responses", "messages"):
+            raise ValueError("unknown SSE protocol")
+        self.protocol = protocol
         self.chunked = chunked
         self.incoming = bytearray()
         self.line = bytearray()
@@ -58,11 +61,30 @@ class Completion:
                 if len(self.data) > self.LIMIT:
                     raise ValueError()
             elif not value and self.data:
+                if self.protocol == "chat":
+                    # The sentinel must occupy a whole data record. It may
+                    # also occur as ordinary text inside a model response.
+                    self.done = self.data.strip() == b"[DONE]"
+                    self.data.clear()
+                    if self.done:
+                        return True
+                    continue
                 event = json.loads(self.data)
                 self.data.clear()
                 if not isinstance(event, dict):
                     raise ValueError()
                 kind = event.get("type")
+                if self.protocol == "messages":
+                    if kind == "message_start":
+                        if self.created:
+                            raise ValueError()
+                        self.created = True
+                    elif kind == "message_stop":
+                        self.done = True
+                        return self.created
+                    elif kind == "error":
+                        raise ValueError()
+                    continue
                 if kind in ("error", "response.failed", "response.incomplete"):
                     raise ValueError()
                 if kind not in ("response.created", "response.completed"):
