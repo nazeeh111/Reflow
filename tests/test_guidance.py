@@ -69,3 +69,15 @@ class Advice(unittest.TestCase):
             free = 1024
             with self.assertRaises(RuntimeError):
                 workload_options(launch,"qwen35-08b","darwin")
+
+    def test_hosted_diagnostics_omit_credentials_and_paths(self):
+        from tools.installed import startup_reason
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            log = "secret test\nkey="+"e"*64+"\n/fixture/home/folder invalid startup size 64\n"
+            (p/"startup-worker.log").write_text(log)
+            public="\n".join(startup_reason(p))
+            self.assertNotIn("secret test",public)
+            self.assertNotIn("e"*64,public)
+            self.assertNotIn("/fixture/",public)
+            self.assertIn("size 64",public)

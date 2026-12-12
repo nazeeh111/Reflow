@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -60,6 +61,24 @@ def install(pkg, directory, env):
     else:
         raise ValueError("unsupported OS")
     return cmd, None
+
+
+def startup_reason(home):
+    """Return bounded failure context for the disposable hosted test only."""
+    log = home / "startup-worker.log"
+    if not log.exists():
+        return []
+    with log.open("rb") as src:
+        src.seek(max(0,log.stat().st_size-65536))
+        lines = src.read().decode("utf-8","replace").splitlines()
+    selected = []
+    for raw in lines:
+        if re.search("(?i)bearer|password|secret|api.key|access.key|auth|cookie|credential|https?://|##|::[a-z]+::",raw):
+            continue
+        line = re.sub(r"(?i)[a-z0-9_=-]{32,}|(?:/|[A-Z]:\\)\S+", "[redacted]",raw)
+        line = re.sub(r"\x1b\[[0-9;]*m","",line)
+        selected.append("".join(x for x in line[:500] if x.isprintable()))
+    return selected[-20:]
 
 
 def workload_options(launch, name, platform):
@@ -121,7 +140,7 @@ def exercise(cmd, directory, env, name):
     options = ["--tuning-seconds","2"] if engine == "magnitude" else []
     worker = subprocess.Popen([*arguments, "serve", name, *workload, "--port", str(port), *options],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              env=env, cwd=directory)
+                              env=dict(env,REFLOW_DIAGNOSTICS="1"), cwd=directory)
     try:
         due = time.monotonic() + (630 if engine == "magnitude" else 180)
         while worker.poll() is None and time.monotonic() < due:
@@ -131,6 +150,9 @@ def exercise(cmd, directory, env, name):
             except OSError:
                 time.sleep(.3)
         else:
+            print("Startup exit",worker.poll(),name,flush=True)
+            for line in startup_reason(home):
+                print("Worker failure context",line,flush=True)
             raise RuntimeError("installed service failed readiness")
         require(state["sha256"] == info[0]["sha256"] and state["device"] == "cpu"
                 and state["worker_sha256"] == cli_binary["sha256"],
