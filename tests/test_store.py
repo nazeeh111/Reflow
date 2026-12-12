@@ -97,6 +97,44 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             token(self.home)
 
+    def test_disk_budget_credits_existing_verified_destination_and_partial(self):
+        from types import SimpleNamespace
+        from reflow.cli import describe
+        data = self.src.read_bytes()
+        name = "qwen3-06b"
+        spec = dict(CATALOG[name], max_bytes=len(data), sha256=self.sha)
+        with patch.dict(CATALOG, {name:spec}), \
+                patch("reflow.plan.shutil.disk_usage",return_value=SimpleNamespace(free=len(data)-32)):
+            plan = lambda: describe(self.home, name, Workload(), "cpu", ram=8*GiB, download=True)
+            self.assertEqual(plan()["fit"], "over-budget")
+            stage = self.lib.path(name).parent / (self.sha+".part")
+            stage.write_bytes(data[:64])
+            staged = plan()
+            self.assertEqual(staged["partial_bytes"], 64)
+            self.assertEqual(staged["disk_needed"], len(data)-64)
+            self.assertEqual(staged["fit"], "likely")
+            source = Transfer(data[64:], 206, **{"Content-Range":f"bytes 64-{len(data)-1}/{len(data)}"})
+            self.lib.install(name, "Apache-2.0", self.sha, opener=source)
+            self.assertEqual(source.request.get_header("Range"), "bytes=64-")
+            self.assertEqual(plan()["disk_needed"], 0)
+            self.assertEqual(self.lib.load(name)["sha256"], self.sha)
+            self.lib.path(name).write_bytes(b"invalid")
+            with self.assertRaises(ValueError):
+                plan()
+
+    def test_maximum_length_corrupt_partial_restarts_from_valid_response(self):
+        data = self.src.read_bytes()
+        spec = dict(max_bytes=len(data), sha256=self.sha, url=Transfer(b"").geturl())
+        part = self.home / "interrupted.part"
+        part.write_bytes(b"X"*len(data))
+        with self.assertRaises(ValueError):
+            fetch_part(part, spec, Transfer(b"",status=500))
+        self.assertEqual(part.read_bytes(),b"X"*len(data))
+        response = Transfer(data)
+        fetch_part(part, spec, response)
+        self.assertIsNone(response.request.get_header("Range"))
+        self.assertEqual(part.read_bytes(),data)
+
     def test_resume_interrupt_and_no_ranges(self):
         data = self.src.read_bytes()
         spec = {"max_bytes": len(data)+16, "sha256": self.sha, "url": Transfer(b"").geturl()}

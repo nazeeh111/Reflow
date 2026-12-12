@@ -62,7 +62,7 @@ reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-license Apache-2
 reflow serve qwen35-08b --context 4096 --concurrency 2
 ```
 
-An over-budget plan stops before transfer. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
+An over-budget plan stops before transfer. At the selected context, `estimated_slot_limit` gives the largest number of requests the memory estimate allows, capped at 32. A smaller count may finish earlier on CPU. `disk_needed` is an upper bound for additional weight storage. Leave room for filesystem metadata and local kernel caches too. Choose Resume or repeat the same fetch command after an interruption. An ignored HTTP Range triggers a fresh transfer. Reflow verifies the complete file before use. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
 
 ```sh
 reflow chat qwen35-08b "Return only the digit 6."

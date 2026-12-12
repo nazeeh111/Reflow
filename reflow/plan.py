@@ -6,7 +6,7 @@ import platform
 import re
 import shutil
 import subprocess
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from .models import GiB, MiB
@@ -76,7 +76,7 @@ class Workload:
                 raise ValueError(f"workload value {n} outside {low}..{high}")
 
 
-def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
+def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_bytes=0):
     """Treat RAM and VRAM as independent, never count unified memory twice."""
     for n in (ram, vram, disk):
         if n is not None and (type(n) is not int or n < 0):
@@ -113,7 +113,10 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
             unknown.append("available VRAM unavailable")
         elif need_vram + max(256 * MiB, work.reserve // 2) > vram:
             reasons.append("VRAM or display reserve exceeded")
-    if disk is not None and disk < weights:
+    if type(partial_bytes) is not int or not 0 <= partial_bytes <= weights:
+        raise ValueError("invalid partial file size")
+    additional = weights - partial_bytes
+    if disk is not None and disk < additional:
         reasons.append("insufficient disk space")
     return {"kind": "estimate", "device": device, "workload": asdict(work),
             "fit": "over-budget" if reasons else "unknown" if unknown else "likely",
@@ -122,15 +125,28 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
             "ram_without_startup_allowance": need_ram - startup,
             "ram_needed": need_ram, "vram_needed": need_vram,
             "ram_available": ram, "vram_available": vram, "disk_available": disk,
+            "disk_needed": additional if disk is not None else 0, "partial_bytes": partial_bytes,
             "calibration": None, "speed_prediction": None,
             "assumptions": ("Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."
                             + (" CPU startup allowance included in workspace, based on one Linux study."
                                if startup else ""))}
 
 
-def local_plan(spec, work, device, home, ram=None, vram=None, download=False):
+def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *, partial_bytes=0):
     if ram is None:
         ram = available_ram()
     if vram is None and device == "cuda":
         vram = (gpu_info() or {}).get("free")
-    return estimate(spec, work, ram, vram, device, shutil.disk_usage(home).free if download else None)
+    free = shutil.disk_usage(home).free if download else None
+    result = estimate(spec, work, ram, vram, device, free, partial_bytes=partial_bytes)
+    # Use the same readings, device, context and reserve at every slot count.
+    # This is a memory limit only. A higher count may be slower on a real CPU.
+    result["estimated_slot_limit"] = None
+    if ram is not None and (device != "cuda" or vram is not None):
+        limit = 0
+        for count in range(1, 33):
+            if estimate(spec, replace(work, concurrency=count), ram, vram, device)["fit"] != "likely":
+                break
+            limit = count
+        result["estimated_slot_limit"] = limit
+    return result

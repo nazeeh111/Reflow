@@ -223,7 +223,8 @@ class Desktop:
         self.parallel.configure(state="disabled" if lock else "normal")
         self.keys["agent"].configure(text="Disconnect" if linked else "Connect Codex")
         self.keys["server"].configure(text="Stop server" if running else "Start server")
-        self.keys["fetch"].configure(text="Installed" if installed else "Download")
+        resume = bool(self.plan and self.plan.get("partial_bytes"))
+        self.keys["fetch"].configure(text="Installed" if installed else "Resume" if resume else "Download")
         enabled = {"import": not lock, "fetch": not lock and fits and not installed,
                    "agent": not self.busy and (installed or linked),
                    "server": running or (installed and fits and not lock),
@@ -264,8 +265,12 @@ class Desktop:
         self.identity.configure(text=f'SHA-256  {plan["sha256"][:20]}…     '
                                      + ("Magnitude" if plan["engine"] == "magnitude" else "llama.cpp"))
         msg = " · ".join(plan["reasons"])
+        limit = plan.get("estimated_slot_limit")
+        if limit and limit < plan["workload"]["concurrency"]:
+            msg += f" · Try at most {limit} parallel requests at this context."
         if fits:
-            msg = "Ready to serve locally." if installed else "Only Download uses the network."
+            msg = "Ready to serve locally." if installed else (
+                f'Up to {gib(plan["disk_needed"])} more disk space · Download requires a network connection.')
             try:
                 executable(plan["engine"])
             except FileNotFoundError as exc:

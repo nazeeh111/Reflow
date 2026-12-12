@@ -33,3 +33,17 @@ class Plans(unittest.TestCase):
             plan = describe(Path(tmp), "qwen35-4b", Workload(32768, 4), "cuda", ram=16*GiB, vram=6*GiB)
             self.assertEqual(plan["fit"], "over-budget")
             self.assertFalse(any(Path(tmp).rglob("*.gguf")))
+
+    def test_slot_ceiling_uses_one_memory_snapshot_and_does_not_guess(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def plan(n=8):
+                return describe(Path(tmp), "qwen3-06b", Workload(4096,n), "cpu")
+            with patch("reflow.plan.available_ram", return_value=None):
+                self.assertIsNone(plan()["estimated_slot_limit"])
+            with patch("reflow.plan.available_ram", return_value=4*GiB) as read:
+                result = plan()
+                read.assert_called_once()
+                count = result["estimated_slot_limit"]
+                self.assertTrue(0 < count < 8)
+                self.assertEqual(plan(count)["fit"],"likely")
+                self.assertEqual(plan(count+1)["fit"],"over-budget")

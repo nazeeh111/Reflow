@@ -18,7 +18,7 @@ From the repository root, with Python 3.11 or newer, no dependencies or weights 
 python3 -m reflow plan qwen3-06b --context 4096 --concurrency 4 --ram-mib 8192
 ```
 
-That plan reserves 1.75 GiB for dense KV alone. Change the number of parallel requests to see the cost. Omit `--ram-mib` to read currently available RAM. Workload fit is an estimate. It includes a system reserve and working space. A missing measurement stays unknown. Nothing is downloaded by this command.
+That plan reserves 1.75 GiB for dense KV alone. Change the number of parallel requests to see the cost. Omit `--ram-mib` to read currently available RAM. Workload fit is an estimate. It includes a system reserve and working space. `estimated_slot_limit` gives the largest memory-feasible count up to 32 at the same context, device and reserve. It makes no prediction about speed. A missing measurement stays unknown. Nothing is downloaded by this command.
 
 ## Use a local model
 
@@ -31,7 +31,7 @@ python3 -m reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-licen
 python3 -m reflow serve qwen35-08b --context 4096 --concurrency 2
 ```
 
-Only `fetch` requests model bytes. Repeat an interrupted download to resume. To import a single-file GGUF v3 instead, supply its independently trusted publisher SHA-256 and the license you have permission to use.
+Only `fetch` requests model bytes. Repeat an interrupted download to resume. The plan accounts for the staged portion on disk. Installation requires the final digest to match. To import a single-file GGUF v3 instead, supply its independently trusted publisher SHA-256 and the license you have permission to use.
 
 ```sh
 python3 -m reflow import local /path/to/model.gguf --sha256 PUBLISHER_SHA256 --accept-license LICENSE_ID

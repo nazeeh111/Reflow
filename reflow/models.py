@@ -265,8 +265,12 @@ def fetch_part(path, spec, opener=None):
     limit = spec["max_bytes"]
     if offset and digest(path) == spec["sha256"] and offset <= limit:
         return
-    if offset >= limit:
+    if offset > limit:
         raise ValueError("partial download exceeds maximum length")
+    if offset == limit:
+        # A full-sized partial with a bad digest cannot be resumed. Wait
+        # for a valid replacement response before truncating the staging file.
+        offset = 0
     req = urllib.request.Request(check_source(spec["url"]), headers={"Accept-Encoding": "identity"})
     if offset:
         req.add_header("Range", f"bytes={offset}-")
@@ -404,6 +408,20 @@ class Library:
         if any(info.get(k) != v for k, v in current.items()):
             raise ValueError("stored model geometry or runtime does not match weights")
         return info
+
+    def staged(self, name):
+        spec = CATALOG[name]
+        part = self._dir(name) / (spec["sha256"] + ".part")
+        if part.is_symlink():
+            raise ValueError("refusing linked partial")
+        if not part.exists():
+            return 0
+        stat = regular(part)
+        if stat.st_size > spec["max_bytes"]:
+            raise ValueError("partial download exceeds maximum length")
+        # If the server ignores Range, the full file will replace this one.
+        # On filesystems exposing block counts allow for a sparse partial.
+        return min(stat.st_size, stat.st_blocks*512) if hasattr(stat, "st_blocks") else stat.st_size
 
     def path(self, name):
         return self._dir(name) / "model.gguf"

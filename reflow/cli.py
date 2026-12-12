@@ -30,15 +30,18 @@ def emit(value):
 
 def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo"):
     library = Library(home)
-    if download or not library.path(name).exists():
+    if download and name not in CATALOG:
+        raise ValueError("download requires a catalog entry")
+    download = not library.path(name).exists()
+    if download:
         if name not in CATALOG:
             raise ValueError("choose an installed model or catalog entry")
         spec = CATALOG[name]
-        download = True
     else:
         spec = library.load(name)
     check_tuning(spec["engine"], tuning_seconds)
-    result = local_plan(spec, work, device, home, ram, vram, download)
+    result = local_plan(spec, work, device, home, ram, vram, download,
+                        partial_bytes=library.staged(name) if download else 0)
     calibration = home / "calibration.json"
     if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
         try:
