@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "codex-pairs.jsonl": {"configuration", "calibrated", "file_draw", "run", "verified_end"},
     "product.jsonl": {"configuration", "calibration", "queue_seed", "queue", "verified_end"},
     "startup.jsonl": {"configuration", "startup_seed", "stage", "verified_end"},
     "observations.jsonl": {"backend", "mode", "test", "failures", "counters"},

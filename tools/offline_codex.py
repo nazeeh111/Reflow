@@ -41,7 +41,8 @@ def file_evidence(outputs, nonce, number, ticket_only):
     return ticket and (ticket_only or red)
 
 
-def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False, ticket_only=False):
+def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False, ticket_only=False,
+             fixed_case=None, client_home=None):
     binary = Path(binary).resolve(strict=True)
     if digest(binary) != trusted_sha256:
         raise ValueError("Codex CLI differs from the trusted artifact")
@@ -49,24 +50,33 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
     isolated = isolation()
     if not isolated:
         raise ValueError("this test requires an externally isolated Linux namespace with only loopback")
-    before = status_at(port, token(home))
+    key = token(home if client_home is None else client_home)
+    before = status_at(port, key)
     if (before.get("model") != name or before.get("sha256") != info["sha256"]
             or not before.get("worker_sha256") or not before.get("session")):
         raise ValueError("model identity verification failed")
     # The answer depends on a random file and is never included in the prompt.
     case = private_dir(Path(tempfile.mkdtemp(prefix="case-", dir=root)))
     profile = private_dir(case / "profile")
-    directory = private_dir(case / "task")
-    number = secrets.randbelow(9000) + 1000
-    nonce = secrets.token_hex(6)
+    if fixed_case is None:
+        directory = private_dir(case / "task")
+        number = secrets.randbelow(9000) + 1000
+        nonce = secrets.token_hex(6)
+    else:
+        directory, nonce, number = fixed_case
+        if not re.fullmatch(r"[0-9a-f]{12}", nonce) or type(number) is not int or not 1000 <= number < 10000:
+            raise ValueError("invalid synthetic file")
     secret = f"{nonce}/{number+5}"
     data = f"ticket={nonce}\nred={number}\nblue=5\n"
-    (directory / "counts.txt").write_text(data)
+    if fixed_case is None:
+        (directory / "counts.txt").write_text(data)
+    elif (directory / "counts.txt").read_text() != data:
+        raise ValueError("paired input changed")
     agent.setup(profile, name, port)
     # Only the ephemeral profile sees this local client key. Do not copy an
     # existing Codex home, provider account or global user settings.
     with os.fdopen(os.open(profile / "server.key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-        f.write(token(home) + "\n")
+        f.write(key + "\n")
     question = ("Read counts.txt in the working folder using a local read-only tool. "
                 "Return just the ticket value, a slash, and the sum of red and blue. No other text.")
     if guided:
@@ -153,7 +163,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
                     r"(?<![0-9])" + str(number) + r"(?![0-9])", output))
     file_observed = file_evidence(commands, nonce, number, ticket_only)
     unchanged = (directory / "counts.txt").read_text() == data
-    after = status_at(port, token(home))
+    after = status_at(port, key)
     same = all(after.get(k) == before[k] for k in ("sha256", "worker_sha256", "session", "model"))
     responses = {k: after["counters"][k] - before["counters"][k]
                  for k in ("responses_started", "responses_completed")}

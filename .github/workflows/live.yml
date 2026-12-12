@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot]
         default: smoke
 permissions:
   contents: read
@@ -82,7 +82,7 @@ jobs:
           path: reflow/bin
           key: ${{ steps.portable.outputs.cache-primary-key }}
       - name: Check Linux tools required by the read-only Codex sandbox
-        if: inputs.experiment == 'smoke' || inputs.experiment == 'guided' || inputs.experiment == 'agent'
+        if: inputs.experiment == 'smoke' || inputs.experiment == 'guided' || inputs.experiment == 'agent' || startsWith(inputs.experiment, 'codex-')
         run: |
           # Ubuntu 24.04 ships the restricted user-namespace profile separately.
           apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)

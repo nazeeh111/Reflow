@@ -1,0 +1,46 @@
+import json
+import time
+import unittest
+from unittest.mock import Mock
+
+from research.codex_pairs import (BUDGET, Examine, ROUNDS, SETTINGS, completion,
+                                  limits, order, task, MODES, MEMORY)
+
+
+class AgentComparison(unittest.TestCase):
+    def test_each_task_balances_order(self):
+        for t in ("ticket","ticket-and-sum"):
+            for mode in MODES:
+                self.assertEqual(sum(task(i) == t and order(i)[0] == mode for i in range(ROUNDS)), 2)
+        self.assertLess(BUDGET["warm"], BUDGET["cold"])
+        self.assertEqual(SETTINGS["temperature"], 0)
+
+    def test_tee_counts_usage_without_recording_output_or_changing_bytes(self):
+        row = {}
+        sink = Mock()
+        tap = Examine(sink, row, time.monotonic())
+        response = b"HTTP/1.1 200 OK\r\nX-Reflow-Queue-Ms: 1.1\r\nTransfer-Encoding: chunked\r\n\r\n"
+        tap.write(response)
+        data = b'data: {"type":"response.output_text.delta","delta":"private"}\n\n'
+        data += b'data: {"type":"response.completed","response":{"usage":{"input_tokens":10,"output_tokens":3,"input_tokens_details":{"cached_tokens":1}}}}\r\n\r\n'
+        framed = b"".join(b"1\r\n"+bytes([x])+b"\r\n" for x in data)+b"0\r\n\r\n"
+        for i in range(0,len(framed), 23):
+            tap.write(framed[i:i+23])
+        self.assertEqual(b"".join(c.args[0] for c in sink.write.call_args_list), response+framed)
+        self.assertNotIn("private", json.dumps(row))
+        self.assertEqual([row[k] for k in ("queue_ms","inputs","outputs","hits")], [1.1,10,3,1])
+        self.assertGreaterEqual(row["first_ms"], 0)
+
+    def test_no_free_credit_for_missed_boundaries(self):
+        row = dict(rss_complete=True, rss_samples=11, sampler_error=None, max_rss_gap_s=.08,
+                   rss=MEMORY, host={"n":5,"p99":25})
+        self.assertTrue(limits(row))
+        for key, value in (("rss",MEMORY+1), ("rss_complete",False), ("max_rss_gap_s",.26),
+                           ("host",{"n":4,"p99":51})):
+            self.assertFalse(limits(dict(row,**{key:value})))
+        query = dict(status=200, outputs=12, hits=1, inputs=5, queue_ms=1.5, elapsed_ms=3)
+        result = dict(correct=True, responses_started=2, responses_completed=2)
+        self.assertTrue(completion(result, [query,query]))
+        self.assertFalse(completion(result, [query]))
+        self.assertFalse(completion(result, [query,dict(query,hits=6)]))
+        self.assertFalse(completion(result, [query,dict(query,status=429)]))

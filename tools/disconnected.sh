@@ -20,6 +20,11 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "codex-pairs" ] || [ "$EXPERIMENT" = "codex-pilot" ]; then
+    flags=()
+    if [ "$EXPERIMENT" = "codex-pilot" ]; then flags+=(--pilot); fi
+    exec python -m research.codex_pairs --home work/profile --codex work/codex/codex --output evidence/live/codex-pairs.jsonl "${flags[@]}"
+fi
 if [ "$EXPERIMENT" = "reuse" ] || [ "$EXPERIMENT" = "disabled" ]; then
     exec python -m tools.product "$MODEL" --home work/profile --output evidence/live/product.jsonl --confirm "$EXPERIMENT"
 fi
