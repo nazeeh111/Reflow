@@ -105,10 +105,19 @@ async def worker(home, info, work, device, bin_dir=None, threads=None, batch_thr
         key_file.write_text(secret + "\n", encoding="ascii")
         cmd, env = launch(home, info, work, device, key_file, port, bin_dir, threads, batch_threads)
         started = time.monotonic()
-        process = await asyncio.create_subprocess_exec(*cmd, env=env, cwd=tmp,
-                                                        stdin=asyncio.subprocess.DEVNULL,
-                                                        stdout=asyncio.subprocess.DEVNULL,
-                                                        stderr=asyncio.subprocess.DEVNULL)
+        # Explicit local diagnostics for native startup failures. The default
+        # discards worker output. Never send logs to another service.
+        log = None
+        if os.environ.get("REFLOW_DIAGNOSTICS") == "1":
+            log = (home / "startup-worker.log").open("wb")
+        try:
+            process = await asyncio.create_subprocess_exec(*cmd, env=env, cwd=tmp,
+                                                          stdin=asyncio.subprocess.DEVNULL,
+                                                          stdout=asyncio.subprocess.DEVNULL,
+                                                          stderr=log or asyncio.subprocess.DEVNULL)
+        finally:
+            if log:
+                log.close()
         try:
             while process.returncode is None:
                 if stop is not None and stop.is_set():

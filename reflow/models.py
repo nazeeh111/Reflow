@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -21,6 +22,14 @@ SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 HEX = re.compile("[0-9a-f]{64}")
 LICENSE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}")
 ALLOWED = {"qwen3", "llama", "qwen35"}
+# GGML type IDs mapped to (elements, bytes) per block including scales.
+# See ggml-common.h at the pinned llama.cpp revision. Reject unknown layouts.
+BLOCKS = {
+    0: (1, 4), 1: (1, 2), 2: (32, 18), 3: (32, 20),
+    6: (32, 22), 7: (32, 24), 8: (32, 34), 9: (32, 36),
+    10: (256, 84), 11: (256, 110), 12: (256, 144), 13: (256, 176),
+    14: (256, 210), 30: (1, 2),
+}
 # Upper download bounds. The content digest is authoritative.
 CATALOG = {
     "qwen35-08b": {
@@ -173,24 +182,31 @@ def inspect_gguf(path):
         arch = meta.get("general.architecture")
         if arch not in ALLOWED or meta.get("split.count", 1) != 1:
             raise ValueError("unsupported model architecture or sharded model")
-        offsets, names = set(), set()
+        extents, names = [], set()
         for _ in range(tensors):
             name, dims = _text(f, 512), _number(f, "I")
             if not name or name in names or not 1 <= dims <= 4:
                 raise ValueError("invalid GGUF tensor")
             names.add(name)
-            for _ in range(dims):
-                if not 0 < _number(f, "Q") <= 1 << 32:
-                    raise ValueError("invalid tensor dimension")
+            shape = [_number(f, "Q") for _ in range(dims)]
+            if any(not 0 < n <= 1 << 32 for n in shape):
+                raise ValueError("invalid tensor dimension")
             kind, offset = _number(f, "I"), _number(f, "Q")
-            if kind > 64 or offset in offsets:
-                raise ValueError("invalid tensor data")
-            offsets.add(offset)
+            if kind not in BLOCKS:
+                raise ValueError(f"unsupported GGML tensor encoding {kind}")
+            block, width = BLOCKS[kind]
+            if shape[0] % block:
+                raise ValueError("incomplete quantization block")
+            extents.append((offset, offset + math.prod(shape) // block * width))
         align = meta.get("general.alignment", 32)
-        if (type(align) is not int or not 1 <= align <= 4096 or align & (align - 1)
-                or max(offsets) + (f.tell() + align - 1) // align * align >= size
-                or any(off % align for off in offsets)):
-            raise ValueError("invalid tensor offsets")
+        if type(align) is not int or not 1 <= align <= 4096 or align & (align - 1):
+            raise ValueError("invalid tensor alignment")
+        start = (f.tell() + align - 1) // align * align
+        previous = 0
+        for begin, end in sorted(extents):
+            if begin % align or begin < previous or start + end > size:
+                raise ValueError("misaligned, overlapping or truncated tensor")
+            previous = end
 
     def field(key, default=None, maximum=1 << 20):
         value = meta.get(arch + "." + key, default)
@@ -240,7 +256,7 @@ def fetch_part(path, spec, opener=None):
     req = urllib.request.Request(check_source(spec["url"]), headers={"Accept-Encoding": "identity"})
     if offset:
         req.add_header("Range", f"bytes={offset}-")
-    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirect())
+    opener = opener or urllib.request.build_opener(Redirect())
     with opener.open(req, timeout=30) as response:
         check_source(response.geturl())
         if response.headers.get("Content-Encoding", "identity") != "identity":
@@ -286,12 +302,25 @@ class Library:
     @contextmanager
     def _lock(self, directory):
         path = directory / "install.lock"
-        with path.open("x") as lock:
-            lock.write(str(os.getpid()))
-        try:
+        if path.is_symlink():
+            raise ValueError("refusing linked lock")
+        # Use a stable inode. The OS unlocks it after an abrupt exit.
+        with path.open("a+b") as lock:
+            regular(path)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    if not lock.tell():
+                        lock.write(b"0")
+                        lock.flush()
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise RuntimeError("model install in progress or storage lock unavailable") from exc
             yield
-        finally:
-            path.unlink()
 
     def install(self, name, license_id, sha256, source=None, opener=None):
         if not LICENSE.fullmatch(license_id) or not HEX.fullmatch(sha256):
@@ -355,6 +384,11 @@ class Library:
             raise ValueError("stored model failed verification")
         if name in CATALOG and info["sha256"] != CATALOG[name]["sha256"]:
             raise ValueError("catalog pin changed")
+        current = inspect_gguf(path)
+        if name in CATALOG:
+            current.update(CATALOG[name], max_bytes=path.stat().st_size)
+        if any(info.get(k) != v for k, v in current.items()):
+            raise ValueError("stored model geometry or runtime does not match weights")
         return info
 
     def path(self, name):

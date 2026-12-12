@@ -156,9 +156,13 @@ def decode(events, protocol):
 def payload(protocol, model, prompt, mode="text", limit=128):
     result = {"model": model, "stream": True, "temperature": 0}
     if protocol == "responses":
-        result.update(input=prompt, max_output_tokens=limit, store=False)
+        result.update(input=prompt, max_output_tokens=limit, store=False, reasoning={"effort": "none"})
     else:
         result.update(messages=[{"role": "user", "content": prompt}], max_tokens=limit)
+        if protocol == "messages":
+            result["thinking"] = {"type": "disabled"}
+        else:
+            result["enable_thinking"] = False
     schema = {"type": "object", "additionalProperties": False,
               "properties": {"n": {"type": "integer"}}, "required": ["n"]}
     if mode == "schema":

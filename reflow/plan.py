@@ -76,7 +76,7 @@ class Workload:
                 raise ValueError(f"workload value {n} outside {low}..{high}")
 
 
-def estimate(spec, work, ram, vram=None, device="cpu", disk=None, calibration=None):
+def estimate(spec, work, ram, vram=None, device="cpu", disk=None):
     """Treat RAM and VRAM as independent, never count unified memory twice."""
     for n in (ram, vram, disk):
         if n is not None and (type(n) is not int or n < 0):
@@ -110,16 +110,12 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, calibration=No
             reasons.append("VRAM or display reserve exceeded")
     if disk is not None and disk < weights:
         reasons.append("insufficient disk space")
-    timing = None
-    if calibration and calibration["sha256"] == spec["sha256"] and calibration["workload"] == asdict(work) \
-            and calibration["device"] == device:
-        timing = calibration["timing"]
     return {"kind": "estimate", "device": device, "workload": asdict(work),
             "fit": "over-budget" if reasons else "unknown" if unknown else "likely",
             "reasons": reasons + unknown, "weights": weights, "kv": kv, "recurrent": recurrent,
             "workspace": workspace, "ram_needed": need_ram, "vram_needed": need_vram,
             "ram_available": ram, "vram_available": vram, "disk_available": disk,
-            "calibration": timing, "speed_prediction": None,
+            "calibration": None, "speed_prediction": None,
             "assumptions": "Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."}
 
 

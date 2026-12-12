@@ -69,18 +69,24 @@ def validate(body, model):
         banned = {"trust_remote_code", "auto_map", "remote_code", "model_path", "chat_template",
                   "image_url", "input_audio", "file_url", "video_url", "mcp_servers",
                   "adapter", "lora", "mmproj", "tools_runtime", "file_id", "model_url"}
-        def visit(node, depth):
+        def visit(node, depth, schema=False):
             if depth > 64:
                 raise ValueError()
             if isinstance(node, dict):
-                if banned.intersection(node) or node.get("type") in (
-                        "image", "input_image", "input_file", "file", "input_audio", "audio", "video"):
+                if not schema and (banned.intersection(node) or node.get("type") in (
+                        "image", "input_image", "input_file", "file", "input_audio", "audio", "video")):
                     raise Problem(400, "only text, schemas and client-side tools are accepted")
-                for item in node.values():
-                    visit(item, depth + 1)
+                for field, item in node.items():
+                    # Schema property names are declarative. Limit this exception
+                    # to a recognized schema container, not arbitrary user content.
+                    child = schema or (field in ("parameters", "input_schema") and
+                                       isinstance(node.get("name"), str)) or (
+                                       field == "schema" and (node.get("type") == "json_schema"
+                                       or isinstance(node.get("name"), str)))
+                    visit(item, depth + 1, child)
             elif isinstance(node, list):
                 for item in node:
-                    visit(item, depth + 1)
+                    visit(item, depth + 1, schema)
         visit(obj, 0)
     except (ValueError, TypeError, RecursionError) as e:
         raise Problem(400, "invalid JSON request") from e
@@ -186,7 +192,8 @@ class Gateway:
         millis = fields.get(b"x-reflow-timeout-ms", b"900000")
         if not millis.isdigit() or len(millis) > 6 or not 1 <= int(millis) <= LIMIT_SECONDS * 1000:
             raise Problem(400, "invalid timeout")
-        return method, route(path, self.engine), body, int(millis) / 1000
+        progress = self.engine == "magnitude" and fields.get(b"magnitude-include-progress") == b"true"
+        return method, route(path, self.engine), body, int(millis) / 1000, progress
 
     async def handle(self, reader, writer):
         start = time.monotonic()
@@ -196,7 +203,7 @@ class Gateway:
             if self.connections > self.limit + 32:
                 raise Problem(503, "connection limit")
             async with asyncio.timeout(15):
-                method, path, body, timeout = await self.request(reader)
+                method, path, body, timeout, progress = await self.request(reader)
             if path == "/reflow/status":
                 data = json.dumps({**self.identity, "counters": vars(self.counters)}).encode()
                 writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n"
@@ -205,7 +212,7 @@ class Gateway:
                 return
             deadline = start + timeout
             async with asyncio.timeout(max(0, deadline - time.monotonic())):
-                task = asyncio.create_task(self.forward(writer, method, path, body, start, sent))
+                task = asyncio.create_task(self.forward(writer, method, path, body, start, sent, progress))
                 gone = asyncio.create_task(reader.read(1))
                 try:
                     done, _ = await asyncio.wait([task, gone], return_when=asyncio.FIRST_COMPLETED)
@@ -236,7 +243,7 @@ class Gateway:
             self.connections -= 1
             writer.close()
 
-    async def forward(self, writer, method, path, body, start, sent):
+    async def forward(self, writer, method, path, body, start, sent, progress):
         gated = method == "POST"
         if gated:
             if self.counters.queued + self.counters.active >= self.limit:
@@ -252,7 +259,9 @@ class Gateway:
         try:
             queue_ms = (time.monotonic() - start) * 1000
             reader, upstream = await self.connect("127.0.0.1", self.port)
+            detail = "Magnitude-Include-Progress: true\r\n" if progress else ""
             upstream.write((f"{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                            f"{detail}"
                             f"Authorization: Bearer {self.worker_key}\r\n"
                             "Anthropic-Version: 2023-06-01\r\nContent-Type: application/json\r\n"
                             f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n").encode() + body)

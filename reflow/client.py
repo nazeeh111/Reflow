@@ -29,11 +29,13 @@ def sse(source):
         raise ValueError("incomplete event stream")
 
 
-def post(port, secret, path, body, timeout=900):
+def post(port, secret, path, body, timeout=900, progress=False):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
-        conn.request("POST", path, json.dumps(body, ensure_ascii=False).encode(),
-                     {"Content-Type": "application/json", "Authorization": f"Bearer {secret}"})
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {secret}"}
+        if progress:
+            headers["Magnitude-Include-Progress"] = "true"
+        conn.request("POST", path, json.dumps(body, ensure_ascii=False).encode(), headers)
         res = conn.getresponse()
         if res.status != 200:
             raise ValueError(f"local server returned {res.status}")
@@ -63,18 +65,22 @@ def chat(port, secret, model, prompt, limit=128):
         raise ValueError("truncated completion")
 
 
-def calibrate(home, port, info, work, device, samples=3):
-    """Measure this model at this concurrency. No extrapolation to other models."""
-    key = token(home)
+def status_at(port, key):
     with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=10)) as conn:
         conn.request("GET", "/reflow/status", headers={"Authorization": "Bearer " + key})
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError("cannot verify the active local worker")
-        status = json.loads(response.read())
-        if (status.get("sha256") != info["sha256"] or status.get("workload") != asdict(work)
-                or status.get("device") != device):
-            raise ValueError("calibration settings do not match the running worker")
+        return json.loads(response.read())
+
+
+def calibrate(home, port, info, work, device, samples=3):
+    """Measure the verified active worker at this concurrency."""
+    key = token(home)
+    status = status_at(port, key)
+    if (status.get("sha256") != info["sha256"] or status.get("workload") != asdict(work)
+            or status.get("device") != device or not status.get("worker_sha256")):
+        raise ValueError("calibration settings do not match the running worker")
 
     def once(i):
         started = time.perf_counter()
@@ -104,7 +110,11 @@ def calibrate(home, port, info, work, device, samples=3):
     correct_times = [r["elapsed_ms"] for r in rows if r["correct"]]
     if correct_times:
         timing["p50_accepted_ms"] = statistics.median(correct_times)
-    report = {"sha256": info["sha256"], "workload": asdict(work), "device": device,
+    after = status_at(port, key)
+    fields = ("threads", "batch_threads", "worker_sha256", "engine", "session")
+    if any(after.get(k) != status.get(k) for k in fields):
+        raise ValueError("worker changed during calibration")
+    report = {**{k: status[k] for k in fields if k != "session"}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
               "timing": timing, "rows": rows, "kind": "local calibration"}
     store_json(home / "calibration.json", report)
     return report

@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import signal
+import secrets
 import sys
 import threading
 from http.client import HTTPException
@@ -13,8 +14,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import __version__, agent, client
-from .engine import worker
-from .models import CATALOG, MiB, Library, private_dir, token
+from .engine import worker, executable
+from .models import CATALOG, MiB, Library, private_dir, token, digest
 from .plan import Workload, local_plan
 from .server import Gateway, endpoint, serve
 
@@ -27,7 +28,7 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
 
 
-def describe(home, name, work, device, ram=None, vram=None, download=False):
+def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None):
     library = Library(home)
     if download or not library.path(name).exists():
         if name not in CATALOG:
@@ -39,9 +40,15 @@ def describe(home, name, work, device, ram=None, vram=None, download=False):
     result = local_plan(spec, work, device, home, ram, vram, download)
     calibration = home / "calibration.json"
     if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
-        previous = json.loads(calibration.read_bytes())
+        try:
+            previous = json.loads(calibration.read_bytes())
+            worker_sha = digest(executable(spec["engine"], bin_dir))
+        except (ValueError, OSError):
+            previous, worker_sha = {}, None
         if (previous.get("sha256") == spec["sha256"] and previous.get("workload") == asdict(work)
-                and previous.get("device") == device):
+                and previous.get("device") == device and previous.get("engine") == spec["engine"]
+                and previous.get("threads") == threads and previous.get("batch_threads") == batch_threads
+                and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
             "license": spec["license"], **result}
@@ -58,9 +65,10 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
     if stop is None:
         stop = threading.Event()
     key = token(home)
+    worker_sha = await asyncio.to_thread(digest, executable(info["engine"], bin_dir))
     async with worker(home, info, work, device, bin_dir, threads, batch_threads, stop=stop) as state:
         process, worker_port, worker_key, startup = state
-        identity = dict(model=name, engine=info["engine"], sha256=info["sha256"], device=device,
+        identity = dict(worker_sha256=worker_sha, session=secrets.token_hex(10), model=name, engine=info["engine"], sha256=info["sha256"], device=device,
                         workload=asdict(work), startup_seconds=startup, threads=threads,
                         batch_threads=batch_threads)
         gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,
@@ -106,6 +114,7 @@ def parser():
             cmd.add_argument("--cert")
             cmd.add_argument("--tls-key")
             cmd.add_argument("--queue", type=int, default=8)
+        if verb in ("plan", "serve"):
             cmd.add_argument("--bin-dir", type=Path, help="trusted directory of built engines")
             cmd.add_argument("--threads", type=int)
             cmd.add_argument("--batch-threads", type=int, help="llama.cpp prefill threads")
@@ -141,7 +150,8 @@ def dispatch(a):
     if a.cmd == "plan":
         return emit(describe(home, a.name, work, a.device,
                              None if a.ram_mib is None else a.ram_mib * MiB,
-                             None if a.vram_mib is None else a.vram_mib * MiB))
+                             None if a.vram_mib is None else a.vram_mib * MiB,
+                             threads=a.threads, batch_threads=a.batch_threads, bin_dir=a.bin_dir))
     if a.cmd == "fetch":
         result = describe(home, a.name, work, a.device, download=True)
         emit(result)

@@ -1,0 +1,123 @@
+"""Run inside a disconnected host with loopback available. No model downloads."""
+import argparse
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from reflow import agent
+from reflow.client import status_at
+from reflow.models import Library, digest, private_dir, token
+
+
+def isolation():
+    """Recognize a Linux namespace with no external interfaces or routes."""
+    if sys.platform != "linux":
+        return False
+    names = {p.name for p in Path("/sys/class/net").iterdir()}
+    routes = Path("/proc/net/route").read_text().splitlines()[1:]
+    return names == {"lo"} and all(x.split()[0] == "lo" for x in routes if x.strip())
+
+
+def exercise(home, name, port, binary, root, timeout=240):
+    info = Library(home).load(name)
+    isolated = isolation()
+    if not isolated:
+        raise ValueError("this test requires an externally isolated Linux namespace with only loopback")
+    before = status_at(port, token(home))
+    if (before.get("model") != name or before.get("sha256") != info["sha256"]
+            or not before.get("worker_sha256") or not before.get("session")):
+        raise ValueError("model identity verification failed")
+    # The answer depends on a random file and is never included in the prompt.
+    case = private_dir(Path(tempfile.mkdtemp(prefix="case-", dir=root)))
+    profile = private_dir(case / "profile")
+    directory = private_dir(case / "task")
+    number = secrets.randbelow(9000) + 1000
+    nonce = secrets.token_hex(6)
+    secret = f"{nonce}/{number+5}"
+    data = f"ticket={nonce}\nred={number}\nblue=5\n"
+    (directory / "counts.txt").write_text(data)
+    agent.setup(profile, name, port)
+    # Only the ephemeral profile sees this local client key. Do not copy an
+    # existing Codex home, provider account or global user settings.
+    with os.fdopen(os.open(profile / "server.key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        f.write(token(home) + "\n")
+    question = ("Read counts.txt in the working folder using a local read-only tool. "
+                "Return just the ticket value, a slash, and the sum of red and blue. No other text.")
+    command, env = agent.command(profile, question, binary, json_events=True)
+    env["HOME"] = str(case)
+    env["USERPROFILE"] = str(case)
+    env["TMPDIR"] = str(case)
+    start = time.monotonic()
+    transcript, status = "", "unknown"
+    try:
+        result = subprocess.run(command, cwd=directory, env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, timeout=timeout)
+        transcript = result.stdout
+        status = result.returncode
+        if result.returncode:
+            # Avoid recording user data, credentials, full logs or absolute paths.
+            lines = (result.stderr + result.stdout).lower()
+            if "operation not permitted" in lines or "permission denied" in lines:
+                status = "permission denied"
+            elif "connection refused" in lines or "error sending request" in lines:
+                status = "local connection failed"
+            elif "configuration" in lines or "config.toml" in lines:
+                status = "configuration error"
+    except subprocess.TimeoutExpired:
+        status = "timeout"
+    finally:
+        agent.undo(profile)
+        # Remove only generated test input and the temporary copy of the key.
+        (profile / "server.key").unlink(missing_ok=True)
+    final, commands = "", []
+    for line in transcript.splitlines():
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if obj.get("type") != "item.completed":
+            continue
+        item = obj.get("item", {})
+        if item.get("type") == "agent_message":
+            final = item.get("text", "")
+        if item.get("type") == "command_execution" and item.get("exit_code") == 0:
+            commands.append(item.get("aggregated_output", ""))
+    file_observed = any(nonce in c and str(number) in c for c in commands)
+    unchanged = (directory / "counts.txt").read_text() == data
+    after = status_at(port, token(home))
+    same = all(after.get(k) == before[k] for k in ("sha256", "worker_sha256", "session", "model"))
+    correct = final.strip() == secret and file_observed and unchanged and status == 0 and same and isolation()
+    return {"model": name, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
+            "weights_sha256": before["sha256"], "worker_sha256": before["worker_sha256"],
+            "codex_sha256": digest(Path(binary).resolve()), "worker_unchanged": same,
+            "network": "Linux loopback only", "tool_executions": len(commands),
+            "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
+            "file_unchanged": unchanged, "answer_correct": final.strip() == secret, "correct": correct}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--home", type=Path, required=True)
+    p.add_argument("--work", type=Path, required=True)
+    p.add_argument("--binary", default=shutil.which("codex"))
+    p.add_argument("--port", type=int, default=9527)
+    p.add_argument("--timeout", type=int, default=240)
+    p.add_argument("model")
+    args = p.parse_args()
+    if not args.binary:
+        p.error("a local Codex CLI is required")
+    result = exercise(args.home.resolve(), args.model, args.port, args.binary,
+                      private_dir(args.work.resolve()), args.timeout)
+    print(json.dumps(result))
+    return 0 if result["correct"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
