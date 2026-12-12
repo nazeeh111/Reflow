@@ -226,7 +226,7 @@ def completion(answer, queries):
                         and 0 <= q.get("queue_ms", -1) <= q["elapsed_ms"] for q in queries))
 
 
-async def run_trial(home, binary, client, fixed, cache, index, mode, worker_digest, frozen):
+async def run_trial(home, binary, client, fixed, cache, index, mode, worker_digest, frozen, *, exercise_fn=exercise):
     observations = []
     rows, failure, ready = [], None, None
     state = None
@@ -256,7 +256,7 @@ async def run_trial(home, binary, client, fixed, cache, index, mode, worker_dige
                     before = len(observations)
                     try:
                         answer = await asyncio.to_thread(
-                            exercise, home, MODEL, port, binary, private_dir(home / "exercises"), 240,
+                            exercise_fn, home, MODEL, port, binary, private_dir(home / "exercises"), 240,
                             trusted_sha256=CODEX, ticket_only=task(index, mode in QUALITY) == "ticket", fixed_case=fixed,
                             client_home=client)
                     except Exception as exc:

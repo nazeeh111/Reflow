@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "code-tasks.jsonl": {"configuration","calibrated","code_draw","run","verified_end"},
     "selection.jsonl": {"configuration", "draw", "worker", "verified_end"},
     "tool-order.jsonl": {"configuration", "draw", "worker", "verified_end"},
     "provider.jsonl": {"configuration", "calibrated", "seed", "arm", "verified_end"},

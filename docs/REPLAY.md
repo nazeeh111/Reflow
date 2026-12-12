@@ -60,6 +60,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `slots`, `four`, `primed` | `qwen35-4b` | What changes when a fixed worker admits fewer simultaneous requests? |
 | `smoke`, `agent` | `qwen35-4b` | Does the real local CLI complete the requested file tasks? |
 | `codex-pairs`, `codex-check` | `qwen35-4b` | Do worker choice and calculation instructions separately affect task success? |
+| `codex-code` | `qwen35-4b` | Can the disconnected client [diagnose a boundary bug](../research/CODE.md) by reading code and running its reproducer? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 
 A reproduction on another CPU is a new study. Keep the Git revision, binary hashes, processor, exact model, request settings, arrival schedule, sampling bounds, current cache state and unmodified result log. The generator draws new values after configuration freeze. The [protocol](../research/SERVING.md) explains why a seed alone is insufficient to establish equal effective state. The [NVIDIA matrix](../research/NVIDIA.md) needs separate hardware.
