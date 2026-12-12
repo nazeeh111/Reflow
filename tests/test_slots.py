@@ -21,3 +21,21 @@ class SlotComparison(unittest.TestCase):
             self.assertEqual(x["budget_ms"],z["budget_ms"])
             self.assertGreater(x["socket_timeout_s"]*1000, x["budget_ms"])
             self.assertNotEqual(x["body"]["messages"], z["body"]["messages"])
+
+    def test_initial_slot_results_and_four_way_order(self):
+        from pathlib import Path
+        import json
+        from research.slots import comparison
+        schedules = [ordering(i,4) for i in range(ROUNDS)]
+        for mode in (True,False):
+            starts = [[p for p,flag in schedule if flag == mode][0] for schedule in schedules]
+            self.assertEqual(starts.count(4),ROUNDS//2)
+            self.assertEqual(starts.count(2),ROUNDS//2)
+        root = Path(__file__).resolve().parents[1] / "evidence/serving"
+        records = list(map(json.loads,(root/"slots.jsonl").read_bytes().splitlines()))
+        result = comparison(records)
+        self.assertEqual(result,json.loads((root/"slots-summary.json").read_bytes()))
+        self.assertEqual(sum(r["correct"] for r in result["metrics"].values()),384)
+        records[3]["initial_cache"]["count"] -= 1
+        with self.assertRaises(ValueError):
+            comparison(records)

@@ -1,4 +1,4 @@
-"""Vary active FIFO permits under one fixed two-conversation CPU plan."""
+"""Vary active FIFO permits under one fixed CPU conversation plan."""
 from __future__ import annotations
 
 import argparse
@@ -25,8 +25,10 @@ WORKER = Path("reflow/bin/reflow-engine")
 LIMITS = dict(version=2, max_rss=MAX_RSS, max_delay=MAX_DELAY, max_rss_gap=MAX_SAMPLE_GAP)
 
 
-def ordering(i):
-    return ORDER[::-1] if i % 2 else ORDER
+def ordering(i, plan=2):
+    require(plan in (2,4), "unsupported conversation plan")
+    settings = tuple((n * (plan//2), reuse) for n,reuse in ORDER)
+    return settings[::-1] if i % 2 else settings
 
 
 def workload(seed, reuse):
@@ -62,12 +64,14 @@ async def serve(state, client_key, permits, work):
 
 def comparison(data):
     cfg = data[0]["configuration"]
+    plan = cfg["plan_slots"]
+    comparison_key = "one_minus_two" if plan == 2 else "two_minus_four"
     require(data[0]["id"] == identity(cfg) and cfg["rounds"] == ROUNDS and cfg["model"] == MODEL
             and cfg["weights"] == WEIGHTS and cfg["context"] == CONTEXT and cfg["limits"] == LIMITS
-            and cfg["plan_slots"] == 2 and cfg["queue"] == 8 and cfg["prefill"] == 256
+            and plan in (2,4) and cfg["queue"] == 8 and cfg["prefill"] == 256
             and cfg["tuning_seconds"] == 2 and data[-1] == {"verified_end": True}
             and len(data) == 3+5*ROUNDS and data[1]["calibrated"]["count"] > 0, "unverified sweep")
-    observed = {k:{"cold":[],"warm":[]} for k in ORDER}
+    observed = {k:{"cold":[],"warm":[]} for k in ordering(0,plan)}
     used = set()
     errors = []
     for i in range(ROUNDS):
@@ -76,7 +80,7 @@ def comparison(data):
         require(draw["index"] == i and seed not in used and draw["tasks"] == workload(seed, True),
                 "missing or altered task")
         used.add(seed)
-        for key, run in zip(ordering(i), runs):
+        for key, run in zip(ordering(i,plan), runs):
             slots, reuse = key
             work = workload(seed, reuse)
             require(run["trial"] == i and (run["permits"],run["reuse"]) == key
@@ -98,7 +102,8 @@ def comparison(data):
                         if r["status"] == "complete"), "incorrect queue evidence")
                 observed[key][p["phase"]].append(p)
     result = dict(hardware=cfg["hardware"], calibration_s=data[1]["seconds"], errors=errors,
-                  metrics={}, one_minus_two={}, gain_claim=False, payback=None)
+                  metrics={}, gain_claim=False, payback=None)
+    result[comparison_key] = {}
     for (slots, reuse), runs in observed.items():
         mode = "reuse" if reuse else "disabled"
         for label, phases in runs.items():
@@ -117,13 +122,13 @@ def comparison(data):
                 credits_s=distribution(p.get("goodput_s") for p in phases),
                 rss=distribution(p.get("peak_rss") for p in phases),
                 wake_ms=distribution(p.get("host_ms",{}).get("p99") for p in phases))
-            if slots == 1:
-                base = observed[2,reuse][label]
+            if slots == plan // 2:
+                base = observed[plan,reuse][label]
                 delta = [a["credited"]-b["credited"] for a,b in zip(phases,base)]
                 pairs = [(x,y) for a,b in zip(phases,base) for x,y in zip(a["rows"],b["rows"])]
                 def equal(k):
                     return sum(x.get(k) is not None and x[k]==y.get(k) for x,y in pairs)
-                result["one_minus_two"][mode+"-"+label] = dict(
+                result[comparison_key][mode+"-"+label] = dict(
                     delta=delta, paired_95=paired_interval(delta), identical_outputs=equal("output_hash"),
                     lost_correct=sum(y["correct"] and not x["correct"] for x,y in pairs),
                     gained_correct=sum(x["correct"] and not y["correct"] for x,y in pairs),
@@ -131,7 +136,7 @@ def comparison(data):
     return result
 
 
-def experiment(home, output):
+def experiment(home, output, plan):
     if not isolation() or Library(home).load(MODEL)["sha256"] != WEIGHTS:
         raise ValueError("disconnected 4B worker required")
     workspace = home / "slots"
@@ -140,7 +145,7 @@ def experiment(home, output):
     cache = private_dir(workspace / "calibration")
     cfg = dict(revision=os.environ.get("REFLOW_REVISION"), hardware=cpu_name(), cpus=os.cpu_count(),
                kernel=platform.release(), model=MODEL, weights=WEIGHTS, worker=digest(WORKER), device="cpu",
-               rounds=ROUNDS, context=CONTEXT, prefill=256, queue=8, plan_slots=2, tuning_seconds=2,
+               rounds=ROUNDS, context=CONTEXT, prefill=256, queue=8, plan_slots=plan, tuning_seconds=2,
                limits=LIMITS, vram=None, filesystem="uncontrolled", cold="after readiness")
     with output.open("x") as stream:
         def emit(v):
@@ -148,7 +153,7 @@ def experiment(home, output):
             os.fsync(stream.fileno())
         emit(dict(configuration=cfg, id=identity(cfg)))
         begin = time.perf_counter()
-        with server(home, MODEL, "reflow", CONTEXT, 2, tuning=2, exact_cache=cache):
+        with server(home, MODEL, "reflow", CONTEXT, plan, tuning=2, exact_cache=cache):
             pass
         original = snapshot(cache)
         emit(dict(calibrated=original, seconds=time.perf_counter()-begin))
@@ -156,13 +161,13 @@ def experiment(home, output):
         for i in range(ROUNDS):
             seed, _ = new_workload(MODEL, used)
             emit(dict(index=i, slot_draw=seed, tasks=workload(seed, True)))
-            for slots, reuse in ordering(i):
+            for slots, reuse in ordering(i,plan):
                 work = workload(seed, reuse)
                 local = copy_snapshot(cache, workspace / f"slot-{i}-{slots}-{reuse}", original)
                 begin = time.perf_counter()
                 failure = startup = None
                 try:
-                    with server(home, MODEL, "reflow", CONTEXT, 2, tuning=2, exact_cache=local) as state:
+                    with server(home, MODEL, "reflow", CONTEXT, plan, tuning=2, exact_cache=local) as state:
                         startup = state[3]
                         phases = asyncio.run(serve(state, client, slots, work))
                 except Exception as exc:
@@ -185,5 +190,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--plan",type=int, choices=(2,4), default=2)
     args = parser.parse_args()
-    experiment(private_dir(args.home.resolve()), args.output)
+    experiment(private_dir(args.home.resolve()), args.output, args.plan)

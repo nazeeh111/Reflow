@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four]
         default: smoke
 permissions:
   contents: read
@@ -53,8 +53,13 @@ jobs:
           set -o pipefail
           if [[ "$EXPERIMENT" != "surface" ]]; then
             context=32768
-            case "$EXPERIMENT" in product|admission|reuse|disabled|slots) context=4096 ;; esac
-            python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" | tee evidence/live/download.jsonl
+            count=2
+            case "$EXPERIMENT" in
+              product|admission|reuse|disabled|slots) context=4096 ;;
+              four) context=4096; count=4 ;;
+              smoke|agent|guided|codex-*) count=1 ;;
+            esac
+            python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
             if [[ "$MODEL" == "qwen3-06b" ]]; then
               if ! test -x reflow/bin/llama-server; then python tools/build.py --only llama --jobs 3; fi
