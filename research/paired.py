@@ -110,8 +110,8 @@ class RSS:
                 "sampler_error": self.error, "rss_complete": complete}
 
 
-def phase(label, work, pid, port, key, arrival=None):
-    with Pulse() as pulse, RSS(pid) as rss:
+def phase(label, work, pid, port, key, arrival=None, *, rss_factory=RSS):
+    with Pulse() as pulse, rss_factory(pid) as rss:
         ready = CLOCK()
         origin = arrival if arrival is not None else ready
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(work)) as pool:

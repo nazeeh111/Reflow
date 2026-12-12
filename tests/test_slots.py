@@ -1,0 +1,23 @@
+import unittest
+
+from research.slots import ORDER, ROUNDS, ordering, workload
+from research.paired import jobs
+from research.codex_pairs import MODEL
+
+
+class SlotComparison(unittest.TestCase):
+    def test_counters_and_scheduled_requests(self):
+        for setting in ORDER:
+            self.assertEqual(sum(ordering(i)[0] == setting for i in range(ROUNDS))
+                             +sum(ordering(i)[-1] == setting for i in range(ROUNDS)),
+                             ROUNDS if setting[0]==2 else 0)
+        for i in range(0, ROUNDS, 2):
+            self.assertEqual(ordering(i), ordering(i+1)[::-1])
+        for x, y, z in zip(workload(417, True), workload(417, False), jobs(417, MODEL)):
+            self.assertTrue(x["body"].pop("cache_prompt"))
+            self.assertFalse(y["body"].pop("cache_prompt"))
+            self.assertEqual(x,y)
+            self.assertEqual(x["at_ms"],z["at_ms"])
+            self.assertEqual(x["budget_ms"],z["budget_ms"])
+            self.assertGreater(x["socket_timeout_s"]*1000, x["budget_ms"])
+            self.assertNotEqual(x["body"]["messages"], z["body"]["messages"])

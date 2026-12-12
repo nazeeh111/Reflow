@@ -141,7 +141,7 @@ def request(port, key, job, origin, ready):
     time.sleep(max(0, arrived-CLOCK()))
     row = {"id": job["id"], "correct": False, "output_tokens": None, "first_ms": None,
            "server_queue_ms": None, "budget_ms": job["budget_ms"], "status": "error"}
-    client = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    client = http.client.HTTPConnection("127.0.0.1", port, timeout=job.get("socket_timeout_s",30))
     events, stamps, queued_at, queued_ms = [], [], None, 0.0
     row["dispatch_wait_ms"] = max(0, (CLOCK()-arrived)*1000)
     try:
@@ -187,7 +187,7 @@ def request(port, key, job, origin, ready):
                         stamps.append(CLOCK())
                 # A slow cold launch still counts against the arrival deadline,
                 # but it must not cancel a request on its first progress frame.
-                if CLOCK() - max(arrived, ready) > 60:
+                if CLOCK() - max(arrived, ready) > job.get("stream_timeout_s",60):
                     raise TimeoutError()
             finished = CLOCK()
             result = decode(events, "chat")

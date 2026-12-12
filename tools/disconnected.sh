@@ -20,6 +20,9 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "slots" ]; then
+    exec python -m research.slots --home work/profile --output evidence/live/slots.jsonl
+fi
 if [ "$EXPERIMENT" = "codex-pairs" ] || [ "$EXPERIMENT" = "codex-pilot" ]; then
     flags=()
     if [ "$EXPERIMENT" = "codex-pilot" ]; then flags+=(--pilot); fi
