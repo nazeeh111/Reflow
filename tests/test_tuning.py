@@ -42,6 +42,21 @@ class Tuning(unittest.TestCase):
             self.assertEqual(x["budget_ms"], y["budget_ms"] + COLD_ALLOWANCE)
             self.assertNotEqual(x["body"], z["body"])
 
+    def test_cold_load_does_not_consume_read_timeout(self):
+        from research.paired import phase
+        import time
+        arrival = time.perf_counter() - 200
+        observed = []
+        def fake(port, key, job, original, ready):
+            observed.append((original, ready))
+            return dict(correct=True, status="complete", output_tokens=2, first_ms=201000,
+                        e2e_ms=202000, budget_ms=132000, dispatch_wait_ms=200000, stream_gaps_ms=[])
+        with patch("research.paired.request", side_effect=fake), patch("research.paired.group_rss", return_value=1):
+            result = phase("cold", [dict(id=1)], 99, 9900, "local", arrival=arrival)
+        self.assertEqual(observed[0][0], arrival)
+        self.assertGreaterEqual(observed[0][1]-arrival, 200)
+        self.assertEqual((result["correct"], result["late"], result["credited"]), (1,1,0))
+
     def test_startup_resource_gap_disqualifies(self):
         from research.paired import RSS
         from research.startup import gate

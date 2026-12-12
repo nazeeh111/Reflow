@@ -112,9 +112,10 @@ class RSS:
 
 def phase(label, work, pid, port, key, arrival=None):
     with Pulse() as pulse, RSS(pid) as rss:
-        origin = arrival if arrival is not None else CLOCK()
+        ready = CLOCK()
+        origin = arrival if arrival is not None else ready
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(work)) as pool:
-            rows = list(pool.map(lambda w: request(port, key, w, origin, origin), work))
+            rows = list(pool.map(lambda w: request(port, key, w, origin, ready), work))
         elapsed = CLOCK()-origin
     delay = distribution(pulse.delay)
     peak = max((v for _, v in rss.values), default=0)
