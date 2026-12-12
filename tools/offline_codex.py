@@ -104,7 +104,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         (profile / "server.key").unlink(missing_ok=True)
     if diagnostics:
         print("Disconnected CLI diagnostic", json.dumps(diagnostics), file=sys.stderr)
-    final, commands = "", []
+    final, commands, attempts, items = "", [], [], []
     for line in transcript.splitlines():
         try:
             obj = json.loads(line)
@@ -113,10 +113,20 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         if obj.get("type") != "item.completed":
             continue
         item = obj.get("item", {})
-        if item.get("type") == "agent_message":
+        kind = item.get("type", "")
+        if re.fullmatch("[a-z_]{1,45}", kind):
+            items.append(kind)
+        if kind == "agent_message":
             final = item.get("text", "")
-        if item.get("type") == "command_execution" and item.get("exit_code") == 0:
-            commands.append(item.get("aggregated_output", ""))
+        if kind == "command_execution":
+            output = item.get("aggregated_output") or ""
+            label = next((s for s in ("operation not permitted", "permission denied", "not found",
+                                      "bubblewrap", "bwrap", "sandbox", "no such file", "blocked",
+                                      "not allowed", "failed") if s in output.lower()), None)
+            attempts.append({"exit": item.get("exit_code"), "read_requested": "counts.txt" in
+                             (item.get("command") or ""), "failure_class": label})
+            if item.get("exit_code") == 0:
+                commands.append(output)
     file_observed = any(nonce in c and str(number) in c for c in commands)
     unchanged = (directory / "counts.txt").read_text() == data
     after = status_at(port, token(home))
@@ -130,6 +140,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
             "weights_sha256": before["sha256"], "worker_sha256": before["worker_sha256"],
             "codex_sha256": digest(Path(binary).resolve()), "worker_unchanged": same,
             "network": "Linux loopback only", "tool_executions": len(commands), **responses,
+            "command_attempts": attempts, "completed_items": items, "ticket_returned": nonce in final,
             "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
             "file_unchanged": unchanged, "answer_correct": final.strip() == secret, "correct": correct}
 
