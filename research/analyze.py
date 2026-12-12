@@ -1,5 +1,6 @@
 """Validate the raw ledger and compare only complete, matched CPU pairs."""
 import argparse
+import hashlib
 import json
 import statistics
 from pathlib import Path
@@ -11,6 +12,45 @@ from .replay_cpu import workload
 def verify(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def interruptions_in(records, expected, workloads):
+    """Check the exact bytes of both the retained and interrupted prefixes."""
+    prefix = hashlib.sha256()
+    count = 0
+    interruptions = []
+
+    def encode(row):
+        return (json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n").encode()
+
+    for record in records:
+        if "interruption" in record:
+            gap = record["interruption"]
+            orphan = gap.get("unpaired_cold")
+            partial = prefix.copy()
+            if orphan:
+                partial.update(encode(orphan))
+            verify(partial.hexdigest() == gap["partial_sha256"], "interruption prefix changed")
+            verify(count % 2 == 0 and count < len(expected), "invalid interruption location")
+            i, thread, policy, _ = expected[count]
+            verify(gap["complete_phases"] == count + int(bool(orphan))
+                   and gap["next_pair"] == [i, thread, policy] and gap["promotion"] is False
+                   and gap.get("interrupted_phase", "cold") == ("warm" if orphan else "cold"),
+                   "incorrect interrupted pair")
+            jobs = workloads[i]["workload"]
+            lost = gap.get("unobserved_arrivals", gap.get("unobserved_cold_arrivals", []))
+            verify(lost == [dict(name=t["name"], status="interrupted", credited=0, latency_ms=None)
+                            for t in jobs], "interrupted arrivals changed")
+            if orphan:
+                verify((orphan["round"], orphan["threads"], orphan["policy"], orphan["phase"])
+                       == expected[count] and orphan["workload_id"] == workloads[i]["id"]
+                       and sorted(r["name"] for r in orphan["rows"]) == sorted(j["name"] for j in jobs),
+                       "unpaired history changed")
+            interruptions.append(gap)
+        prefix.update(encode(record))
+        if "summary" in record:
+            count += 1
+    return interruptions
 
 
 def analyze(records, check_source=True):
@@ -77,7 +117,7 @@ def analyze(records, check_source=True):
                and summary["on_time"] == timely and valid == summary["eligible"]
                and summary["credited"] == (timely if valid else 0), "incorrect credit")
         groups.setdefault((trial["phase"], trial["threads"], trial["policy"]), []).append(trial)
-    interruptions = [r["interruption"] for r in records if "interruption" in r]
+    interruptions = interruptions_in(records, expected, workloads)
     controls = (not interruptions and rounds >= 5 and config["integrity_runs"] >= 3 and config["seed_mode"] == "drawn"
                 and bool(config["images"]))
     out = {"manifest": setup["id"], "pairs": rounds, "held_out": config["seed_mode"] == "drawn",
@@ -85,10 +125,13 @@ def analyze(records, check_source=True):
            "scope": "local CPU next-token controls", "gains_claimed": False,
            "preparation_seconds": next(r["preparation_seconds"] for r in records if "preparation_seconds" in r),
            "tuning_payback": None, "phases": {}}
-    out["interruptions"] = interruptions
-    out["unobserved_at_interruption"] = sum(len(i["unobserved_cold_arrivals"]) for i in interruptions)
+    out["interruptions"] = [{k: v for k, v in g.items() if k != "unpaired_cold"} for g in interruptions]
+    out["unobserved_at_interruption"] = sum(
+        len(i.get("unobserved_arrivals", i.get("unobserved_cold_arrivals", []))) for i in interruptions)
+    out["unpaired_arrivals"] = sum(len(i["unpaired_cold"]["rows"]) for i in interruptions
+                                    if i.get("unpaired_cold"))
     out["arrivals_including_interruption"] = (sum(len(o["rows"]) for o in observations)
-                                             + out["unobserved_at_interruption"])
+                                             + out["unobserved_at_interruption"] + out["unpaired_arrivals"])
     for phase in ("cold", "warm"):
         baseline = groups[phase, *arms[0]]
         by_arm = {}

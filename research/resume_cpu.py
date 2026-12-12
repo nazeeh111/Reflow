@@ -9,7 +9,6 @@ import json
 import os
 import platform
 from pathlib import Path
-from types import SimpleNamespace
 
 from .measure import file_hash, identity
 from .replay_cpu import MODEL, THREADS, POLICIES, Probe, images, trial, workload
@@ -41,8 +40,17 @@ def resume(args):
     processes = [(i, *pair) for i, group in enumerate(meta["order"]) for pair in group]
     elapsed = [(r["round"], r["threads"], r["policy"], r["phase"]) for r in records if "summary" in r]
     expected = [(*a, phase) for a in processes for phase in ("cold", "warm")]
-    if len(elapsed) % 2 or elapsed != expected[:len(elapsed)] or len(elapsed) >= len(expected):
-        raise ValueError("only resume an interrupted run at a complete pair boundary")
+    if elapsed != expected[:len(elapsed)] or len(elapsed) >= len(expected):
+        raise ValueError("not an ordered prefix of the recorded experiment")
+    # A warm phase is never synthesized on a fresh worker. Preserve its
+    # orphaned cold measurement separately, then repeat the entire pair.
+    unpaired = None
+    prefix = raw
+    if len(elapsed) % 2:
+        unpaired = records[-1]
+        if unpaired.get("phase") != "cold":
+            raise ValueError("unpaired phase is not a terminal cold record")
+        prefix = b"".join(raw.splitlines(keepends=True)[:-1])
     pending = processes[len(elapsed)//2:]
     drawn = {r["round"]: r for r in records if "workload" in r}
     seed = drawn[0]["seed"]
@@ -58,11 +66,13 @@ def resume(args):
         def emit(item):
             out.write(json.dumps(item, separators=(",", ":"), allow_nan=False).encode()+b"\n")
             out.flush()
-        out.write(raw)
+        out.write(prefix)
         first = pending[0]
         emit({"interruption": {"partial_sha256": file_hash(args.partial),
                                "complete_phases": len(elapsed), "next_pair": list(first),
-                               "reason": args.reason, "unobserved_cold_arrivals": [
+                               "unpaired_cold": unpaired,
+                               "interrupted_phase": "warm" if unpaired else "cold",
+                               "reason": args.reason, "unobserved_arrivals": [
                                    {"name": t["name"], "status": "interrupted", "credited": 0,
                                     "latency_ms": None} for t in workload(seed+first[0])],
                                "gap_seconds": None, "promotion": False}})

@@ -17,3 +17,14 @@ Run three integrity controls before timing. Check a cancellation after at least 
 Five complete paired rounds alternate forward and reverse order. Score every scheduled arrival, including rejections and queue time. Keep raw failures. Charge process launch to cold deadlines. A late completed task contributes throughput and zero deadline credit. An unknown or excessive process-lifetime worker peak RSS (2 GiB limit), worker failure, or missing or excessive host wake delay (p99 over 150 ms) disqualifies a phase. A warm phase retains the cold high-water mark. Delay is the overshoot of a 50 ms Python thread timer, including GIL delay. It does not establish GUI responsiveness. Wall time includes all probe IPC and logit fingerprinting. Per-launch process time ends after synchronization and excludes the fingerprint. Their difference includes startup, tokenization, IPC, sampling and host contention.
 
 Compare each arm with serial, separately by phase. Report all paired count differences and a percentile bootstrap over pairs with a fixed resampling seed. Five pairs give very weak uncertainty information. Reject promotion on any observed output change, missing controls, incomplete pairs, resource violations or skipped reuse in a reuse arm. A favorable descriptive interval is insufficient for a public speed claim. Report calibration wall time separately. Without a repeatable quality-preserving improvement, tuning payback remains unknown. No recommendation score or accelerator estimate enters this comparison.
+
+## Preserving interruptions
+
+The [measured ledger](../evidence/mac/replay.jsonl) contains two interruptions. Every complete pair is retained. If a session stopped after its cold result, that cold record is kept in the interruption entry. Both phases are repeated with a new worker. No warm result from a restarted process can be paired to a prior cold observation. The analyzer reconstructs the exact bytes of both partial ledgers and checks their original hashes. Unknown outcomes remain visible with null latency and zero credit. Timing comparisons use complete pairs, with the additional arrivals shown separately. Interruptions disqualify promotion.
+
+Run the following from the repository root. The test also checks that altering a partial ledger, orphaned record or interrupted task count invalidates the result.
+
+```sh
+python3 -m research.analyze evidence/mac/replay.jsonl
+python3 -m unittest tests.test_ledger
+```
