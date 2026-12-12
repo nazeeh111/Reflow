@@ -4,14 +4,13 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import secrets
 import socket
 import tempfile
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from .models import Library, private_dir
+from .models import Library, atomic_write, private_dir, regular, token
 
 
 def executable(engine, directory=None):
@@ -126,17 +125,24 @@ async def worker(home, info, work, device, bin_dir=None, threads=None, batch_thr
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    secret = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(dir=home) as tmp:
-        key_file = Path(tmp) / "worker.key"
-        key_file.write_text(secret + "\n", encoding="ascii")
+        # Same protected key handling as the client, in a distinct, short-lived home.
+        secret = token(Path(tmp))
+        key_file = Path(tmp) / "server.key"
         cmd, env = launch(home, info, work, device, key_file, port, bin_dir, threads, batch_threads, tuning_seconds)
         started = time.monotonic()
         # Explicit local diagnostics for native startup failures. The default
         # discards worker output. Never send logs to another service.
         log = None
         if os.environ.get("REFLOW_DIAGNOSTICS") == "1":
-            log = (home / "startup-worker.log").open("wb")
+            path = home / "startup-worker.log"
+            try:
+                regular(path)
+            except FileNotFoundError:
+                pass
+            # Rotate privately, including when an earlier version used a wider mode.
+            atomic_write(path, b"")
+            log = path.open("ab")
         try:
             process = await asyncio.create_subprocess_exec(*cmd, env=env, cwd=tmp,
                                                           stdin=asyncio.subprocess.DEVNULL,
