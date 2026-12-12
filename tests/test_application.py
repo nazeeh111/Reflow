@@ -57,3 +57,33 @@ class RecordedApplication(unittest.TestCase):
                 next(x for x in rows if "stage" in x)["snapshot_before"]["bytes"] += 64
             with self.assertRaises(ValueError):
                 verify(rows)
+
+    def test_transport_timeouts_and_controls_stay_in_denominator(self):
+        for mode, counts, warm in (("reuse",[42,3,36,4],[25,20]), ("disabled",[44,45,43,47],[0,0])):
+            rows = read(f"serving/admission-{mode}.jsonl")
+            result = product(rows)
+            states = result["settings"]
+            observations = [v[s] for v in states.values() for s in ("cold","warm")]
+            self.assertEqual([p["transport_timeouts"] for p in observations],counts)
+            self.assertEqual([v["warm"]["credited"] for v in states.values()],warm)
+            for p in observations:
+                self.assertEqual(sum(p["observed_outcomes"].values()),80)
+                self.assertEqual(p["arrivals"], p["failed"]+p["correct"])
+                self.assertEqual(p["rejected"],0)
+                if mode=="disabled":
+                    self.assertEqual(p["observed_hits"],0)
+            rows[3]["rows"].pop()
+            with self.assertRaises(ValueError):
+                product(rows)
+
+    def test_published_application_statistics(self):
+        directory = Path(__file__).resolve().parents[1] / "evidence"
+        summary = json.loads((directory / "application-summary.json").read_bytes())
+        paths = [p for p in (directory / "agent").glob("*.jsonl") if not p.name.startswith("codex-")]
+        for stem in ("product-","admission-"):
+            paths.extend((directory / "serving").glob(stem+"*.jsonl"))
+        self.assertEqual(set(summary),{p.name for p in paths})
+        for p in paths:
+            rows = list(map(json.loads,p.read_bytes().splitlines()))
+            grader = product if p.parent.name == "serving" else agent
+            self.assertEqual(summary[p.name],grader(rows))

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 
@@ -30,6 +31,10 @@ def product(data):
             "invalid calibration")
     phases = data[2:-1]
     orders = config.get("orders", ["fifo"])
+    if config.get("confirmation"):
+        require(config["confirmation"] in ("reuse","disabled") and config["rounds"] == 10
+                and orders == ["fifo","deadline"] and config["queues"] == [8] and config["model"] == "qwen35-4b",
+                "unexpected confirmation settings")
     candidates = [(n, order) for n in config["queues"] for order in orders]
     require(len(candidates) == 2 and len(set(candidates)) == 2, "two distinct configurations required")
     count = config["rounds"]
@@ -65,6 +70,8 @@ def product(data):
                 admitted = [r["server_queue_ms"] for r in run["rows"] if r["status"] == "complete"]
                 require(run["counter_delta"]["rejected"] == run["rejected"]
                         and all(t is not None and t >= 0 for t in admitted)
+                        and all(r["server_queue_ms"] is None or r["server_queue_ms"] <= r["e2e_ms"]+.1
+                                for r in run["rows"])
                         and run["admitted_queue_ms"] == distribution(admitted),
                         "queue or rejection counter mismatch")
                 if config.get("confirmation") == "disabled":
@@ -86,6 +93,12 @@ def product(data):
                 **{k: sum(r[k] for r in runs) for k in ("arrivals", "rejected", "failed", "correct",
                                                         "on_time", "credited", "late")},
                 "eligible_phases": sum(r["eligible"] for r in runs),
+                "observed_outcomes": dict(Counter(r["status"] for r in arrivals)),
+                "gateway_disconnects": sum(r["counter_delta"]["cancelled"] for r in runs),
+                "observed_hits": sum(r.get("cached_tokens") or 0 for r in arrivals),
+                "unknown_hit_counts": sum(r.get("cached_tokens") is None for r in arrivals),
+                "worker_startup_s": distribution(p["startup_s"] for p in runs),
+                "transport_timeouts": sum(r["status"] == "TimeoutError" for r in arrivals),
                 "queue_ms": distribution(r["server_queue_ms"] for r in arrivals),
                 "first_ms": distribution(r["first_ms"] for r in arrivals),
                 "e2e_ms": distribution(r["e2e_ms"] for r in arrivals),
@@ -104,6 +117,10 @@ def product(data):
                 paired[label] = dict(changes=changes, paired_95=paired_interval(changes),
                                      lost_correct=sum(b["correct"] and not r["correct"] for r,b in pairs),
                                      gained_correct=sum(r["correct"] and not b["correct"] for r,b in pairs),
+                                     same_inputs=sum(b.get("input_tokens") is not None
+                                                     and r.get("input_tokens") == b["input_tokens"] for r,b in pairs),
+                                     same_answers=sum(b.get("output_hash") is not None
+                                                      and r.get("output_hash") == b["output_hash"] for r,b in pairs),
                                      same_cache=sum(b.get("cached_tokens") is not None
                                                     and r.get("cached_tokens") == b["cached_tokens"]
                                                     for r,b in pairs))
