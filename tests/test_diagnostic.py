@@ -11,6 +11,8 @@ class Diagnostic(unittest.TestCase):
                              "arguments":json.dumps({"cmd":"cat counts.txt secret"})},
                             {"type":"function_call_output", "output":"secret sandbox error: permission denied"}]}
         data = classify(request)
-        self.assertEqual(data[0], {"call":"exec_command","cmd":True,"read":True})
+        self.assertEqual(data[0], {"call":"exec_command","cmd":True,"read":True,
+                                   "explicit_permissions":False,"escalation_request":False,
+                                   "workdir":False,"plain_read":False})
         self.assertIn("permission denied", data[1]["result_flags"])
         self.assertNotIn("secret", json.dumps(data))

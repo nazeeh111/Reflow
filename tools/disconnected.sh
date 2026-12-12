@@ -5,6 +5,18 @@ python -c 'from tools.offline_codex import isolation; import sys; sys.exit(0 if 
 test -z "$(ip -4 route list default)"
 test -z "$(ip -6 route list default)"
 export REFLOW_PUBLIC_TEST=1
+if [ "$EXPERIMENT" = "guided" ]; then
+    # Check the packaged sandbox in this same isolated account, independently
+    # of model output. This diagnostic never earns agent task credit.
+    mkdir -m 700 -p work/sandbox-home work/empty
+    (
+        export CODEX_HOME="$PWD/work/sandbox-home"
+        binary="$PWD/work/codex/codex"
+        cd work/empty
+        "$binary" sandbox linux --help | head -30 || true
+        timeout 20 "$binary" sandbox linux -c 'sandbox_mode="read-only"' -- /usr/bin/printf 'sandbox self-test succeeded\n' || echo "sandbox self-test exit $?"
+    )
+fi
 if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi

@@ -26,6 +26,10 @@ def classify(body):
             command = args.get("cmd") if isinstance(args, dict) else None
             facts.append({"call": name if name in ("exec_command", "write_stdin") else "other",
                           "cmd": isinstance(command, str),
+                          "explicit_permissions": isinstance(args, dict) and bool(args.get("sandbox_permissions")),
+                          "escalation_request": isinstance(args, dict) and args.get("sandbox_permissions") == "require_escalated",
+                          "workdir": isinstance(args, dict) and bool(args.get("workdir")),
+                          "plain_read": command == "cat counts.txt",
                           "read": isinstance(command, str) and "counts.txt" in command})
         if item.get("type") in ("function_call_output", "custom_tool_call_output"):
             value = str(item.get("output", "")).lower()
@@ -36,7 +40,16 @@ def classify(body):
                        "timed out", "blocked", "invalid", "unknown", "failed", "error",
                        "missing field", "arguments", "unsupported", "unrecognized",
                        "exit code 0", "exit code 1", "ticket=", "red=", "blue=")
-            facts.append({"result_flags": [x for x in classes if x in value]})
+            flags = [x for x in classes if x in value]
+            flags.extend(x for x in ("approval", "policy", "escalat", "never", "forbidden", "requires",
+                                      "rejected", "reject", "argument", "configuration", "timed", "start",
+                                      "command", "exec_command", "option", "os error", "createprocess",
+                                      "userns", "limit", "unexpected", "unsupported", "filesystem",
+                                      "environment", "safe", "check", "codex-linux", "prohibited",
+                                      "capability", "execution", "executable", "no permissions",
+                                      "can't", "cannot", "validation", "input", "schema", "match", "exceed",
+                                      "exit status", "available", "user", "tool", "task", "binary") if x in value)
+            facts.append({"result_flags": flags})
     return facts
 
 
