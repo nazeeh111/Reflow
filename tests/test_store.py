@@ -3,6 +3,7 @@ import io
 import json
 import os
 import struct
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -84,18 +85,43 @@ class StoreTests(unittest.TestCase):
                 self.lib.install("bad", "Apache-2.0", digest(self.src), self.src)
             self.assertFalse(self.lib.path("bad").exists())
 
-    @unittest.skipIf(os.name == "nt", "Windows symlink creation may need developer mode")
     def test_reject_link_and_unprotected_secrets(self):
         target = self.home / "linked.gguf"
-        target.symlink_to(self.src)
+        target.hardlink_to(self.src)
         with self.assertRaises(ValueError):
             inspect_gguf(target)
+        target.unlink()
         key = token(self.home)
         self.assertEqual(len(key), 64)
         self.assertEqual(key, token(self.home))
-        (self.home / "server.key").chmod(0o644)
+        path = self.home/"server.key"
+        target.hardlink_to(path)
         with self.assertRaises(ValueError):
             token(self.home)
+        target.unlink()
+        self.assertEqual(key,token(self.home))
+        if os.name=="posix":
+            target.symlink_to(self.src)
+            with self.assertRaises(ValueError):
+                inspect_gguf(target)
+            path.chmod(0o644)
+            with self.assertRaises(ValueError):
+                token(self.home)
+
+    def test_model_directory_link_cannot_redirect_an_import(self):
+        base=self.lib.root
+        other=private_dir(base/"keep")
+        alias=base/"redirect"
+        if os.name=="nt":
+            # A local junction works without enabling developer mode.
+            subprocess.run(["cmd.exe","/d","/c","mklink","/J","redirect","keep"],
+                           cwd=base,capture_output=True,check=True)
+        else:
+            alias.symlink_to(other,target_is_directory=True)
+        self.assertTrue(alias.samefile(other))
+        with self.assertRaises(ValueError):
+            self.lib.install("redirect","Apache-2.0",self.sha,self.src)
+        self.assertEqual(list(other.iterdir()),[])
 
     def test_disk_budget_credits_existing_verified_destination_and_partial(self):
         from types import SimpleNamespace

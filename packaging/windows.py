@@ -3,20 +3,38 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 
 MARKER = "Reflow-install.json"
 
 
+def linked(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (stat.S_ISLNK(info.st_mode) or bool(getattr(info,"st_file_attributes",0) & 0x400)
+            or stat.S_ISREG(info.st_mode) and info.st_nlink != 1)
+
+
 def files(tree):
+    # Validate each directory before enumerating it. A junction must never
+    # bring other user data into an installation, upgrade or uninstall.
     output = {}
-    for p in sorted(tree.rglob("*")):
-        if p.is_symlink() or getattr(p.lstat(),"st_file_attributes",0) & 0x400:
+    pending = [tree]
+    while pending:
+        current = pending.pop()
+        if linked(current):
             raise ValueError("links are not accepted in this installer")
-        if p.is_file() and p != tree / MARKER:
-            with p.open("rb") as f:
-                output[p.relative_to(tree).as_posix()] = hashlib.file_digest(f, "sha256").hexdigest()
+        if current.is_dir():
+            pending.extend(current.iterdir())
+        elif not current.is_file():
+            raise ValueError("unexpected installer entry")
+        elif current != tree / MARKER:
+            with current.open("rb") as f:
+                output[current.relative_to(tree).as_posix()] = hashlib.file_digest(f, "sha256").hexdigest()
     return output
 
 
@@ -25,7 +43,7 @@ def setup(source, programs, shortcuts, remove=False):
     entry = shortcuts / "Reflow.cmd"
     launcher = b'@echo off\r\ncall "%LOCALAPPDATA%\\Programs\\Reflow\\Desktop.cmd"\r\n'
     manifest = dest / MARKER
-    if source.is_symlink() or dest.is_symlink() or entry.is_symlink():
+    if any(linked(p) for p in (source,dest,entry,manifest)):
         raise ValueError("refusing a linked installation")
     old = dest.with_name("Reflow.rollback")
     stage = dest.with_name("Reflow.installing")

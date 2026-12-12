@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -51,3 +53,26 @@ class WindowsSetup(unittest.TestCase):
                 self.assertEqual(nested.read_text(),"keep this file")
                 self.assertEqual((programs/"Reflow/Desktop.cmd").read_text(),"version 1")
                 self.assertTrue((shortcuts/"Reflow.cmd").is_file())
+
+    def test_setup_checks_directory_links_before_install_or_remove(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            app,programs,shortcuts=root/"app",root/"programs",root/"menu"
+            app.mkdir()
+            programs.mkdir()
+            (app/"Desktop.cmd").write_text("original")
+            (app/win.MARKER).write_text(json.dumps(win.files(app)))
+            dest=programs/"Reflow"
+            if os.name=="nt":
+                subprocess.run(["cmd.exe","/d","/c","mklink","/J","Reflow",r"..\app"],
+                               cwd=programs,capture_output=True,check=True)
+            else:
+                dest.symlink_to(app,target_is_directory=True)
+            self.assertTrue(dest.samefile(app))
+            for remove in (False,True):
+                with self.assertRaisesRegex(ValueError,"linked installation"):
+                    win.setup(app,programs,shortcuts,remove=remove)
+                self.assertEqual((app/"Desktop.cmd").read_text(),"original")
+                self.assertFalse(shortcuts.exists())
+            with self.assertRaisesRegex(ValueError,"links"):
+                win.files(programs)

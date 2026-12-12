@@ -63,19 +63,25 @@ CATALOG = {
 }
 
 
+def _redirected(info):
+    # Windows directory junctions can have ordinary directory mode bits.
+    return os.name=="nt" and getattr(info,"st_reparse_tag",0) in (
+        stat.IO_REPARSE_TAG_MOUNT_POINT,stat.IO_REPARSE_TAG_SYMLINK)
+
+
 def private_dir(path):
     path = Path(path)
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
+    if _redirected(info) or not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
             (info.st_uid != os.getuid() or info.st_mode & 0o077)):
-        raise ValueError("use a private directory owned by this user (mode 0700)")
+        raise ValueError("use a private, unlinked directory owned by this user (0700 on POSIX)")
     return path
 
 
 def regular(path):
     info = path.lstat()
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+    if _redirected(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
         raise ValueError("expected a regular file without links")
     return info
 
