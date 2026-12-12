@@ -16,6 +16,7 @@ import zipfile
 from reflow import __version__
 from reflow.client import status_at
 from reflow.models import CATALOG, digest
+from reflow.plan import MAC_MARGIN_REASON
 from research.conformance import replay
 from tools.live import get
 from tools.release import receipt
@@ -90,10 +91,10 @@ def workload_options(launch, name, platform, portable=False):
     options = ["--context","4096","--concurrency","1"]
     profiles = [options]
     if platform == "darwin" and (name == "qwen35-08b" or name == "qwen3-06b"):
-        # A seven-GB ARM runner may have less than 4 GB free. Test a smaller
-        # context on this host if necessary. Never override physical readings.
+        # Match both 0.8B workers on a small seven-GB Mac. The fallback
+        # profile for Qwen3 is conditional. Never override physical readings.
         small = ["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"]
-        profiles = [small] if portable else profiles+[small]
+        profiles = [small] if name == "qwen35-08b" else profiles+[small]
     for options in profiles:
         plan = json.loads(launch("plan",name,*options,*(["--portable"] if portable else [])))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
@@ -106,7 +107,8 @@ def workload_options(launch, name, platform, portable=False):
 def capacity_exit(exit_code, diagnostic, native_lines):
     if exit_code != 1:
         return False
-    if diagnostic.strip() == "reflow: cannot admit workload: RAM or host reserve exceeded":
+    if diagnostic.strip() in {"reflow: cannot admit workload: RAM or host reserve exceeded",
+                              "reflow: cannot admit workload: " + MAC_MARGIN_REASON}:
         return True
     return any(re.search(r"execution planning in host-ram: \d+ bytes are required but \d+ are available",
                          line) for line in native_lines)
@@ -271,6 +273,12 @@ def main():
             checks[model + "/" + engine] = results
 
         for model in order:
+            # Run an independent, lighter check first on a constrained Mac.
+            # Stop its worker before querying actual headroom for Magnitude.
+            portable_first = sys.platform == "darwin" and model == "qwen35-08b"
+            if portable_first:
+                print("Checking explicit same-model portable CPU route",flush=True)
+                check(model, portable=True)
             try:
                 check(model)
             except CapacityRefusal as exc:
@@ -278,7 +286,7 @@ def main():
                     raise
                 checks["qwen35-08b/magnitude"] = "unqualified for capacity"
                 print("UNQUALIFIED Magnitude on this host",str(exc),flush=True)
-            if model=="qwen35-08b":
+            if model=="qwen35-08b" and not portable_first:
                 # Independent CPU path. Use identical weights and require
                 # startup, authentication, replay and reversible setup.
                 print("Checking explicit same-model portable CPU route",flush=True)

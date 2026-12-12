@@ -9,7 +9,9 @@ import subprocess
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
 
-from .models import GiB, MiB
+from .models import CATALOG, GiB, MiB
+
+MAC_MARGIN_REASON = "Less than 256 MiB of margin on this Mac. Check Portable CPU or free more memory."
 
 
 def linux_headroom(available, proc=Path("/proc/self"), fallback=Path("/sys/fs/cgroup")):
@@ -176,6 +178,13 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
         unknown.append("available RAM unavailable")
     elif need_ram + work.reserve > ram:
         reasons.append("RAM or host reserve exceeded")
+    elif (device == "cpu" and spec.get("engine") == "magnitude"
+          and spec.get("sha256") == CATALOG["qwen35-08b"]["sha256"]
+          and ram - need_ram - work.reserve < 256 * MiB and platform.system() == "Darwin"):
+        # Launches and refusals overlapped at 38–182 MiB of apparent margin
+        # on small Apple Silicon hosts. This uncertainty is not an additional
+        # allocation. Keep it out of the byte total and the portable path.
+        unknown.append(MAC_MARGIN_REASON)
     if device == "cuda":
         if vram is None:
             unknown.append("available VRAM unavailable")
@@ -211,7 +220,7 @@ def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *,
     # Use the same readings, device, context and reserve at every slot count.
     # This is a memory limit only. A higher count may be slower on a real CPU.
     result["estimated_slot_limit"] = None
-    if ram is not None and (device != "cuda" or vram is not None):
+    if result["fit"] != "unknown" and ram is not None and (device != "cuda" or vram is not None):
         limit = 0
         for count in range(1, 33):
             if estimate(spec, replace(work, concurrency=count), ram, vram, device)["fit"] != "likely":

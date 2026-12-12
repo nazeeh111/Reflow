@@ -116,3 +116,31 @@ class AgentComparison(unittest.TestCase):
         self.assertEqual(check["comparison"]["warm"]["lost_correct"],1)
         self.assertEqual(check["results"]["checked"]["cold"]["credits"],8)
         self.assertEqual(check["results"]["plain"]["cold"]["credits"],4)
+
+    def test_instruction_repeat_retains_regression_and_separate_tool_output(self):
+        from pathlib import Path
+        from research.codex_pairs import review
+        folder = Path(__file__).resolve().parents[1]/"evidence"/"agent"
+        def read(stem):
+            return list(map(json.loads,(folder/(stem+".jsonl")).read_bytes().splitlines()))
+        rows = read("codex-check-repeat")
+        first = read("codex-check")
+        for k in ("engine","model","weights","codex","binaries","settings","instruction","context",
+                  "slots","prefill","kernel_search_s","budgets","rss_limit","host_limit","max_gap_s"):
+            self.assertEqual(rows[0]["configuration"][k],first[0]["configuration"][k])
+        self.assertTrue(rows[0]["configuration"]["observe_later_sum"])
+        self.assertEqual(len({x["sha256"] for x in first+rows if "file_draw" in x}),16)
+        report = review(rows)
+        self.assertEqual(report,json.loads((folder/"codex-check-repeat-summary.json").read_bytes()))
+        for phase, credits, returned, lost in (("cold",7,3,1),("warm",8,4,0)):
+            plain, checked = (report["results"][name][phase] for name in ("plain","checked"))
+            self.assertEqual((plain["credits"],checked["credits"]),(7,credits))
+            self.assertEqual(plain["later_sum"]["returned"],0)
+            self.assertEqual(checked["later_sum"],dict(observed=8,returned=returned,
+                             correct_with_sum=returned,correct_without_sum=credits-returned))
+            diffs = report["comparison"][phase]
+            self.assertEqual((diffs["same_first_cli"],diffs["same_base"],diffs["same_first_wire"]),(0,8,0))
+            self.assertEqual(diffs["lost_correct"],lost)
+        rows[3]["rows"][0]["result"].pop("later_sum_observed")
+        with self.assertRaises(ValueError):
+            review(rows)

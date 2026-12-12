@@ -57,7 +57,7 @@ class Advice(unittest.TestCase):
         from tools.installed import workload_options
         from reflow.plan import estimate, Workload
         calls = []
-        free = 3_387_736_064
+        free = 3_600_000_000
         def launch(*argv):
             calls.append(argv)
             self.assertNotIn("--ram-mib",argv)
@@ -71,6 +71,8 @@ class Advice(unittest.TestCase):
             self.assertIn("1024",options)
             self.assertEqual(p["workload"]["prefill"],16)
             self.assertEqual(p["workload"]["reserve"],384*1024*1024)
+            self.assertEqual(len(calls),1)
+            self.assertEqual(options,workload_options(launch,"qwen35-08b","darwin",portable=True)[1])
             self.assertEqual(len(calls),2)
             free = 1024
             with self.assertRaises(RuntimeError):
@@ -92,7 +94,10 @@ class Advice(unittest.TestCase):
         from tools.installed import capacity_exit
         memory = "reflow: cannot admit workload: RAM or host reserve exceeded"
         planning = "execution planning in host-ram: 1413845488 bytes are required but 1392050176 are available"
+        from reflow.plan import MAC_MARGIN_REASON
         self.assertTrue(capacity_exit(1, memory+"\n", []))
+        self.assertTrue(capacity_exit(1, "reflow: cannot admit workload: " + MAC_MARGIN_REASON, []))
+        self.assertFalse(capacity_exit(1, "different error: " + MAC_MARGIN_REASON, []))
         self.assertTrue(capacity_exit(1, "", [planning]))
         self.assertFalse(capacity_exit(1, "wrong model", []))
         self.assertFalse(capacity_exit(2, memory, [planning]))

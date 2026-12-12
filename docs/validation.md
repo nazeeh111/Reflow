@@ -42,6 +42,23 @@ This follow-up used the same Reflow 4B executable on both sides. Eight fresh fil
 
 All attempts were eligible and within deadline, with no rejected calls. One original warm success was lost. The instruction stayed out of the default profile. These changes belong to the prompt, independent of serving speed.
 
+### Repeating the arithmetic test
+
+[Disconnected run](https://github.com/nazeeh111/Reflow/actions/runs/49011296157) · [Measurements](../evidence/agent/codex-check-repeat.jsonl) · [Regrade](../evidence/agent/codex-check-repeat-summary.json) · [Protocol](../research/SERVING.md#repeat-of-the-instruction-control)
+
+A second Xeon 6975P-C job kept the 4B worker, prompts, settings, task order and grading rules fixed and drew eight new files. Kernel preparation took 180.87 seconds. The experiment changed only the instruction within each pair. All 32 attempts met the time and resource budgets. No call was rejected. The original CLI requests differed in every pair. All initial request hashes matched after freezing and before the instruction. The instruction changed every initial wire request.
+
+| Prompt | Phase | Correct by deadline | p95 task | p95 queue per call | Median tokens/s | Peak tree RSS | Worst p99 wake | Later tool returned sum |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | Cold | 7/8 | 35.65 s | 0.967 ms | 1.52 | 4.16 GB | 3.13 ms | 0/8 |
+| With instruction | Cold | 7/8 | 54.61 s | 0.966 ms | 2.89 | 4.47 GB | 2.67 ms | 3/8 |
+| Original | Warm | 7/8 | 10.35 s | 0.876 ms | 4.55 | 4.26 GB | 2.70 ms | 0/8 |
+| With instruction | Warm | 8/8 | 27.07 s | 0.975 ms | 5.37 | 4.94 GB | 3.09 ms | 4/8 |
+
+The last column counts a successful command returning only the expected decimal sum after the ticket and input number had already appeared in successful tool output. All seven such attempts ended with a correct final answer. A command could echo a guessed number. This observation cannot establish the method of calculation, and it earns no credit by itself.
+
+The instruction gained one cold answer and lost one, for a 95% paired credit interval of [−0.375, 0.375] per task. It gained one warm answer, with interval [0, 0.375]. It added an average of 13.12 seconds cold [10.37, 15.79] and 10.65 seconds warm [8.21, 13.32]. The earlier cold advantage did not repeat. Keep this separate from runtime gains and leave the default agent prompt unchanged.
+
 ## Protocol and repeatability checks
 
 The [first Qwen3 fallback test](../evidence/agent/llama-initial.jsonl) passed nine of twelve. It failed Responses tools, Messages schema and Messages tools. The [adapter correction](../runtime/llama.patch) fixed delivery of the schema and event ordering. The [next fallback test](../evidence/agent/llama-patched.jsonl) passed twelve. The first [0.8B Magnitude test](../evidence/agent/magnitude-unguided.jsonl) failed all three tool cases. Protocol support does not guarantee a correct call from every model.
@@ -67,6 +84,25 @@ This rehearsal installed the native packages built at [1eaaeb83](https://github.
 All 27 failures were the same missing second lookup through Magnitude. The grader saw the first call with the correct integer and a complete stream. The portable path passed with the identical 0.8B weight hash. For the released packages, consult the accompanying `CHECKS.json` file. It records each worker and round for those exact bytes, including any capacity refusal. These are compatibility checks, with runtime-specific prompt and decoding paths. They give no isolated speed comparison. The [installer check](../tools/installed.py) records each missed lookup even when packaging succeeds. Other protocol failures block publication. The unmodified [conformance command](REPLAY.md#live-mixed-workload-and-cancellation) fails on every missed lookup.
 
 Each test allowed one active request. Linux and Windows used a context of 4,096. The small Mac runner refused the initial 0.8B plan. Its 0.8B tests used a context of 1,024, prefill of 16 and a 384 MiB host reserve, with two threads for Magnitude. Two [earlier](https://github.com/nazeeh111/Reflow/actions/runs/48974410241) [runs](https://github.com/nazeeh111/Reflow/actions/runs/48977147464) had positive application estimates followed by a native memory refusal. [A further attempt](https://github.com/nazeeh111/Reflow/actions/runs/48981804251) encountered a change in capacity before launch. Memory fit is a forecast. A refusal cannot qualify that worker.
+
+### Mac launch uncertainty
+
+A [second installation rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/49013357890) at [7432af6b](https://github.com/nazeeh111/Reflow/commit/7432af6bafab35edafc7cf0ab4e7cdadb0a924b7) exercised the receipt checks. The [report reconstructed from those jobs](../evidence/installer-rehearsal.json) matched the SHA-256 printed by the [staging step](https://github.com/nazeeh111/Reflow/actions/runs/49013357890/job/150760198916). Of 288 checks that ran, 270 passed. All 18 missed lookups were on Magnitude. The 36 planned Mac Magnitude checks did not run because the worker refused admission. Both portable paths passed on every system.
+
+The [Mac measurements](../evidence/mac/admission.json) below cover six small-runner attempts using the same 0.8B weights. Margin is the app's estimate of available RAM minus the forecast and a 384 MiB host reserve before fetching. Native required and available bytes are from the worker's later admission stage. The stages use different memory accounting and sample times. A dash means the worker did not emit a figure.
+
+| Job | Context | Prefill | Estimated margin | Native required | Native available | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [1](https://github.com/nazeeh111/Reflow/actions/runs/48974410241/job/150632399002) | 2,048 | 64 | 182.47 MiB | 1,414,850,366 | 1,386,201,088 | Native refusal |
+| [2](https://github.com/nazeeh111/Reflow/actions/runs/48977147464/job/150641175432) | 1,024 | 16 | 133.63 MiB | 1,413,845,488 | 1,392,050,176 | Native refusal |
+| [3](https://github.com/nazeeh111/Reflow/actions/runs/48981804251/job/150656177140) | 1,024 | 16 | 37.78 MiB | — | — | Later app refusal |
+| [4](https://github.com/nazeeh111/Reflow/actions/runs/48986434283/job/150671062098) | 1,024 | 16 | 139.61 MiB | — | — | Started |
+| [5](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107422) | 1,024 | 16 | 87.92 MiB | — | — | Started |
+| [6](https://github.com/nazeeh111/Reflow/actions/runs/49013357890/job/150757830582) | 1,024 | 16 | 139.28 MiB | 1,413,845,488 | 1,386,823,680 | Native refusal |
+
+The original forecast marked all six likely. Success and refusal overlapped. For this exact Mac CPU model and worker, the [planner](../reflow/plan.py) treats less than 256 MiB of remaining margin as uncertain. This rounds above the largest observed margin and leaves the raw byte estimate intact. All six samples now return unknown, including the two successful launches. This is a conservative rule derived from these observations. It has no demonstrated prediction accuracy on other machines.
+
+The app estimates headroom with [macOS vm_stat](https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c). The [pinned worker](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/seismic/discovery/src/host/macos/memory.rs) also considers operating-system reserves, clean file pages and compression. The app cannot guarantee which pages will be reclaimable at launch. The installer check now runs the lighter portable path first on the Mac, stops it and measures capacity again before testing Magnitude with the same context and prefill. File pages may already be cached. No timing comparison follows from that order.
 
 ## Clean-checkout replay on Apple Silicon
 

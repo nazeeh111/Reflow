@@ -264,7 +264,7 @@ class Desktop:
         self.agent_note.configure(text=finding["summary"] if finding else "No agent trial for these weights.")
         installed = self.library.path(plan["name"]).is_file()
         fits = plan["fit"] == "likely"
-        title = {"likely": "Likely to fit", "over-budget": "Over budget", "unknown": "Memory unknown"}[plan["fit"]]
+        title = {"likely": "Likely to fit", "over-budget": "Over budget", "unknown": "Fit uncertain"}[plan["fit"]]
         self.verdict.configure(text=title, fg=INK if fits else RED)
         self.total.configure(text=gib(plan["ram_needed"]) + " estimated")
         self.explanation.configure(text=f'{gib(plan["ram_available"])} available now  ·  '

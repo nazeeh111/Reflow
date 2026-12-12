@@ -59,3 +59,23 @@ class InstalledChecks(unittest.TestCase):
             self.assertNotIn(platform,systems)
             systems.add(platform)
         self.assertEqual(systems,{"darwin","linux","win32"})
+
+    def test_rehearsal_keeps_unqualified_mac_separate(self):
+        import hashlib
+        from tools.release import receipt
+        raw = (Path(__file__).resolve().parents[1]/"evidence/installer-rehearsal.json").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "9869b9fe5dc643c5a29767b14adacc1fbe3ef57be58301443d234e1d036015ce")
+        report = json.loads(raw)
+        self.assertEqual((report["build"],report["verification_run"]), (49013180141,49013357890))
+        checks = []
+        for asset, result in report["installers"].items():
+            receipt(report["source"],report["build"],asset,result["sha256"],
+                    report["verification_run"],result["checks"])
+            for worker,v in result["checks"].items():
+                if asset.endswith("macos.pkg") and worker=="qwen35-08b/magnitude":
+                    self.assertEqual(v,"unqualified for capacity")
+                else:
+                    checks.extend(t for r in v["rounds"] for t in r.values())
+        self.assertEqual((checks.count("pass"), checks.count("second lookup missing"), len(checks)),
+                         (270,18,288))

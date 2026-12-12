@@ -88,6 +88,8 @@ reflow plan qwen35-08b --portable --context 4096 --concurrency 1
 reflow serve qwen35-08b --portable --context 4096 --concurrency 1
 ```
 
+On the Mac CPU path, the 0.8B Magnitude estimate reports **Fit uncertain** with less than 256 MiB remaining after the estimated load and system reserve. [Observed launches and refusals overlapped](validation.md#mac-launch-uncertainty) in that range. Normal downloads and launches stop. Close memory-intensive apps and check again, or plan the same weights using Portable CPU.
+
 If needed, fetch the model with the same plan arguments and explicit license acceptance. A portable Qwen3.5 plan includes a separate uncalibrated working allowance. Select the same option on subsequent plans to retrieve a matching local calibration. Restart without the option to return to Magnitude. No conversation, KV cache or worker timing is transferred between engines. Output can differ even with the same weights. The option is CPU only and cannot be combined with kernel search settings.
 
 ## Offline import and agents

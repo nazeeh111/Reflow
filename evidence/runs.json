@@ -26,6 +26,15 @@
     "outcome": "success",
     "artifact": "product.jsonl"
   },
+  "agent/codex-check-repeat.jsonl": {
+    "sha256": "764b62df059ec3adc21d405875e6d84c4b92530430e320e87d562fdb04cd8941",
+    "records": 27,
+    "revision": "fb8c3a4f8f3f69001cb123476163192534865e27",
+    "run": 49011296157,
+    "job": 150750996264,
+    "outcome": "success",
+    "artifact": "codex-pairs.jsonl"
+  },
   "agent/codex-check.jsonl": {
     "sha256": "023774ccc0384fc759f0d588563dd7260e5fa4383ec3aa3313af34f9c5392fd9",
     "records": 27,
