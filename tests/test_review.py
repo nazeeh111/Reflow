@@ -27,6 +27,16 @@ class Sampling(unittest.TestCase):
         self.assertFalse(monitor.coverage()["rss_complete"])
         self.assertEqual(monitor.error, "PermissionError")
 
+    def test_sampler_shutdown_preserves_first_fault(self):
+        monitor = RSS(123)
+        with patch("research.paired.group_rss", side_effect=[1, PermissionError(), RuntimeError()]) as sample:
+            monitor.sample()
+            monitor.sample()
+            monitor.sample()
+            self.assertEqual(sample.call_count, 2)
+            self.assertEqual(monitor.coverage()["sampler_error"], "PermissionError")
+            self.assertFalse(monitor.coverage()["rss_complete"])
+
     def test_matching_control_is_independent_of_winner(self):
         config = dict(rounds=1, model="local", max_rss=100, max_delay=50, max_rss_gap=.25)
         arms = ["stock128", "tuned", "stock256", "reflow256"]

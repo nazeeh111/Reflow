@@ -72,6 +72,8 @@ class RSS:
         self.thread = threading.Thread(target=self.run, daemon=True)
 
     def sample(self):
+        if self.error:
+            return  # a later sample cannot establish coverage or overwrite the first fault
         try:
             value = group_rss(self.pid)
             self.values.append((CLOCK(), value))
@@ -92,12 +94,12 @@ class RSS:
         return self
 
     def __exit__(self, *args):
-        if not self.thread.is_alive():
+        if not self.thread.is_alive() and not self.error:
             self.error = "sampler stopped early"
         self.stop.set()
         self.thread.join(timeout=3)
         if self.thread.is_alive():
-            self.error = "sampler stalled"
+            self.error = self.error or "sampler stalled"
         self.sample()
 
     def coverage(self):
