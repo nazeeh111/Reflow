@@ -155,7 +155,9 @@ def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,clie
     with tempfile.TemporaryDirectory(dir=root) as loc:
         profile=private_dir(Path(loc)/"profile")
         agent.setup(profile,name,port)
-        with (profile/"server.key").open("xb") as f:
+        # Never depend on the runner's umask for the temporary client secret.
+        flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL
+        with os.fdopen(os.open(profile/"server.key",flags,0o600),"wb") as f:
             f.write((key+"\n").encode())
         try:
             args,env=agent.command(profile,QUESTION,binary,json_events=True)
@@ -222,7 +224,10 @@ def summarize(rows):
                 credits=sum(r["credit"] for r in rows),
                 late=sum(r["elapsed"] is not None and r["elapsed"]>r["budget"] for r in rows),
                 eligible=sum(r["eligible"] for r in rows),
-                unavailable=sum(r["elapsed"] is None for r in rows),
+                harness_errors=sum("error" in a for a in answers),
+                unavailable=sum(not r["calls"] for r in rows),
+                with_output=sum(any(q.get("status")==200 and q.get("outputs",0)>0
+                                    for q in r["calls"]) for r in rows),
                 reads=sum(any(c["read"] for c in task) for task in good_commands),
                 reproductions=sum(any(c["reproduced"] for c in task) for task in good_commands),
                 returned_ticket=sum(a.get("ticket_present",False) for a in answers),
@@ -305,13 +310,18 @@ def review(records):
                 return [c.get(field) for c in (calls[:1] if first else calls)]
             observed=[(values(a),values(b)) for a,b in comparable if None not in values(a)+values(b)]
             return dict(pairs=len(observed),same=sum(a==b for a,b in observed))
-        results[phase]=dict(stock=summarize(stock),reflow=summarize(reflow),delta=delta,
-                            paired_95=paired_interval(delta),first_wire=equal("wire_sha256",True),
+        left,right=summarize(stock),summarize(reflow)
+        first=equal("wire_sha256",True)
+        available=(first["same"]==ROUNDS and all(arm["with_output"] and not arm["harness_errors"]
+                                                 for arm in (left,right)))
+        results[phase]=dict(stock=left,reflow=right,delta=delta,comparison_available=available,
+                            paired_95=paired_interval(delta) if available else None,first_wire=first,
                             all_wire=equal("wire_sha256"),same_hits=equal("hits"),
                             gained=sum(d>0 for d in delta),lost=sum(d<0 for d in delta),
                             lost_correct=sum(s["correct"] and not r["correct"] for s,r in pairs))
     return dict(revision=cfg["revision"],hardware=cfg["hardware"],calibration_s=records[1]["seconds"],
-                phases=results,serving_gain=False,measured_payback=None,measured_vram=None)
+                phases=results,comparison_available=all(v["comparison_available"] for v in results.values()),
+                serving_gain=False,measured_payback=None,measured_vram=None)
 
 
 if __name__=="__main__":
@@ -324,4 +334,7 @@ if __name__=="__main__":
         if not (options.home and options.codex):
             parser.error("provide both --codex and --home for a new experiment")
         experiment(options.home.resolve(strict=True),options.codex.resolve(strict=True),options.output)
-    print(json.dumps(review(list(map(json.loads,options.output.read_bytes().splitlines()))),indent=2,sort_keys=True))
+    report=review(list(map(json.loads,options.output.read_bytes().splitlines())))
+    print(json.dumps(report,indent=2,sort_keys=True))
+    if options.home and not report["comparison_available"]:
+        sys.exit("No valid comparison. Check harness errors, missing calls and worker outputs.")

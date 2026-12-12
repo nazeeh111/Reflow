@@ -2,9 +2,14 @@
 import copy
 import io
 import json
+import os
 from pathlib import Path
+import stat
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from research import code_tasks as code
 from tools.report import render
@@ -53,6 +58,59 @@ def sample():
 
 
 class CodingTasks(unittest.TestCase):
+    def test_private_ephemeral_profile_survives_normal_umask(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp).resolve()
+            case=code.private_dir(home/"case")
+            code.prepare(case,0,127)
+            client=code.private_dir(home/"client")
+            secret=code.token(client)
+            binary=Path(sys.executable).resolve()
+            trusted=code.digest(binary)
+            status=dict(model=code.MODEL,sha256=code.WEIGHTS,worker_sha256="c"*64,session="temporary")
+            checks=[dict(status,counters=dict(responses_started=n,responses_completed=n)) for n in (0,2)]
+            profiles=[]
+            def cli(args,*,env,cwd,**opts):
+                profile=Path(env["CODEX_HOME"]).parent
+                profiles.append(profile)
+                self.assertEqual(cwd,case)
+                self.assertIn("--json",args)
+                self.assertNotIn(secret,str(args))
+                self.assertEqual(env["REFLOW_AGENT_TOKEN"],secret)
+                if os.name=="posix":
+                    self.assertEqual(stat.S_IMODE((profile/"server.key").stat().st_mode),0o600)
+                return SimpleNamespace(returncode=0,stdout="\n".join(simulated(0,127)))
+            mask=os.umask(0o022)
+            try:
+                with (patch.object(code,"CODEX",trusted),patch.object(code,"isolation",return_value=True),
+                      patch.object(code.Library,"load",return_value=dict(sha256=code.WEIGHTS)),
+                      patch.object(code,"status_at",side_effect=checks),
+                      patch.object(code.subprocess,"run",side_effect=cli)):
+                    outcome=code.exercise(home,code.MODEL,9527,binary,home,30,trusted_sha256=trusted,
+                                          fixed_case=(case,0,127),client_home=client,ticket_only=False)
+            finally:
+                os.umask(mask)
+            self.assertTrue(outcome["correct"])
+            self.assertEqual(outcome["responses_completed"],2)
+            self.assertEqual(len(profiles),1)
+            self.assertFalse(profiles[0].exists())
+            self.assertEqual(code.token(client),secret)
+
+    def test_no_inference_has_no_interval(self):
+        data=sample()
+        for trial in data:
+            for row in trial.get("rows",[]):
+                row.update(calls=[],result=dict(correct=False,error="ValueError"),correct=False,credit=0)
+        report=code.review(data)
+        self.assertFalse(report["comparison_available"])
+        for phase in report["phases"].values():
+            self.assertIsNone(phase["paired_95"])
+            for arm in code.MODES:
+                self.assertEqual(phase[arm]["arrivals"],8)
+                self.assertEqual(phase[arm]["unavailable"],8)
+                self.assertEqual(phase[arm]["harness_errors"],8)
+                self.assertEqual(phase[arm]["with_output"],0)
+
     def test_real_reproducer_and_repair_discriminate_all_operators(self):
         with tempfile.TemporaryDirectory() as tmp:
             for i in range(code.ROUNDS):
@@ -92,6 +150,7 @@ class CodingTasks(unittest.TestCase):
         failure["calls"][0].update(status=429)
         failure.update(correct=False,credit=0)
         report=code.review(log)
+        self.assertTrue(report["comparison_available"])
         self.assertEqual(report["phases"]["cold"]["reflow"]["correct"],8)
         self.assertEqual(report["phases"]["cold"]["reflow"]["credits"],7)
         self.assertEqual(report["phases"]["warm"]["reflow"]["rejected_calls"],1)
