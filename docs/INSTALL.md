@@ -62,7 +62,7 @@ reflow catalog
 reflow compare --context 32768 --concurrency 1
 ```
 
-The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The 0.8B model missed the second call on all three APIs through Magnitude. The [installed Portable CPU worker](validation.md#installed-applications) passed that check on the same file. For the [two-call test](tool-choice.md) with new arguments, use Portable CPU at a 4,096-token context and one slot. The desktop shows each model's observed limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
+The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The 0.8B model missed the second call on all three APIs through Magnitude. The [installed Portable CPU worker](validation.md#installed-applications) passed that check on the same file. For the [two-call test](tool-choice.md) with new arguments, use Portable CPU at a 4,096-token context and one slot. For this exact CPU context, concurrency and prefill, the plan lists two-call evidence for the selected worker under `tool_observation`. This is separate from the Codex sample, local calibration and memory estimate. The desktop shows the relevant limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
 
 Review license terms on the publisher's model page before accepting them. [0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF), [2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and [4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) use Qwen3.5 Q4_K_M in Magnitude. [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) uses Q8_0 on the portable worker. Selecting a different model changes both quality and cost. It cannot establish a serving gain.
 
@@ -80,6 +80,16 @@ reflow plan qwen35-08b --context 4096 --concurrency 2
 ```
 
 Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
+
+### Check the running worker
+
+With no other clients using the server, select **Check APIs** in the desktop or run the command below. The model name must match the installed file and active server. This example uses the first-session model.
+
+```sh
+reflow check qwen35-08b
+```
+
+The check sends three waves of synthetic text, structured-output and ordered tool requests. It then cancels a live stream on each API and checks the next answer. It exercises the local model and warms its caches. It does not execute tools, fetch weights or edit your profile. The desktop shows a summary. The command reports all twelve checks, including failures, worker and model hashes, gateway waits and elapsed times. It exits with a nonzero status if any check fails. A failure can reflect the model's answer even when the connection worked. Keep this separate from a timed replay.
 
 ### Portable CPU mode
 

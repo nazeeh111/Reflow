@@ -8,7 +8,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import agent, client
+from . import agent, client, conformance
 from .cli import describe, run_server
 from .engine import executable
 from .models import CATALOG, GiB, Library, token
@@ -148,6 +148,7 @@ class Desktop:
         agents = self.row(body)
         self.label(agents, "Codex", 13, bold=True).pack(side="left")
         self.button(agents, "Connect Codex", self.connect, "agent").pack(side="right")
+        self.button(agents, "Check APIs", self.check_apis, "check").pack(side="right", padx=8)
         self.agent_note = self.label(body, "An isolated profile preserves existing settings.", 11, MUTED)
         self.agent_note.pack(anchor="w")
         self.note = self.label(body, "", 11, MUTED)
@@ -236,6 +237,7 @@ class Desktop:
         enabled = {"import": not lock, "fetch": not lock and fits and not installed,
                    "agent": not self.busy and (installed or linked),
                    "server": running or (installed and fits and not lock),
+                   "check": self.ready and not self.busy,
                    "calibrate": self.ready and not self.busy}
         for name, available in enabled.items():
             self.keys[name].configure(state="normal" if available else "disabled")
@@ -260,8 +262,8 @@ class Desktop:
 
     def show_plan(self, plan):
         self.plan = plan
-        finding = plan.get("agent_observation")
-        self.agent_note.configure(text=finding["summary"] if finding else "No agent trial for these weights.")
+        finding = plan.get("tool_observation") or plan.get("agent_observation")
+        self.agent_note.configure(text=finding["summary"] if finding else "No agent trial for this model and worker.")
         installed = self.library.path(plan["name"]).is_file()
         fits = plan["fit"] == "likely"
         title = {"likely": "Likely to fit", "over-budget": "Over budget", "unknown": "Fit uncertain"}[plan["fit"]]
@@ -399,6 +401,14 @@ class Desktop:
         self.server_thread = threading.Thread(target=run, daemon=False)
         self.server_thread.start()
         self.controls()
+
+    def check_apis(self):
+        name, _ = self.current()
+        def show(report):
+            self.note.configure(text=conformance.describe_results(report),
+                                fg=BLUE if report["passed"] else RED)
+        self.job(lambda: conformance.local_check(self.home, name), show,
+                 "Checking text, JSON and ordered tools. Interrupting one stream per API…")
 
     def calibrate(self):
         name, w = self.current()

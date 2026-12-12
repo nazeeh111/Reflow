@@ -58,6 +58,9 @@ def verify_app(app, test_dir, *, native=False):
                             capture_output=True, text=True, cwd=test_dir)
     estimate = json.loads(result.stdout)
     check(estimate["kv"] == 1879048192 and estimate["fit"] == "likely", "unexpected packaged fit")
+    help_text = subprocess.run([sys.executable, "-I", "-B", str(app / "start.py"), "check", "--help"],
+                               check=True, capture_output=True, text=True, cwd=test_dir)
+    check("reflow check" in help_text.stdout, "installed API check unavailable")
     print("  packaged CLI plan passed on", sys.platform, flush=True)
 
 

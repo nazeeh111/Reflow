@@ -91,4 +91,4 @@ python3 -m unittest discover -v
 python3 -m research.conformance qwen3-06b --mixed
 ```
 
-The first command uses no network or weights. The second expects the running Qwen3 0.6B server. Replace the name with the model you are serving to test it. It fails on missing, truncated, reordered or incorrect responses. The [research protocol](research/PROTOCOL.md) and [acceptance criteria](docs/acceptance.md) distinguish library controls from application and agent results.
+The first command uses no network or weights. The second expects the running Qwen3 0.6B server. With an installed copy, use `reflow check qwen3-06b` or **Check APIs** in the desktop. Keep the server idle during the test. Replace the name with the model you are serving to test it. It fails on missing, truncated, reordered or incorrect responses. The [research protocol](research/PROTOCOL.md) and [acceptance criteria](docs/acceptance.md) distinguish library controls from application and agent results.

@@ -6,7 +6,7 @@ Reflow is a free Apache-2.0 local inference preview for coding agents. It includ
 - Windows x64 users can extract the ZIP and run Install.cmd.
 - Ubuntu 24.04 x86-64 users can install the local DEB with APT.
 
-Weights and the Codex CLI are separate. Use your own licensed GGUF file or choose an explicit verified download. Inference runs locally without a Reflow account.
+Weights and the Codex CLI are separate. Use your own licensed GGUF file or choose an explicit verified download. Inference runs locally without a Reflow account. Select **Check APIs** or run `reflow check MODEL` against the idle local server to test text, JSON, ordered calls and answers after cancellation.
 
 [Install and verify](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/INSTALL.md) · [Measurements and limits](https://github.com/nazeeh111/Reflow/blob/v0.1.0/docs/evidence.md) · [Source and build](https://github.com/nazeeh111/Reflow/tree/v0.1.0)
 

@@ -102,3 +102,29 @@ class Advice(unittest.TestCase):
         self.assertFalse(capacity_exit(1, "wrong model", []))
         self.assertFalse(capacity_exit(2, memory, [planning]))
         self.assertFalse(capacity_exit(1, "", ["execution planning in host-ram: invalid weights"]))
+
+    def test_two_call_evidence_is_a_separate_worker_observation(self):
+        from reflow.cli import describe
+        from reflow.plan import Workload
+        import os
+        root=Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{"REFLOW_BIN":""}):
+            def plan(work=Workload(),model="qwen35-08b",device="cpu",**opts):
+                return describe(Path(folder),model,work,device,ram=8<<30,**opts)
+            for portable in (True,False):
+                p=plan(portable=portable)
+                group=p["tool_observation"]
+                self.assertEqual(group["engine"],p["engine"])
+                self.assertEqual((group["requests_per_job"],group["distinct_prompts"]),(18,11))
+                for i,score in enumerate(group["first_pass"],1):
+                    data=json.loads((root/f"evidence/serving/tool-order-{i}-summary.json").read_bytes())
+                    case=data["groups"]["first-mandatory-2"]
+                    self.assertEqual(sum(case[p["engine"]].values()),score)
+                if portable:
+                    self.assertIsNone(p["agent_observation"])
+                self.assertIsNone(p["speed_prediction"])
+                self.assertTrue((root/group["source"]).is_file())
+            for other in (plan(Workload(1024)),plan(Workload(4096,2)),plan(Workload(4096,1,128)),
+                          plan(model="qwen35-4b"),plan(device="cuda"),plan(threads=2),
+                          plan(tuning_seconds=2),plan(queue_order="deadline")):
+                self.assertIsNone(other["tool_observation"])

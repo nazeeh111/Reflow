@@ -35,7 +35,7 @@ Disconnect external networking, leaving loopback available. Start the server in 
 reflow --home "$PWD/work/profile" serve qwen3-06b
 ```
 
-Run the following from the checkout root in a second terminal. Keep both terminals on the same host.
+For an installed-only check, use `reflow --home "$PWD/work/profile" check qwen3-06b` in a second terminal on the same host. The desktop's **Check APIs** button uses the same mixed check. The source command below also supports a sequential run by omitting `--mixed`. Run it from the checkout root.
 
 ```sh
 python3 -m research.conformance qwen3-06b --home "$PWD/work/profile" --mixed

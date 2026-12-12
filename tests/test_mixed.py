@@ -44,8 +44,8 @@ class Mixed(unittest.TestCase):
             finally:
                 if acknowledge and "Count from one" in str(body):
                     state["counters"]["cancelled"]+=1
-        with patch("research.conformance.status_at",side_effect=status), \
-             patch("research.conformance.post",side_effect=post):
+        with patch("reflow.conformance.status_at",side_effect=status), \
+             patch("reflow.conformance.post",side_effect=post):
             report = replay(123,"test","demo",True)
         self.assertEqual(len(report["results"]),12)
         for i in (0,3,6):
@@ -69,5 +69,5 @@ class Mixed(unittest.TestCase):
         for calls,reason in (([4],"second lookup missing"),([7,4],"wrong tool order"),
                              ([4,7.0],"not an integer"),([4,4],"wrong tool order")):
             result = dict(text="",calls=[dict(name="lookup",arguments={"n":n}) for n in calls])
-            with patch("research.conformance.decode",return_value=result), self.assertRaisesRegex(ValueError,reason):
+            with patch("reflow.conformance.decode",return_value=result), self.assertRaisesRegex(ValueError,reason):
                 check(lambda body: [],"responses","test","tools")

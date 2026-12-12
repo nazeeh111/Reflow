@@ -78,7 +78,7 @@ def experiment(name, home, output, *, no_reuse=False):
                   source={str(path): digest(path) for path in map(Path, (
                       "research/frozen.py", "research/paired.py", "research/nvidia.py", "tools/live.py",
                       "research/direct_integrity.py", "research/memory.py", "reflow/engine.py",
-                      "reflow/client.py", "research/measure.py", "research/protocols.py"))})
+                      "reflow/client.py", "research/measure.py", "research/protocols.py", "reflow/protocols.py"))})
     root = home / "frozen"
     root.mkdir(mode=0o700)
     master = private_dir(root / "master")

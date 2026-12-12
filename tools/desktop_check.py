@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 import tkinter as tk
+from unittest.mock import patch
 from pathlib import Path
 
 from reflow.desktop import Desktop
@@ -38,11 +39,30 @@ def main():
                 raise AssertionError("bad starting model or running state")
             if not ui.keys["server"].instate(["disabled"]):
                 raise AssertionError("start enabled without local weights")
+            if not ui.keys["check"].instate(["disabled"]):
+                raise AssertionError("mixed checks need an active server")
+            # This verifies the desktop action, not model correctness. The
+            # installed CLI separately executes all twelve live probes.
+            ui.ready = True
+            ui.controls()
+            sample = dict(stable=True,passed=False,results=[
+                dict(check="tools",wire=api,passed=False,reason="second lookup missing")
+                for api in ("messages","chat","responses")]+[dict(passed=True) for _ in range(9)])
+            with patch("reflow.conformance.local_check",return_value=sample) as fixture:
+                ui.keys["check"].invoke()
+                wait(root,lambda: not ui.busy)
+                fixture.assert_called_once_with(Path(home),"qwen35-08b")
+                if "9/12" not in ui.note.cget("text") or "second lookup" not in ui.note.cget("text"):
+                    raise AssertionError("desktop obscured a failed mixed check")
+            ui.ready = False
+            ui.controls()
             original = ui.plan["sha256"]
             ui.portable_box.invoke()
             wait(root, lambda: ui.plan and ui.plan["engine"]=="llama")
             if ui.plan["sha256"] != original or ui.plan["agent_observation"] is not None:
                 raise AssertionError("portable CPU route changed identity or borrowed another benchmark")
+            if not ui.plan.get("tool_observation") or "Portable CPU" not in ui.agent_note.cget("text"):
+                raise AssertionError("missing worker-specific two-call evidence")
             ui.portable_box.invoke()
             wait(root, lambda: ui.plan and ui.plan["engine"]=="magnitude")
             ui.selector.current(1)

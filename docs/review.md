@@ -45,7 +45,7 @@ An independent AI reviewer recommended holding the preview after reproducing fou
 
 - Linux planning could miss a memory limit on a nested service. [The planner](../reflow/plan.py) now follows membership and mount information through visible ancestors. The reviewer's 2 GiB group with 1 GiB charged now refuses the workload.
 - A second download could supply different installer bytes under the same build identifier. [The release verifier](../tools/release.py) now requires each installer's own tested digest, checks the tag before publication and verifies the public assets. [Negative tests](../tests/test_release.py) include a substituted file and a conflicting tag.
-- [Responses validation](../research/protocols.py) could accept changed IDs and [the gateway observer](../reflow/events.py) could accept absent IDs. Both now require a nonblank matching string at the start and successful end.
+- [Responses validation](../reflow/protocols.py) could accept changed IDs and [the gateway observer](../reflow/events.py) could accept absent IDs. Both now require a nonblank matching string at the start and successful end.
 - [Windows installation](../packaging/windows.py) previously ignored a modified nested file with the same name as the root manifest. [Upgrade and removal checks](../tests/test_windows.py) now preserve the tree and shortcut when they detect this change.
 
 The [installed application results](validation.md#installed-applications) distinguish package verification from model correctness. A capacity refusal is unqualified. The two real agent samples cover different runs and remain separate.

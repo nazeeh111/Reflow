@@ -207,7 +207,20 @@ def exercise(cmd, directory, env, name, portable=False):
         rounds = []
         for attempt in range(3):
             print("Mixed suite",sys.platform,name,attempt+1,flush=True)
-            report = replay(port,key,name,mixed=True,timeout=180)
+            if attempt==0:
+                # Run the user's command from outside the checkout. Do not
+                # discard a failed report when the check returns a nonzero status.
+                result = subprocess.run([*arguments,"check",name,"--port",str(port)], env=env,
+                                        cwd=directory,stdin=subprocess.DEVNULL,capture_output=True,
+                                        text=True,timeout=900)
+                report = json.loads(result.stdout)
+                require(result.returncode==(0 if report["passed"] else 1) and report["mixed"]
+                        and report["engine"]==engine and len(report["results"])==12
+                        and report["passed"]==all(r["passed"] for r in report["results"]),
+                        "installed check command did not report its failures")
+                print("Installed diagnostic",sys.platform,name,engine,result.returncode,flush=True)
+            else:
+                report = replay(port,key,name,mixed=True,timeout=180)
             require(report["stable"] and report["worker"]==cli_binary["sha256"]
                     and report["sha256"]==info[0]["sha256"] and report["device"]=="cpu"
                     and all(report["workload"][k] == plan["workload"][k]

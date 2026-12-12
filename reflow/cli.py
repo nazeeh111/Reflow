@@ -13,7 +13,7 @@ from http.client import HTTPException
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, agent, client, guidance
+from . import __version__, agent, client, conformance, guidance
 from .engine import worker, executable, check_tuning, select_backend
 from .models import CATALOG, MiB, Library, private_dir, token, digest
 from .plan import Workload, available_ram, gpu_info, local_plan
@@ -58,7 +58,12 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
                 and previous.get("queue") == queue and previous.get("queue_order") == queue_order
                 and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
+    observed = None
+    if (threads is None and batch_threads is None and tuning_seconds is None and queue==8
+            and queue_order=="fifo" and bin_dir is None and not os.environ.get("REFLOW_BIN")):
+        observed = guidance.tool_observation(spec,work,device)
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
+            "tool_observation": observed,
             "license": spec["license"], "tuning_seconds": tuning_seconds,
             "agent_observation": None if spec.get("portable") else guidance.observation(spec["sha256"]), **result}
 
@@ -144,6 +149,9 @@ def parser():
         if verb == "chat":
             cmd.add_argument("prompt")
             cmd.add_argument("--max-tokens", type=int, default=128)
+    check = commands.add_parser("check", help="replay local mixed API requests and verify cancellation")
+    check.add_argument("name")
+    check.add_argument("--port", type=int, default=9527)
     commands.add_parser("disconnect", help="undo a Reflow-managed Codex connection")
     run = commands.add_parser("codex", help="run one isolated, read-only Codex task")
     run.add_argument("task")
@@ -197,6 +205,10 @@ def dispatch(a):
                                       queue_order=a.queue_order, portable=a.portable))
     if a.cmd == "calibrate":
         return emit(client.calibrate(home, a.port, lib.load(a.name), work, a.device, a.rounds))
+    if a.cmd == "check":
+        report = conformance.local_check(home,a.name,a.port)
+        emit(report)
+        return 0 if report["passed"] else 1
     if a.cmd == "chat":
         for piece in client.chat(a.port, token(home), a.name, a.prompt, a.max_tokens):
             print(piece, end="", flush=True)
