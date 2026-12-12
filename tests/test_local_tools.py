@@ -24,3 +24,19 @@ class LocalTools(unittest.TestCase):
                       {"extra_params": {"response_format": "text"}}):
             with self.assertRaises(Problem):
                 validate(json.dumps(dict(extra, model="local")).encode(), "local")
+
+    def test_codex_function_namespace(self):
+        first = {"type": "function", "name": "read", "parameters": {}}
+        last = {"type": "function", "name": "list", "parameters": {}}
+        def grouped(items, name="functions"):
+            return {"type": "namespace", "name": name, "tools": items}
+        def body(items):
+            return json.dumps({"model": "local", "tools": items}).encode()
+        raw = body([grouped([first]), last])
+        self.assertEqual(validate(raw, "local", responses=True)["tools"], [first, last])
+        with self.assertRaises(Problem):
+            validate(raw, "local")
+        for bad in ([first, grouped([first])], [grouped([last], "other")], [grouped([])],
+                    [grouped([grouped([first])])], [grouped([{"type": "web_search", "name":"read"}])]):
+            with self.assertRaises(Problem):
+                validate(body(bad), "local", responses=True)

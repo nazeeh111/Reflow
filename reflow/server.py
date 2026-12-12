@@ -51,7 +51,29 @@ def _invalid(value):
     raise ValueError("invalid constant")
 
 
-def validate(body, model):
+def local_functions(declarations):
+    """Flatten only the default client namespace, preserving names and order."""
+    flat = []
+    for item in declarations:
+        if isinstance(item, dict) and item.get("type") == "namespace":
+            members = item.get("tools")
+            if item.get("name") != "functions" or not isinstance(members, list) or not members:
+                raise Problem(400, "only the default functions namespace is supported")
+            flat.extend(members)
+        else:
+            flat.append(item)
+    names = set()
+    for item in flat:
+        if not isinstance(item, dict) or item.get("type") not in ("function", "custom"):
+            raise Problem(400, "only client function declarations may be grouped")
+        name = item.get("name")
+        if not isinstance(name, str) or not name or name in names:
+            raise Problem(400, "missing or ambiguous client function name")
+        names.add(name)
+    return flat
+
+
+def validate(body, model, *, responses=False):
     """Only data and client-side function tools. No worker control or media fetches."""
     try:
         obj = json.loads(body.decode("utf-8"), object_pairs_hook=_object, parse_constant=_invalid)
@@ -63,7 +85,12 @@ def validate(body, model):
             raise Problem(400, "background work and server storage are disabled")
         if "previous_response_id" in obj and obj["previous_response_id"] is not None:
             raise Problem(400, "send the full conversation for stateless inference")
-        for declaration in obj.get("tools", []):
+        declarations = obj.get("tools", [])
+        if not isinstance(declarations, list):
+            raise Problem(400, "tools must be an array")
+        if responses and any(isinstance(t, dict) and t.get("type") == "namespace" for t in declarations):
+            declarations = obj["tools"] = local_functions(declarations)
+        for declaration in declarations:
             kind = declaration.get("type", "function") if isinstance(declaration, dict) else None
             if kind not in ("function", "custom"):
                 # Never echo a user-supplied description, name or arbitrary type.
@@ -192,7 +219,11 @@ class Gateway:
         if method == "POST":
             if fields.get(b"content-type", b"").split(b";")[0].lower() != b"application/json":
                 raise Problem(415, "expected application/json")
-            validate(body, self.model)
+            obj = validate(body, self.model, responses=path == "/v1/responses")
+            if path == "/v1/responses" and "tools" in obj:
+                body = json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+                if len(body) > MAX_BODY:
+                    raise Problem(413, "request too large")
         elif body:
             raise Problem(400, "GET has no body")
         millis = fields.get(b"x-reflow-timeout-ms", b"900000")
