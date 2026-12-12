@@ -138,13 +138,13 @@ def phase(label, work, pid, port, key, arrival=None):
                 output_tokens_s=sum(output)/elapsed if all(type(x) is int for x in output) else None)
 
 
-def pair(home, name, arm, work, stage, index):
+def pair(home, name, arm, work, stage, index, *, exact_cache=None):
     phases, issue, startup = [], None, None
     launch = CLOCK()
     readings = []
     try:
         with server(home, name, arm.mode, CONTEXT, arm.slots, arm.prefill, arm.threads,
-                    tuning=DIRECT_TUNING_SECONDS) as state:
+                    tuning=DIRECT_TUNING_SECONDS, exact_cache=exact_cache) as state:
             port, key, pid, startup = state
             readings.append(snapshot(get, port, key))
             for label in ("cold", "warm"):
@@ -241,20 +241,27 @@ def analysis(data):
                        for r, other in matches)
             equivalent_input = all(r.get("input_tokens") == t.get("input_tokens") and
                                    r.get("input_tokens") is not None for r, t in matches)
+            same_cache = all(r.get("cached_tokens") is not None and
+                             r.get("cached_tokens") == t.get("cached_tokens") for r, t in matches)
             lost = sum(t["correct"] and not r["correct"] for r, t in matches)
             valid = all(a["eligible"] for a in trials + reference)
             savings = [b["elapsed_s"]-a["elapsed_s"] for a, b in zip(trials, reference)] if valid else []
             interval = paired_interval(deltas)
             # No transition is promoted from a small study on a shared runner.
             payback = None
-            if integrity and valid and same and equivalent_input and min(deltas) > 0 and min(savings) > 0 and interval[0] > 0:
+            if (integrity and valid and same and equivalent_input and same_cache and min(deltas) > 0
+                    and min(savings) > 0 and interval and interval[0] > 0):
                 payback = frozen["tuning_seconds"] / statistics.mean(savings)
             rows = [r for a in trials for r in a["rows"]]
             result["timing"][label][key] = dict(
                 correct=sum(t["correct"] for t in trials), credited=sum(t["credited"] for t in trials),
                 failed=sum(t["failed"] for t in trials), rejected=sum(t["rejected"] for t in trials),
                 valid_phases=sum(t["eligible"] for t in trials), late=sum(t.get("late", 0) for t in trials),
-                lost_correct=lost, equal_normalized_output=same, equal_input_counts=equivalent_input,
+                lost_correct=lost, equal_text_and_arguments=same, equal_input_counts=equivalent_input,
+                same_reported_cached_tokens=same_cache,
+                prompt_tokens_total=sum(r.get("input_tokens") or 0 for r in rows),
+                cached_tokens_total=sum(r.get("cached_tokens") or 0 for r in rows),
+                queue_observations=sum(r.get("server_queue_ms") is not None for r in rows),
                 deltas=deltas, paired_95=interval, payback_workloads=payback,
                 load_s=distribution(t["startup_s"] for t in groups[key]),
                 ttft_ms=distribution(r.get("first_ms") for r in rows),
@@ -287,6 +294,9 @@ def analysis(data):
                                    x.get("output_hash") == y.get("output_hash") for x, y in rows),
                 identical_input_counts=sum(x.get("input_tokens") is not None and
                                            x.get("input_tokens") == y.get("input_tokens") for x, y in rows),
+                same_cached_tokens=sum(x.get("cached_tokens") is not None and
+                                       x.get("cached_tokens") == y.get("cached_tokens") for x, y in rows),
+                gained_correct=sum(not x["correct"] and y["correct"] for x, y in rows),
                 denominator=len(rows))
         result["matched_pairs"][comparison] = dict(baseline=base, candidate=candidate, **by_phase)
     return result

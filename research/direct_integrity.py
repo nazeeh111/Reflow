@@ -40,11 +40,11 @@ def interrupt(port, secret, body, boundary):
     raise ValueError("worker did not report the requested interruption boundary")
 
 
-def check_direct(home, name, arm, context, repeats=3):
+def check_direct(home, name, arm, context, repeats=3, cache_factory=None):
     """Measure output integrity, not absolute time until physical deallocation."""
     def worker():
         return server(home, name, arm.mode, context, arm.slots, arm.prefill, arm.threads,
-                      tuning=DIRECT_TUNING_SECONDS)
+                      tuning=DIRECT_TUNING_SECONDS, exact_cache=cache_factory() if cache_factory else None)
     rows = []
     for i in range(repeats):
         salt = f"reflow-direct-{i}"

@@ -64,6 +64,28 @@ class ControllerTests(unittest.TestCase):
                     replace(self.sig, dtype="f32"), replace(self.sig, kv_layout="other")):
             self.assertIsNone(choose(replace(self.d, signature=sig), self.q, combined, "joint", 5))
 
+    def test_shared_state_must_remain_observed_until_dispatch(self):
+        plan = choose(self.d, self.q, [self.eager], "joint", 5)
+        self.assertTrue(recheck(plan, self.d))
+        for changed in (replace(self.d, allocations=()), replace(self.d, live=frozenset()),
+                        replace(self.d, free=120), replace(self.d, reserve=19)):
+            self.assertFalse(recheck(plan, changed))
+        for name in ("prefix", "g1"):
+            p = (replace(self.eager, prefix=name) if name == "prefix" else
+                 replace(self.eager, mode="replay", graph=name))
+            for a in (Allocation("other", frozenset([name]), 10, completion_observed=False),
+                      Allocation("other", frozenset([name]), 10, in_flight=1, completion_observed=True)):
+                state = replace(self.d, allocations=(*self.owners, a))
+                self.assertIsNone(choose(state, self.q, [p], "joint", 5))
+
+    def test_infeasible_head_does_not_hide_later_deadlines(self):
+        jobs = [Request("soon", 1), Request("possible", 15)]
+        plan = choose(self.d, jobs, [self.eager], "eager", 5)
+        self.assertEqual(plan.requests, ("possible",))
+        self.assertEqual(plan.predicted_on_time, 1)
+        batch = replace(self.eager, batch=2)
+        self.assertFalse(fallback([batch], self.sig)[0].verified)
+
     def test_expired_or_busy_does_not_enter_replay(self):
         graph = replace(self.eager, mode="replay", graph="g1")
         self.assertIsNone(choose(self.d, [Request("expired", -1)], [graph], "joint", 5))

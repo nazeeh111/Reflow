@@ -9,6 +9,9 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "frozen" ]; then
+    exec python -m research.frozen "$MODEL" --home work/profile --output evidence/live/paired.jsonl
+fi
 if [ "$EXPERIMENT" = "startup" ]; then
     exec python -m research.startup "$MODEL" --home work/profile --output evidence/live/startup.jsonl
 fi

@@ -122,6 +122,7 @@ class Decision:
     observation: int
     predicted_on_time: int
     elapsed_ms: float
+    snapshot: Device
 
 
 def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chunk=256, small_chunk=64):
@@ -134,7 +135,12 @@ def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chun
         raise ValueError("invalid request timing")
     ready = sorted([q for q in requests if q.remaining_ms > 0],
                    key=lambda r: (r.remaining_ms, -r.age_ms, r.request))
-    resident = set().union(*(a.owners for a in state.allocations if a.reserved and a.completion_observed))
+    # Every backing allocation must be safe. One observed page alone
+    # cannot establish that an entire shared prefix or graph is resident.
+    owners = set().union(*(a.owners for a in state.allocations))
+    blocked = set().union(*(a.owners for a in state.allocations
+                            if not a.reserved or a.in_flight or not a.completion_observed))
+    resident = owners - blocked
     eligible = []
     for p in profiles:
         if not p.verified or p.signature != state.signature or p.host_p99_ms > responsiveness_ms:
@@ -149,24 +155,30 @@ def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chun
             continue
         if policy != "joint" and p.prefill != (small_chunk if policy == "chunked" else default_chunk):
             continue
-        if p.mode == "replay" and (p.graph not in resident or any(
-                p.graph in a.owners and a.in_flight for a in state.allocations)):
+        if p.mode == "replay" and p.graph not in resident:
             continue
         if p.mode == "capture":
-            if state.live or p.graph in resident or (p.eager_ms - p.service_ms) * p.warm_hits <= p.capture_ms:
+            if state.live or p.graph in owners or (p.eager_ms - p.service_ms) * p.warm_hits <= p.capture_ms:
                 continue
-        jobs = ready[:p.batch]
-        if p.prefix is not None:
-            if policy not in {"joint", "reuse"} or p.prefix not in resident:
-                continue
-            if any(r.prefix != p.prefix for r in jobs):
-                continue
-        # Profile service time is end-to-completion for this work class.
+        if p.prefix is not None and (policy not in {"joint", "reuse"} or p.prefix not in resident):
+            continue
+        # A request with too little remaining time must not make later,
+        # feasible arrivals invisible. Never silently shrink a captured batch.
         elapsed = p.service_ms + (p.capture_ms if p.mode == "capture" else 0)
-        count = sum(r.remaining_ms >= elapsed for r in jobs)
+        # Optional graph construction must never consume an urgent request's
+        # remaining budget merely to improve a later request.
+        if p.mode == "capture" and any(r.remaining_ms < elapsed for r in ready):
+            continue
+        compatible = [r for r in ready if p.prefix is None or r.prefix == p.prefix]
+        if len(compatible) < p.batch:
+            continue
+        timely = [r for r in compatible if r.remaining_ms >= elapsed]
+        count = min(len(timely), p.batch)
         if not count:
             continue
-        decision = Decision(p, tuple(r.request for r in jobs), state.observation, count, elapsed)
+        jobs = (timely + [r for r in compatible if r.remaining_ms < elapsed])[:p.batch]
+        jobs.sort(key=lambda r: (r.remaining_ms, -r.age_ms, r.request))
+        decision = Decision(p, tuple(r.request for r in jobs), state.observation, count, elapsed, state)
         eligible.append(decision)
     # Prefer no new capture on ties. The caller keeps unscheduled requests in
     # the ledger, and counts all expired and rejected work.
@@ -177,7 +189,8 @@ def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chun
 
 def recheck(plan, current):
     """A changed owner/epoch/byte observation invalidates a proposal."""
-    return bool(plan and plan.observation == current.observation and
+    return bool(plan and plan.profile.verified and plan.snapshot == current and
+                plan.observation == current.observation and
                 plan.profile.signature == current.signature and
                 plan.profile.extra_bytes() + current.reserve <= current.free and
                 (plan.profile.mode != "capture" or not current.live))
@@ -194,4 +207,4 @@ def measured_release(before, after):
 def fallback(profiles, unsafe_signature):
     """Quarantine a mismatching optimized path. No retry from a dirty KV tail."""
     return tuple(replace(p, verified=False) if p.signature == unsafe_signature and
-                 (p.mode != "eager" or p.prefix is not None) else p for p in profiles)
+                 (p.mode != "eager" or p.prefix is not None or p.batch > 1) else p for p in profiles)

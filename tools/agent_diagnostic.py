@@ -31,6 +31,8 @@ def classify(body):
             value = str(item.get("output", "")).lower()
             classes = ("not permitted", "permission denied", "denied", "not allowed", "execvp",
                        "bwrap", "bubblewrap", "landlock", "sandbox", "namespace", "not found", "no such file",
+                       "required", "install", "unavailable", "not installed", "could not", "no usable",
+                       "support", "disabled", "couldn't", "run as", "no permissions", "not supported",
                        "timed out", "blocked", "invalid", "unknown", "failed", "error",
                        "missing field", "arguments", "unsupported", "unrecognized",
                        "exit code 0", "exit code 1", "ticket=", "red=", "blue=")

@@ -21,7 +21,7 @@
         "late": 25,
         "rejected": 10,
         "prefix_exercised": 0,
-        "greedy_equal_to_first_arm": true,
+        "same_ids_including_missing": true,
         "paired_credited_delta": [
           0,
           0,
@@ -29,11 +29,17 @@
           0,
           0
         ],
+        "common_completions": 15,
+        "equal_tokens_text_and_logits": 15,
         "mean_credited_delta": 0,
         "paired_bootstrap_95": [
           0,
           0
         ],
+        "complete_pair_correct_rate": 0.48,
+        "first_attempt_correct": 12,
+        "first_attempt_credited": 0,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.48,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
@@ -137,7 +143,7 @@
         "late": 25,
         "rejected": 11,
         "prefix_exercised": 0,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           0,
           0,
@@ -145,11 +151,17 @@
           0,
           0
         ],
+        "common_completions": 9,
+        "equal_tokens_text_and_logits": 9,
         "mean_credited_delta": 0,
         "paired_bootstrap_95": [
           0,
           0
         ],
+        "complete_pair_correct_rate": 0.28,
+        "first_attempt_correct": 7,
+        "first_attempt_credited": 0,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.28,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
@@ -253,7 +265,7 @@
         "late": 25,
         "rejected": 10,
         "prefix_exercised": 3,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           0,
           0,
@@ -261,11 +273,17 @@
           0,
           0
         ],
+        "common_completions": 10,
+        "equal_tokens_text_and_logits": 10,
         "mean_credited_delta": 0,
         "paired_bootstrap_95": [
           0,
           0
         ],
+        "complete_pair_correct_rate": 0.32,
+        "first_attempt_correct": 8,
+        "first_attempt_credited": 0,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.32,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
@@ -369,7 +387,7 @@
         "late": 25,
         "rejected": 14,
         "prefix_exercised": 0,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           0,
           0,
@@ -377,12 +395,18 @@
           0,
           0
         ],
+        "common_completions": 8,
+        "equal_tokens_text_and_logits": 8,
         "mean_credited_delta": 0,
         "paired_bootstrap_95": [
           0,
           0
         ],
-        "first_try_correct_rate": 0.2,
+        "complete_pair_correct_rate": 0.2,
+        "first_attempt_correct": 4,
+        "first_attempt_credited": 0,
+        "first_attempt_unknown": 5,
+        "first_try_correct_rate": 0.16,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
         "first_token_ms": {
@@ -487,7 +511,7 @@
         "late": 19,
         "rejected": 7,
         "prefix_exercised": 0,
-        "greedy_equal_to_first_arm": true,
+        "same_ids_including_missing": true,
         "paired_credited_delta": [
           0,
           0,
@@ -495,12 +519,18 @@
           0,
           0
         ],
+        "common_completions": 18,
+        "equal_tokens_text_and_logits": 18,
         "mean_credited_delta": 0,
         "paired_bootstrap_95": [
           0,
           0
         ],
-        "first_try_correct_rate": 0.44,
+        "complete_pair_correct_rate": 0.44,
+        "first_attempt_correct": 9,
+        "first_attempt_credited": 3,
+        "first_attempt_unknown": 5,
+        "first_try_correct_rate": 0.36,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
         "first_token_ms": {
@@ -603,7 +633,7 @@
         "late": 25,
         "rejected": 10,
         "prefix_exercised": 0,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           -1,
           0,
@@ -611,11 +641,17 @@
           -2,
           -1
         ],
+        "common_completions": 13,
+        "equal_tokens_text_and_logits": 13,
         "mean_credited_delta": -0.8,
         "paired_bootstrap_95": [
           -1.4,
           -0.2
         ],
+        "complete_pair_correct_rate": 0.32,
+        "first_attempt_correct": 8,
+        "first_attempt_credited": 0,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.32,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
@@ -719,7 +755,7 @@
         "late": 23,
         "rejected": 5,
         "prefix_exercised": 3,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           -1,
           0,
@@ -727,11 +763,17 @@
           -1,
           -1
         ],
+        "common_completions": 15,
+        "equal_tokens_text_and_logits": 15,
         "mean_credited_delta": -0.6,
         "paired_bootstrap_95": [
           -1,
           -0.2
         ],
+        "complete_pair_correct_rate": 0.44,
+        "first_attempt_correct": 11,
+        "first_attempt_credited": 1,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.44,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,
@@ -835,7 +877,7 @@
         "late": 22,
         "rejected": 2,
         "prefix_exercised": 4,
-        "greedy_equal_to_first_arm": false,
+        "same_ids_including_missing": false,
         "paired_credited_delta": [
           -1,
           0,
@@ -843,11 +885,17 @@
           -2,
           1
         ],
+        "common_completions": 17,
+        "equal_tokens_text_and_logits": 17,
         "mean_credited_delta": -0.2,
         "paired_bootstrap_95": [
           -1.2,
           0.8
         ],
+        "complete_pair_correct_rate": 0.52,
+        "first_attempt_correct": 13,
+        "first_attempt_credited": 3,
+        "first_attempt_unknown": 0,
         "first_try_correct_rate": 0.52,
         "all_tasks_correct_runs": 0,
         "repeatability_screen": false,

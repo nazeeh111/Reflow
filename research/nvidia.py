@@ -185,6 +185,7 @@ def request(port, key, job, origin, ready):
             finished = CLOCK()
             result = decode(events, "chat")
             row["status"] = "complete"
+            row["tool_ids"] = [x["id"] for x in result["calls"]]
             row["answer"] = [result["text"], [[x["name"], x["arguments"]] for x in result["calls"]]]
             row["correct"] = grade(result, job)
             row["output_hash"] = identity([result["text"], [(x["name"], x["arguments"]) for x in result["calls"]]])

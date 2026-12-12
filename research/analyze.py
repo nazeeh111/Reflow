@@ -143,6 +143,29 @@ def analyze(records, check_source=True):
             ci = paired_interval(deltas)
             equal = all([(x["name"], x.get("ids")) for x in a["rows"]] ==
                         [(x["name"], x.get("ids")) for x in b["rows"]] for a, b in zip(g, baseline))
+            # First offer by phase. Unknown results get zero. An orphaned cold
+            # phase, when present, is the first cold observation of that pair.
+            first = list(g)
+            replaced = set()
+            for gap in interruptions:
+                i, t, p = gap["next_pair"]
+                if (t, p) != (thread, policy) or i in replaced:
+                    continue
+                if gap.get("interrupted_phase", "cold") == phase:
+                    first[i] = None
+                    replaced.add(i)
+                elif phase == "cold" and gap.get("unpaired_cold"):
+                    first[i] = gap["unpaired_cold"]
+                    replaced.add(i)
+            first_correct = sum(x["summary"]["correct"] for x in first if x)
+            first_credited = sum(x["summary"]["credited"] for x in first if x)
+            first_unknown = sum(len(g[i]["rows"]) for i, row in enumerate(first) if row is None)
+            common = []
+            for a, b in zip(g, baseline):
+                other = {r["name"]: r for r in b["rows"] if r["status"] == "complete"}
+                common.extend((r, other[r["name"]]) for r in a["rows"]
+                              if r["status"] == "complete" and r["name"] in other)
+            exact = sum(all(a[k] == b[k] for k in ("ids", "logits", "output")) for a, b in common)
             reuse = sum(t["intended_reuse"] for t in g)
             eligible = all(r["summary"]["eligible"] for r in g + baseline)
             # Paired deltas are descriptive. With five pairs even a perfect
@@ -153,11 +176,15 @@ def analyze(records, check_source=True):
                 "on_time": sum(s["on_time"] for s in summaries), "credited": sum(s["credited"] for s in summaries),
                 "failed": sum(s["failures"] for s in summaries), "late": sum(s["late"] for s in summaries),
                 "rejected": sum(s["rejected"] for s in summaries), "prefix_exercised": reuse,
-                "greedy_equal_to_first_arm": equal, "paired_credited_delta": deltas,
+                "same_ids_including_missing": equal, "paired_credited_delta": deltas,
+                "common_completions": len(common), "equal_tokens_text_and_logits": exact,
                 "mean_credited_delta": statistics.mean(deltas), "paired_bootstrap_95": ci,
-                "first_try_correct_rate": sum(x["correct"] for x in all_rows) / len(all_rows),
+                "complete_pair_correct_rate": sum(x["correct"] for x in all_rows) / len(all_rows),
+                "first_attempt_correct": first_correct, "first_attempt_credited": first_credited,
+                "first_attempt_unknown": first_unknown, "first_try_correct_rate": first_correct / len(all_rows),
                 "all_tasks_correct_runs": sum(s["tasks"] == s["correct"] for s in summaries),
-                "repeatability_screen": bool(controls and eligible and equal and min(deltas) > 0
+                "repeatability_screen": bool(controls and eligible and equal and exact == len(common)
+                                            and len(common) == len(all_rows) and min(deltas) > 0
                                             and ci and ci[0] > 0 and (not config["policies"][policy][1]
                                             or reuse == rounds)),
                 "first_token_ms": distribution(r.get("ttft_ms") for r in all_rows),

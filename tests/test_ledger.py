@@ -13,6 +13,10 @@ class PublicLedger(unittest.TestCase):
         summary = analyze(history)
         self.assertEqual(summary, json.loads((folder / "summary.json").read_bytes()))
         self.assertFalse(summary["gains_claimed"])
+        warm = summary["phases"]["warm"]["split/serial"]
+        self.assertEqual((warm["first_attempt_correct"], warm["first_attempt_credited"]), (9, 3))
+        self.assertEqual((warm["correct"], warm["credited"]), (11, 4))
+        self.assertEqual(summary["phases"]["cold"]["split/chunked"]["first_attempt_correct"], 4)
         self.assertEqual(summary["arrivals_including_interruption"], 215)
         self.assertEqual((summary["unobserved_at_interruption"], summary["unpaired_arrivals"]), (10, 5))
         for category in ("prefix", "orphan", "interrupted"):
