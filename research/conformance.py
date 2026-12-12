@@ -21,8 +21,13 @@ def check(call, protocol, model, mode):
     elif mode == "tools":
         obj = decode(call(payload(protocol, model, "Call lookup twice in order, first n=4 then n=7.", mode)),
                      protocol)
-        require([(c["name"], c["arguments"]) for c in obj["calls"]] ==
-                [("lookup", {"n": 4}), ("lookup", {"n": 7})], "wrong tool order or arguments")
+        observed = [(c["name"], c["arguments"]) for c in obj["calls"]]
+        require(all(isinstance(a,dict) and type(a.get("n")) is int for _,a in observed),
+                "tool argument is not an integer")
+        if observed == [("lookup", {"n":4})]:
+            raise ValueError("second lookup missing")
+        require(observed == [("lookup", {"n": 4}), ("lookup", {"n": 7})],
+                "wrong tool order or arguments")
     else:
         request = payload(protocol, model, "Answer with the single digit 6 and no other text.")
         before = decode(call(request), protocol)

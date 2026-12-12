@@ -199,8 +199,8 @@ def exercise(cmd, directory, env, name, portable=False):
             # The small Qwen3.5 model failed the same two-lookup question in
             # development. Record each wrong answer. Missing or malformed events,
             # bad IDs or an unexpected event order must still fail the installer.
-            errors = [f for f in failures if not (name == "qwen35-08b" and
-                      f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
+            errors = [f for f in failures if not (name == "qwen35-08b" and engine == "magnitude" and
+                      f[1:] == ("tools","ValueError","second lookup missing"))]
             require(not errors, "installed interoperability failure")
         if engine == "magnitude" or portable:
             check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
@@ -246,7 +246,7 @@ def main():
                 if sys.platform != "darwin" or model != "qwen35-08b":
                     raise
                 print("UNQUALIFIED Magnitude on this host",str(exc),flush=True)
-            if sys.platform=="darwin" and model=="qwen35-08b":
+            if model=="qwen35-08b":
                 # Independent CPU path. Use identical weights and require
                 # startup, authentication, replay and reversible setup.
                 print("Checking explicit same-model portable CPU route",flush=True)

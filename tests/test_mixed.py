@@ -63,3 +63,11 @@ class Mixed(unittest.TestCase):
     def test_unobserved_close_and_worker_change_are_not_passes(self):
         self.assertFalse(self.exercise(False)["passed"])
         self.assertFalse(self.exercise(change=True)["passed"])
+
+    def test_only_exact_integer_calls_in_order(self):
+        from research.conformance import check
+        for calls,reason in (([4],"second lookup missing"),([7,4],"wrong tool order"),
+                             ([4,7.0],"not an integer"),([4,4],"wrong tool order")):
+            result = dict(text="",calls=[dict(name="lookup",arguments={"n":n}) for n in calls])
+            with patch("research.conformance.decode",return_value=result), self.assertRaisesRegex(ValueError,reason):
+                check(lambda body: [],"responses","test","tools")
