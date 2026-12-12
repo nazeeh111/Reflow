@@ -54,3 +54,29 @@ class LocalTools(unittest.TestCase):
                       [command, dict(declaration, tools=[member, member])]):
             with self.assertRaises(Problem):
                 request(items)
+
+    def test_model_profile_is_text_only_and_reversible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            directory = agent.setup(home, "local", 8765)
+            path = directory / "local-models.json"
+            original = path.read_bytes()
+            entry = json.loads(original)["models"][0]
+            self.assertEqual(entry["slug"], "local")
+            self.assertEqual(entry["input_modalities"], ["text"])
+            argv, _ = agent.command(home, "Inspect the project", "/codex")
+            self.assertIn('shell_environment_policy.exclude=["REFLOW_AGENT_TOKEN"]', argv)
+            self.assertTrue(any(x.startswith("model_catalog_json=") for x in argv))
+            path.write_bytes(original + b" ")
+            with self.assertRaises(ValueError):
+                agent.undo(home)
+            with self.assertRaises(ValueError):
+                agent.command(home, "Inspect", "/codex")
+            path.write_bytes(original)
+            agent.undo(home)
+            self.assertFalse(path.exists())
+            directory.mkdir(mode=0o700, exist_ok=True)
+            path.write_bytes(b"private")
+            with self.assertRaises(FileExistsError):
+                agent.setup(home, "local", 8765)
+            self.assertEqual(path.read_bytes(), b"private")
