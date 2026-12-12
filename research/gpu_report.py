@@ -8,7 +8,7 @@ from pathlib import Path
 import statistics
 
 from .measure import distribution, identity, paired_interval
-from .nvidia import ENGINE_SHA, VLLM, comparators, gpu_trace, grade, grid, select
+from .nvidia import ENGINE_SHA, VLLM, check_body, comparators, gpu_trace, grade, grid, select
 from reflow.models import CATALOG
 
 
@@ -47,6 +47,27 @@ def validate(pair, expected, index, stage, tasks, cfg):
                 "wrong credit or telemetry coverage")
 
 
+def integrity(record, arm, index):
+    follow = check_body(f"Interruption check {index}. " + "Local test. " * 32
+                        + "Write only the numbers 1 to 5, separated by commas.")
+    require(not record.get("failure") and record["integrity"] == arm.name
+            and record["repeat"] == index and record["probe"] == identity(follow)
+            and record["seconds"] > 0, "missing comparison against fresh worker")
+    prefill, decode = record["checks"]
+    reference = record["fresh"]
+    require(len(reference["sha256"]) == 64 and reference["completion_tokens"] >= 2
+            and reference["prompt_tokens"] > 0, "incomplete fresh output")
+    require(prefill["boundary"] == "prefill" and decode["boundary"] == "decode"
+            and decode["observed"]["visible_chunks"] >= 2 and decode["after"] == reference,
+            "decode interruption mismatch")
+    if prefill.get("missing"):
+        require(prefill == dict(boundary="prefill",missing=True), "invalid missing observation")
+        return False
+    require(0 < prefill["observed"]["prefill"] < prefill["observed"]["prompt"]
+            and prefill["after"] == reference, "prefill interruption mismatch")
+    return True
+
+
 def summarize(data):
     cfg = data[0]["configuration"]
     require(identity(cfg) == data[0]["id"] and cfg["magnitude_pin"] == ENGINE_SHA and cfg["vllm"] == VLLM
@@ -74,6 +95,12 @@ def summarize(data):
     require(selected["stock"] and selected["reflow"] and any(
         a and a.engine=="vllm" for a in selected.values()), "no matched comparator")
     finalists = list(dict.fromkeys([arms[0], *filter(None, selected.values())]))
+    require(cfg["integrity_repeats"] == 3, "missing interruption controls")
+    controls = []
+    for a in finalists:
+        for j in range(cfg["integrity_repeats"]):
+            check = next(stream)
+            controls.append((a.name, integrity(check,a,j), check["seconds"]))
     trials = {a.name:[] for a in finalists}
     for i in range(cfg["rounds"]):
         draw = next(stream)
@@ -90,6 +117,8 @@ def summarize(data):
     require(end.get("finished") and end.get("artifacts_unchanged") and next(stream, None) is None,
             "unverified ending")
     result = dict(hardware=cfg["gpu"], winners=frozen["frozen"], tuning_s=cost,
+                  integrity_s=sum(x[2] for x in controls), controls_with_decode=len(controls),
+                  missing_prefill=[k for k,ok,_ in controls if not ok],
                   failed_tuning_trials=sum(bool(x["error"]) for x in tuning),
                   unverified=end["review_needed"], gain_claim=False, tuning_payback=None, performance={})
     for name, runs in trials.items():

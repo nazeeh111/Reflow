@@ -77,6 +77,8 @@ def command(arm, args, port):
                "--max-num-batched-tokens", str(arm.prefill), "--enable-chunked-prefill",
                "--kv-cache-memory-bytes", str(arm.kv_bytes),
                "--enable-prefix-caching" if arm.prefix else "--no-enable-prefix-caching"]
+        if (Path(args.tokenizer) / "config.json").is_file():
+            cmd += ["--hf-config-path", str(args.tokenizer)]
         if arm.capture:
             sizes = sorted({1, arm.slots, max(1, arm.slots // 2)})
             cmd += ["--compilation-config", json.dumps({"cudagraph_mode": "FULL_DECODE_ONLY",
@@ -369,8 +371,12 @@ def wait_ready(process, port, key, timeout):
     raise RuntimeError("startup or readiness failure")
 
 
-def run_pair(args, arm, jobs, index, stage):
-    """Direct serving endpoints only. Keep policy tuning outside held-out runs."""
+class IncompleteShutdown(RuntimeError):
+    """An earlier live process would contaminate the next measurement."""
+
+
+@contextlib.contextmanager
+def isolated_worker(args, arm, index, stage):
     key = secrets.token_hex(32)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -379,28 +385,16 @@ def run_pair(args, arm, jobs, index, stage):
     env.update(CUDA_VISIBLE_DEVICES="0", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", DO_NOT_TRACK="1",
                VLLM_NO_USAGE_STATS="1", VLLM_API_KEY=key, REFLOW_WORKER_KEY=key,
                REFLOW_CONVERSATIONS=str(arm.slots), VLLM_HOST_IP="127.0.0.1")
-    phases, process, issue = [], None, None
     args.trial_dir = Path(tempfile.mkdtemp(dir=args.work, prefix=f"{stage}-{index}-{arm.name}-"))
     env.update(XDG_CACHE_HOME=str(args.trial_dir / "xdg"), CUDA_CACHE_PATH=str(args.trial_dir / "cuda"),
                TORCHINDUCTOR_CACHE_DIR=str(args.trial_dir / "inductor"),
                VLLM_CACHE_ROOT=str(args.trial_dir / "vllm"))
-    before = device()
-    begin = CLOCK()
-    try:
-        with (args.trial_dir / "worker.log").open("xb") as log:
-            process = subprocess.Popen(command(arm, args, port), stdout=log, stderr=log,
-                                       stdin=subprocess.DEVNULL, env=env, start_new_session=True)
-            for phase in ("cold", "warm"):
-                start = begin if phase == "cold" else CLOCK()
-                phases.append(run_phase(args, process, jobs, phase, start, port, key))
-    except Exception as exc:
-        issue = type(exc).__name__
-        for phase in ("cold", "warm")[len(phases):]:
-            phases.append(dict(phase=phase, eligible=False, credited=0, correct=0, on_time=0, failures=len(jobs),
-                               rows=[dict(id=j["id"], status="unavailable", correct=False, budget_ms=j["budget_ms"],
-                                          e2e_ms=max(0, (CLOCK()-begin)*1000-j["at_ms"])) for j in jobs]))
-    finally:
-        if process:
+    with (args.trial_dir / "worker.log").open("xb") as log:
+        process = subprocess.Popen(command(arm, args, port), stdout=log, stderr=log,
+                                   stdin=subprocess.DEVNULL, env=env, start_new_session=True)
+        try:
+            yield process, port, key
+        finally:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGTERM)
             try:
@@ -408,7 +402,83 @@ def run_pair(args, arm, jobs, index, stage):
             except subprocess.TimeoutExpired:
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGKILL)
-                process.wait(timeout=10)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired as e:
+                    raise IncompleteShutdown("worker survived termination") from e
+            for _ in range(100):
+                try:
+                    os.killpg(process.pid, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(.1)
+            else:
+                raise IncompleteShutdown("worker group still active")
+
+
+def check_body(prompt):
+    body = payload("chat", "fixed", prompt, limit=96)
+    body.pop("enable_thinking")
+    return dict(body, seed=11, top_p=1.0, chat_template_kwargs={"enable_thinking":False},
+                stream_options={"include_usage":True})
+
+
+def interruption(args, arm, index):
+    """Run reference and disconnect tests outside the scored process."""
+    from .direct_integrity import check_completion, interrupt
+    base = f"Interruption check {index}. " + "Local test. " * 32
+    follow = check_body(base+"Write only the numbers 1 to 5, separated by commas.")
+    data = dict(integrity=arm.name, repeat=index, probe=identity(follow), checks=[])
+    begin = CLOCK()
+    try:
+        with isolated_worker(args, arm, index, "reference") as (worker, port, key):
+            wait_ready(worker, port, key, args.startup_timeout)
+            reference = check_completion(port, key, follow)
+            data["fresh"] = reference
+        with isolated_worker(args, arm, index, "interrupt") as (worker, port, key):
+            wait_ready(worker, port, key, args.startup_timeout)
+            for boundary, prompt in (
+                    ("prefill", "Check all numbers. "*min(500, args.context//6)+"What is twelve plus three?"),
+                    ("decode", "Count from one to a hundred in words.")):
+                try:
+                    position = interrupt(port, key, check_body(base+prompt), boundary)
+                except ValueError as exc:
+                    # vLLM does not expose Magnitude's partial-prefill progress.
+                    # Keep this missing observation explicit, never infer it from a timer.
+                    if boundary == "prefill" and str(exc) == "worker did not report the requested interruption boundary":
+                        data["checks"].append(dict(boundary=boundary, missing=True))
+                        continue
+                    raise
+                after = check_completion(port, key, follow)
+                data["checks"].append(dict(boundary=boundary, observed=position, after=after))
+                if after != reference:
+                    raise ValueError("integrity mismatch")
+    except IncompleteShutdown:
+        raise
+    except Exception as exc:
+        data["failure"] = type(exc).__name__
+    data["seconds"] = CLOCK()-begin
+    return data
+
+
+def run_pair(args, arm, jobs, index, stage):
+    """Direct serving endpoints only. Keep policy tuning outside held-out runs."""
+    phases, issue = [], None
+    before = device()
+    begin = CLOCK()
+    try:
+        with isolated_worker(args, arm, index, stage) as (process, port, key):
+            for phase in ("cold", "warm"):
+                start = begin if phase == "cold" else CLOCK()
+                phases.append(run_phase(args, process, jobs, phase, start, port, key))
+    except IncompleteShutdown:
+        raise
+    except Exception as exc:
+        issue = type(exc).__name__
+        for phase in ("cold", "warm")[len(phases):]:
+            phases.append(dict(phase=phase, eligible=False, credited=0, correct=0, on_time=0, failures=len(jobs),
+                               rows=[dict(id=j["id"], status="unavailable", correct=False, budget_ms=j["budget_ms"],
+                                          e2e_ms=max(0, (CLOCK()-begin)*1000-j["at_ms"])) for j in jobs]))
     # Observe device-wide standing after worker exit, never credit an
     # allocation as reclaimed from logical eviction, or from a process exit.
     after = device()
@@ -419,7 +489,7 @@ def run_pair(args, arm, jobs, index, stage):
 
 
 def tokenizer_identity(path):
-    if not path.is_dir() or not (path / "tokenizer.json").is_file():
+    if path.is_symlink() or not path.is_dir() or not (path / "tokenizer.json").is_file():
         raise ValueError("provide a local data-only tokenizer directory")
     files = {}
     for item in sorted(path.iterdir()):
@@ -433,7 +503,9 @@ def tokenizer_identity(path):
                        for key, value in fields):
                     raise ValueError("model-supplied executable code refused")
                 return dict(fields)
-            json.loads(item.read_bytes(), object_pairs_hook=metadata)
+            config = json.loads(item.read_bytes(), object_pairs_hook=metadata)
+            if item.name == "config.json" and config.get("model_type") != "qwen3_5":
+                raise ValueError("expected original Qwen3.5 configuration")
         files[item.name] = file_hash(item)
     return identity(files)
 
@@ -491,6 +563,7 @@ def run(args):
                 cache_ceiling=args.kv_mib << 20, sampling_gap_s=1.0,
                 vram_limit_mib=args.vram_mib, ram_limit_mib=args.ram_mib, rounds=args.rounds,
                 tuning_repeats=args.tune_rounds, kernel_budget_s=args.tuning_seconds,
+                integrity_repeats=3, initial_state="new process and empty disk kernel directories",
                 harness=file_hash(Path(__file__)), os=platform.release(), cpu_count=os.cpu_count())
     with args.output.open("x") as f:
         def emit(obj):
@@ -515,6 +588,12 @@ def run(args):
                 a and a.engine == "vllm" for a in winners.values()):
             raise RuntimeError("no matched eligible comparator, retaining failed trials")
         ordered = list(dict.fromkeys([arms[0], *filter(None, winners.values())]))
+        for arm in ordered:
+            for index in range(meta["integrity_repeats"]):
+                check = interruption(args, arm, index)
+                emit(check)
+                if check.get("failure"):
+                    raise RuntimeError("integrity control failed, stopping before held-out traffic")
         for i in range(args.rounds):
             seed, jobs = draw(seen, args.concurrency)
             emit({"held_out_seed": seed, "jobs": jobs})
@@ -525,7 +604,7 @@ def run(args):
         emit({"finished": True, "artifacts_unchanged": stable, "promotion": False,
               "review_needed": ["exact rendered prompt token IDs", "effective cache dtype",
                                 "effective captures and allocator ownership", "server queue breakdown",
-                                "fresh-process numerical integrity"]})
+                                "partial prefill where unobserved", "logit and KV state agreement"]})
     from .gpu_report import summarize
     result = summarize(list(map(json.loads, args.output.read_bytes().splitlines())))
     args.output.with_suffix(".summary.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

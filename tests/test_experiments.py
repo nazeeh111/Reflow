@@ -42,6 +42,14 @@ class Experiments(unittest.TestCase):
             path = Path(d)
             (path / "tokenizer.json").write_text("{}")
             self.assertEqual(len(tokenizer_identity(path)), 64)
+            (path / "config.json").write_text('{"model_type":"wrong"}')
+            with self.assertRaises(ValueError):
+                tokenizer_identity(path)
+            (path / "config.json").write_text('{"model_type":"qwen3_5","trust_remote_code":true}')
+            with self.assertRaises(ValueError):
+                tokenizer_identity(path)
+            (path / "config.json").write_text('{"model_type":"qwen3_5"}')
+            self.assertEqual(len(tokenizer_identity(path)),64)
             (path / "module.py").write_text("pass")
             with self.assertRaises(ValueError):
                 tokenizer_identity(path)
