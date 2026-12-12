@@ -26,6 +26,42 @@
     "outcome": "success",
     "artifact": "product.jsonl"
   },
+  "serving/code-1.jsonl": {
+    "sha256": "652e9f51be4e395f97128593b3de9836afb5b82a20ee82ef8b591f22307a1c62",
+    "records": 27,
+    "revision": "f13d5ae392ee92025bed69a3f68eb2744e74aebb",
+    "run": 49032049316,
+    "job": 150818103180,
+    "outcome": "success",
+    "artifact": "code-tasks.jsonl"
+  },
+  "serving/code-2.jsonl": {
+    "sha256": "4f3ec080d97c918525a25c9b4044ae9a99d2d96437ebc46a08a60e899d975918",
+    "records": 27,
+    "revision": "f13d5ae392ee92025bed69a3f68eb2744e74aebb",
+    "run": 49032054165,
+    "job": 150818122017,
+    "outcome": "failure",
+    "artifact": "code-tasks.jsonl"
+  },
+  "serving/code-startup-1.jsonl": {
+    "sha256": "475ed4e84e3bd7aa7468eb7c4686d970d31a55933dbbd504524b27fdfa26ff91",
+    "records": 27,
+    "revision": "5efbd3464b1474cdb3a611c4512998c512b41b4b",
+    "run": 49030338129,
+    "job": 150812571347,
+    "outcome": "success",
+    "artifact": "code-tasks.jsonl"
+  },
+  "serving/code-startup-2.jsonl": {
+    "sha256": "7980457bf9b8ff55e3a56047b0a80ab0d54ce2e46493bbbf32c2c8c3783ef188",
+    "records": 27,
+    "revision": "5efbd3464b1474cdb3a611c4512998c512b41b4b",
+    "run": 49030344543,
+    "job": 150812591612,
+    "outcome": "success",
+    "artifact": "code-tasks.jsonl"
+  },
   "agent/codex-check-repeat.jsonl": {
     "sha256": "764b62df059ec3adc21d405875e6d84c4b92530430e320e87d562fdb04cd8941",
     "records": 27,

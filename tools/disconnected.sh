@@ -20,9 +20,11 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
-if [ "$EXPERIMENT" = "codex-code" ]; then
+if [ "$EXPERIMENT" = "codex-code" ] || [ "$EXPERIMENT" = "codex-format" ]; then
     test "$MODEL" = qwen35-4b
-    exec python -m research.code_tasks --home work/profile --codex work/codex/codex --output evidence/live/code-tasks.jsonl
+    flags=()
+    if [ "$EXPERIMENT" = "codex-format" ]; then flags+=(--examples); fi
+    exec python -m research.code_tasks "${flags[@]}" --home work/profile --codex work/codex/codex --output evidence/live/code-tasks.jsonl
 fi
 if [ "$EXPERIMENT" = "tool-order" ]; then
     test "$MODEL" = qwen35-08b

@@ -21,7 +21,7 @@ from reflow.models import Library, digest, private_dir, token
 from tools.live import cpu_name, server
 from tools.offline_codex import isolation
 from .codex_pairs import (BINS, BUDGET, CODEX, ENGINE_SHA, MAX_DELAY, MAX_SAMPLE_GAP, MEMORY,
-                          MODEL, MODES, SETTINGS, WEIGHTS, FrozenStart, completion, limits,
+                          MODEL, MODES, QUALITY, SETTINGS, WEIGHTS, FrozenStart, completion, limits,
                           run_trial, sha)
 from .frozen import copy_snapshot, snapshot
 from .measure import distribution, identity, paired_interval
@@ -32,6 +32,10 @@ QUESTION = ("Use local tools to read limits.py and run python3 -B check.py in th
             "One comparison has an equality-boundary bug. Do not edit files. "
             "Reply only with ticket/function/operator using the ticket value, the failing function "
             "name and the corrected operator (<, <=, > or >=). No spaces or formatting.")
+FORMAT = ("Write the 12 characters after ticket=, then a slash, the name alone, another slash "
+          "and just the replacement symbol. Stop there. Four unrelated examples of the format "
+          "are 0123456789ab/alpha/< 0123456789ab/beta/<= 0123456789ab/gamma/> "
+          "0123456789ab/delta/>=. Use your actual ticket, function and symbol.")
 OPS = ("<","<=",">",">=")
 NAMES = ("fits","allowed","eligible","accepts","available","within_limit","sufficient","can_start")
 SPEC = dict(model=MODEL,weights=WEIGHTS,codex=CODEX,engine=ENGINE_SHA,question_sha256=sha(QUESTION),
@@ -40,8 +44,8 @@ SPEC = dict(model=MODEL,weights=WEIGHTS,codex=CODEX,engine=ENGINE_SHA,question_s
             rss_limit=MEMORY,device="cpu",vram=None,kernel_search_s=2,filesystem="uncontrolled")
 
 
-def order(index):
-    return MODES if (index+index//4)%2==0 else MODES[::-1]
+def order(index,modes=MODES):
+    return modes if (index+index//4)%2==0 else modes[::-1]
 
 
 def generate(index, seed):
@@ -131,7 +135,9 @@ def evidence(transcript,index,seed):
     ticket,name,op=answer.split("/")
     return dict(expected_sha256=sha(answer),actual_sha256=sha(final),commands=observations,
                 final_after=final_after,turn_completed=completed,ticket_present=ticket in final,
-                function_present=name in final,operator_suffix=final.endswith("/"+op))
+                function_present=name in final,operator_suffix=final.endswith("/"+op),
+                full_answer_present=answer in final,single_line=len(final.splitlines())==1,
+                expected_prefix=final.startswith(ticket+"/"+name+"/"))
 
 
 def correct(task):
@@ -173,28 +179,38 @@ def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,clie
     after=status_at(port,key)
     same=all(before[k]==after[k] for k in ("model","worker_sha256","session","sha256"))
     counts={k:after["counters"][k]-before["counters"][k] for k in ("responses_started","responses_completed")}
-    data=dict(**evidence(output,index,seed),**counts,exit=status,input_sha256=identity(files),
+    try:
+        events=evidence(output,index,seed)
+    except (ValueError,KeyError,TypeError,AttributeError):
+        # Retain the rejected offer without disclosing stderr or command output.
+        return dict(correct=False,error="InvalidCodexEvents")
+    data=dict(**events,**counts,exit=status,input_sha256=identity(files),
               worker_sha256=before["worker_sha256"],unchanged=unchanged(folder,files),session_stable=same,
               isolated=isolation() and digest(binary)==CODEX)
     return dict(**data,correct=correct(data))
 
 
-def experiment(home,binary,path):
+def experiment(home,binary,path,*,examples=False):
     require(isolation() and digest(binary)==CODEX and Library(home).load(MODEL)["sha256"]==WEIGHTS,
             "unverified job setup")
     root=home/"diagnosis"
     root.mkdir(mode=0o700)
     client=private_dir(root/"client")
     cache=private_dir(root/"snapshot")
+    modes=QUALITY if examples else MODES
+    def workers():
+        return {m:digest(BINS[-1] if examples else b) for m,b in zip(modes,BINS,strict=True)}
     cfg=dict(SPEC,revision=os.environ["REFLOW_REVISION"],hardware=cpu_name(),cpu_count=os.cpu_count(),
-             kernel=platform.release(),binaries={m:digest(b) for m,b in zip(MODES,BINS)})
+             kernel=platform.release(),binaries=workers())
+    if examples:
+        cfg["examples_sha256"]=sha(FORMAT)
     with path.open("x",encoding="ascii",newline="\n") as f:
         def emit(row):
             print(json.dumps(row,sort_keys=True,separators=(",",":"),allow_nan=False),file=f,flush=True)
             os.fsync(f.fileno())
         emit(dict(configuration=cfg,id=identity(cfg)))
         start=time.monotonic()
-        with server(home,MODEL,"stock",32768,1,tuning=2,exact_cache=cache):
+        with server(home,MODEL,"reflow" if examples else "stock",32768,1,tuning=2,exact_cache=cache):
             pass
         original=snapshot(cache)
         emit(dict(calibrated=original,seconds=time.monotonic()-start))
@@ -203,15 +219,15 @@ def experiment(home,binary,path):
             directory=private_dir(root/f"task-{i}")
             source=prepare(directory,i,seed)
             emit(dict(code_draw=i,seed=seed,input_sha256=source))
-            frozen=FrozenStart(QUESTION)
-            for mode in order(i):
+            frozen=FrozenStart(QUESTION,instruction=FORMAT)
+            for mode in order(i,modes):
                 kernels=copy_snapshot(cache,root/f"cache-{i}-{mode}",original)
                 record=asyncio.run(run_trial(home,binary,client,(directory,i,seed),kernels,i,mode,
                                               cfg["binaries"][mode],frozen,exercise_fn=exercise))
                 emit(dict(**record,initial_cache=original))
                 print("Round",i,mode,[r["credit"] for r in record["rows"]],flush=True)
         emit(dict(verified_end=(isolation() and digest(binary)==CODEX and snapshot(cache)==original and
-                                 {m:digest(b) for m,b in zip(MODES,BINS)}==cfg["binaries"]
+                                 workers()==cfg["binaries"]
                                  and Library(home).load(MODEL)["sha256"]==WEIGHTS)))
 
 
@@ -250,15 +266,18 @@ def summarize(rows):
 def review(records):
     require(len(records)==3+3*ROUNDS and records[-1]=={"verified_end":True},"unverified study")
     cfg=records[0]["configuration"]
+    examples="examples_sha256" in cfg
+    modes=QUALITY if examples else MODES
+    require(not examples or cfg["examples_sha256"]==sha(FORMAT),"different examples")
     require(records[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in SPEC.items())
             and re.fullmatch("[0-9a-f]{40}",cfg["revision"])
-            and set(cfg["binaries"])==set(MODES) and len(set(cfg["binaries"].values()))==2
+            and set(cfg["binaries"])==set(modes) and len(set(cfg["binaries"].values()))==(1 if examples else 2)
             and all(re.fullmatch("[0-9a-f]{64}",v) for v in cfg["binaries"].values())
             and cfg["hardware"]!="unknown" and cfg["cpu_count"]>=1,"settings drift")
     initial=records[1]["calibrated"]
     require(initial["count"]>0 and initial["bytes"]>0 and re.fullmatch("[0-9a-f]{64}",initial["sha256"])
             and records[1]["seconds"]>0,"missing shared preparation")
-    grouped={m:{p:[] for p in BUDGET} for m in MODES}
+    grouped={m:{p:[] for p in BUDGET} for m in modes}
     seen=set()
     for i in range(ROUNDS):
         draw=records[2+3*i]
@@ -267,7 +286,8 @@ def review(records):
                 and identity(files) not in seen,"changed or repeated fixture")
         seen.add(identity(files))
         observed=set()
-        for j,mode in enumerate(order(i)):
+        by_arm={m:set() for m in modes}
+        for j,mode in enumerate(order(i,modes)):
             trial=records[3+3*i+j]
             require(trial["run"]==mode and trial["index"]==i and trial["initial_cache"]==initial and
                     [r["phase"] for r in trial["rows"]]==list(BUDGET),"unmatched trial")
@@ -275,8 +295,13 @@ def review(records):
                 phase,task,queries=row["phase"],row["result"],row["calls"]
                 require(row["budget"]==BUDGET[phase],"changed deadline")
                 if queries:
-                    observed.add(queries[0]["wire_sha256"])
+                    observed.add(queries[0]["before_instruction" if examples else "wire_sha256"])
+                    by_arm[mode].add(queries[0]["wire_sha256"])
                 for q in queries:
+                    if examples:
+                        require(all(re.fullmatch("[0-9a-f]{64}",q[k]) for k in ("request","before_instruction"))
+                                and (q["request"]!=q["before_instruction"])==(mode=="checked"),
+                                "instruction applied to the wrong arm")
                     require(re.fullmatch("[0-9a-f]{64}",q["wire_sha256"]) and q["elapsed_ms"]>0
                             and ("hits" not in q or 0<=q["hits"]<=q["inputs"]),"invalid gateway record")
                 if "error" in task:
@@ -289,6 +314,11 @@ def review(records):
                                  or task["ticket_present"] and task["function_present"] and task["operator_suffix"])
                             and all(all(type(c[k]) is bool for k in ("ok","read","reproduced"))
                                     for c in task["commands"]),"wrong case, worker or evidence")
+                if examples and "error" not in task:
+                    require(all(type(task[k]) is bool for k in ("full_answer_present","single_line","expected_prefix"))
+                            and (task["expected_sha256"]!=task["actual_sha256"] or
+                                 task["full_answer_present"] and task["single_line"] and task["expected_prefix"]),
+                            "inconsistent answer flags")
                 require(task["correct"]==correct(task),"invalid answer grade")
                 valid=bool(row.get("reading") and limits(row["reading"]))
                 passed=completion(task,queries)
@@ -299,10 +329,13 @@ def review(records):
                         and row["credit"]==int(valid and passed and elapsed<=row["budget"]),"bad credit")
                 grouped[mode][phase].append(row)
         require(len(observed)<=1,"changed initial wire requests")
+        if examples:
+            require(all(len(v)<=1 for v in by_arm.values()) and by_arm["plain"].isdisjoint(by_arm["checked"]),
+                    "unexpected first request after adding examples")
     results={}
     for phase in BUDGET:
-        stock,reflow=[grouped[m][phase] for m in MODES]
-        pairs=list(zip(stock,reflow,strict=True))
+        control,trial=[grouped[m][phase] for m in modes]
+        pairs=list(zip(control,trial,strict=True))
         delta=[r["credit"]-s["credit"] for s,r in pairs]
         def equal(field,first=False):
             comparable=[(s["calls"],r["calls"]) for s,r in pairs if s["calls"] and r["calls"]]
@@ -310,15 +343,20 @@ def review(records):
                 return [c.get(field) for c in (calls[:1] if first else calls)]
             observed=[(values(a),values(b)) for a,b in comparable if None not in values(a)+values(b)]
             return dict(pairs=len(observed),same=sum(a==b for a,b in observed))
-        left,right=summarize(stock),summarize(reflow)
-        first=equal("wire_sha256",True)
+        left,right=summarize(control),summarize(trial)
+        first=equal("before_instruction" if examples else "wire_sha256",True)
         available=(first["same"]==ROUNDS and all(arm["with_output"] and not arm["harness_errors"]
                                                  for arm in (left,right)))
-        results[phase]=dict(stock=left,reflow=right,delta=delta,comparison_available=available,
-                            paired_95=paired_interval(delta) if available else None,first_wire=first,
+        results[phase]=dict(zip(modes,(left,right)),delta=delta,comparison_available=available,
+                            paired_95=paired_interval(delta) if available else None,first_wire=equal("wire_sha256",True),
                             all_wire=equal("wire_sha256"),same_hits=equal("hits"),
                             gained=sum(d>0 for d in delta),lost=sum(d<0 for d in delta),
                             lost_correct=sum(s["correct"] and not r["correct"] for s,r in pairs))
+        if examples:
+            results[phase]["first_before_examples"]=first
+            for mode in modes:
+                for field in ("full_answer_present","single_line","expected_prefix"):
+                    results[phase][mode][field]=sum(r["result"].get(field,False) for r in grouped[mode][phase])
     return dict(revision=cfg["revision"],hardware=cfg["hardware"],calibration_s=records[1]["seconds"],
                 phases=results,comparison_available=all(v["comparison_available"] for v in results.values()),
                 serving_gain=False,measured_payback=None,measured_vram=None)
@@ -329,11 +367,15 @@ if __name__=="__main__":
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--home",type=Path)
     parser.add_argument("--codex",type=Path)
+    parser.add_argument("--examples",action="store_true",help="new paired prompt study on one worker")
     options=parser.parse_args()
+    if options.examples and not options.home:
+        parser.error("--examples requires a new live study")
     if options.home or options.codex:
         if not (options.home and options.codex):
             parser.error("provide both --codex and --home for a new experiment")
-        experiment(options.home.resolve(strict=True),options.codex.resolve(strict=True),options.output)
+        experiment(options.home.resolve(strict=True),options.codex.resolve(strict=True),options.output,
+                   examples=options.examples)
     report=review(list(map(json.loads,options.output.read_bytes().splitlines())))
     print(json.dumps(report,indent=2,sort_keys=True))
     if options.home and not report["comparison_available"]:

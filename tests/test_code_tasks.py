@@ -58,7 +58,13 @@ def sample():
 
 
 class CodingTasks(unittest.TestCase):
+    def test_invalid_terminal_event_preserves_the_failed_offer(self):
+        self.check_invocation(failed=True)
+
     def test_private_ephemeral_profile_survives_normal_umask(self):
+        self.check_invocation(failed=False)
+
+    def check_invocation(self,*,failed):
         with tempfile.TemporaryDirectory() as tmp:
             home=Path(tmp).resolve()
             case=code.private_dir(home/"case")
@@ -79,6 +85,8 @@ class CodingTasks(unittest.TestCase):
                 self.assertEqual(env["REFLOW_AGENT_TOKEN"],secret)
                 if os.name=="posix":
                     self.assertEqual(stat.S_IMODE((profile/"server.key").stat().st_mode),0o600)
+                if failed:
+                    return SimpleNamespace(returncode=1,stdout=json.dumps({"type":"turn.failed"}))
                 return SimpleNamespace(returncode=0,stdout="\n".join(simulated(0,127)))
             mask=os.umask(0o022)
             try:
@@ -90,8 +98,11 @@ class CodingTasks(unittest.TestCase):
                                           fixed_case=(case,0,127),client_home=client,ticket_only=False)
             finally:
                 os.umask(mask)
-            self.assertTrue(outcome["correct"])
-            self.assertEqual(outcome["responses_completed"],2)
+            if failed:
+                self.assertEqual(outcome,dict(correct=False,error="InvalidCodexEvents"))
+            else:
+                self.assertTrue(outcome["correct"])
+                self.assertEqual(outcome["responses_completed"],2)
             self.assertEqual(len(profiles),1)
             self.assertFalse(profiles[0].exists())
             self.assertEqual(code.token(client),secret)
@@ -175,3 +186,82 @@ class CodingTasks(unittest.TestCase):
             tamper(data)
             with self.assertRaises(ValueError):
                 code.review(data)
+
+    def test_examples_change_only_the_task_and_keep_a_single_worker(self):
+        from research.codex_pairs import with_check, implementation
+        sample_msg=dict(input=[dict(role="user",content=code.QUESTION),
+                               dict(type="function_call_output",output="test evidence")])
+        altered=with_check(sample_msg,code.QUESTION,code.FORMAT)
+        self.assertEqual(altered["input"][0]["content"],code.QUESTION+" "+code.FORMAT)
+        self.assertEqual(altered["input"][1],sample_msg["input"][1])
+        self.assertNotIn(code.FORMAT,sample_msg["input"][0]["content"])
+        self.assertEqual({implementation(m) for m in code.QUALITY},{"reflow"})
+        self.assertEqual(code.FrozenStart(code.QUESTION,code.FORMAT).instruction,code.FORMAT)
+        data=sample()
+        cfg=data[0]["configuration"]
+        digest=cfg["binaries"]["reflow"]
+        cfg.update(binaries=dict.fromkeys(code.QUALITY,digest),examples_sha256=code.sha(code.FORMAT))
+        data[0]["id"]=code.identity(cfg)
+        for trial in data:
+            if "run" not in trial:
+                continue
+            changed=trial["run"]=="reflow"
+            trial["run"]="checked" if changed else "plain"
+            for row in trial["rows"]:
+                row["result"].update(worker_sha256=digest)
+                for call in row["calls"]:
+                    call["before_instruction"]=call["wire_sha256"]
+                    if changed:
+                        call["wire_sha256"]=code.sha(call["wire_sha256"]+"example")
+                    call["request"]=call["wire_sha256"]
+        result=code.review(data)
+        for phase in result["phases"].values():
+            self.assertEqual(phase["first_before_examples"],dict(pairs=8,same=8))
+            self.assertEqual(phase["first_wire"],dict(pairs=8,same=0))
+            self.assertTrue(phase["comparison_available"])
+            self.assertEqual(phase["checked"]["expected_prefix"],8)
+            self.assertEqual(phase["plain"]["credits"],8)
+        for change in (lambda x:x[4]["rows"][0]["calls"][0].update(before_instruction="a"*64),
+                       lambda x:x[4]["rows"][0]["calls"][1].update(request="7"*64),
+                       lambda x:x[3]["rows"][0]["result"].update(full_answer_present=False),
+                       lambda x:x[4]["rows"][0]["result"].update(worker_sha256="f"*64)):
+            altered=copy.deepcopy(data)
+            change(altered)
+            with self.assertRaises(ValueError):
+                code.review(altered)
+
+    def test_startup_jobs_cannot_earn_credit_or_define_an_interval(self):
+        root=Path(__file__).resolve().parents[1]/"evidence/serving"
+        seen=set()
+        for i in (1,2):
+            rows=list(map(json.loads,(root/f"code-startup-{i}.jsonl").read_bytes().splitlines()))
+            seen.update(d["input_sha256"] for d in rows if "code_draw" in d)
+            result=code.review(rows)
+            self.assertEqual(result,json.loads((root/f"code-startup-{i}-summary.json").read_bytes()))
+            self.assertFalse(result["comparison_available"])
+            for phase in result["phases"].values():
+                self.assertIsNone(phase["paired_95"])
+                for arm in code.MODES:
+                    self.assertEqual([phase[arm][k] for k in ("arrivals","harness_errors","api_calls","credits")],
+                                     [8,8,0,0])
+        self.assertEqual(len(seen),16)
+
+
+    def test_live_records_keep_incomplete_outputs_and_offers(self):
+        root=Path(__file__).resolve().parents[1]/"evidence/serving"
+        for i in (1,2):
+            rows=list(map(json.loads,(root/f"code-{i}.jsonl").read_bytes().splitlines()))
+            result=code.review(rows)
+            self.assertEqual(result,json.loads((root/f"code-{i}-summary.json").read_bytes()))
+            self.assertFalse(result["serving_gain"])
+            self.assertEqual(result["comparison_available"],i==1)
+            attempts=[r for d in rows for r in d.get("rows",[])]
+            self.assertEqual(len(attempts),32)
+            self.assertTrue(all(r["calls"] and r["eligible"] and not r["correct"] for r in attempts))
+            self.assertEqual(sum(len(r["calls"]) for r in attempts),110 if i==1 else 242)
+            self.assertEqual(sum(r["result"].get("exit")=="timeout" for r in attempts),0 if i==1 else 5)
+            self.assertEqual(sum("error" in r["result"] for r in attempts),0 if i==1 else 3)
+            for phase in result["phases"].values():
+                self.assertEqual(phase["first_wire"],dict(pairs=8,same=8))
+                self.assertEqual(phase["all_wire"],dict(pairs=8,same=0))
+                self.assertEqual(phase["paired_95"],[0,0] if i==1 else None)

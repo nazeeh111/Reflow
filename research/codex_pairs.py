@@ -148,8 +148,9 @@ class Examine:
 class FrozenStart:
     """Freeze one genuine, tool-free CLI prompt per file. Never replay a reply."""
 
-    def __init__(self, question):
+    def __init__(self, question, instruction=CHECK):
         self.question = question
+        self.instruction = instruction
         self.template = None
 
     def apply(self, message, first):
@@ -176,12 +177,13 @@ class FrozenStart:
         return dict(template, input=template["input"] + suffix)
 
 
-def with_check(request, original):
-    """Append a generic arithmetic instruction to the benchmark task only."""
+def with_check(request, original, instruction=CHECK):
+    """Append a fixed instruction to the benchmark task only."""
     initial = json.dumps(request, separators=(",",":"), ensure_ascii=False)
     if initial.count(original) != 1:
         raise ValueError("expected exactly one original task")
-    return json.loads(initial.replace(original, original+" "+CHECK, 1))
+    suffix = json.dumps(" "+instruction, ensure_ascii=False)[1:-1]
+    return json.loads(initial.replace(original, original+suffix, 1))
 
 
 def implementation(mode):
@@ -200,7 +202,7 @@ class PairedGateway(Gateway):
         message = self.frozen.apply(message, self.first)
         initial = identity(message)
         if self.checked:
-            message = with_check(message, self.frozen.question)
+            message = with_check(message, self.frozen.question, self.frozen.instruction)
         self.first = False
         body = json.dumps(message, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
         row = dict(before_instruction=initial, client_hash=original, request=identity(message), wire_sha256=hashlib.sha256(body).hexdigest(), inputs_hash=identity(message.get("input")),
