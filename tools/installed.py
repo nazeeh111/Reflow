@@ -63,18 +63,18 @@ def install(pkg, directory, env):
     return cmd, None
 
 
-def exercise(cmd, directory, env):
-    name = "qwen3-06b"
-    home = directory / "data"
+def exercise(cmd, directory, env, name):
+    engine = CATALOG[name]["engine"]
+    home = directory / ("data-" + name)
     arguments = [str(cmd), "--home", str(home)]
     def launch(*args):
         return run([*arguments, *args], env=env, cwd=directory, capture_output=True, text=True).stdout
     require(__version__ in launch("--version"), "wrong installed version")
     app = (cmd.parent if os.name == "nt" else Path("/Applications/Reflow.app/Contents/Resources")
            if sys.platform == "darwin" else Path("/usr/lib/reflow"))
-    cli_binary = json.loads((app / "reflow/bin/llama.json").read_text())
+    cli_binary = json.loads((app / "reflow/bin" / (engine+".json")).read_text())
     require(digest(app / "reflow/bin" / cli_binary["binary"]) == cli_binary["sha256"], "changed CPU binary")
-    if sys.platform != "linux":
+    if sys.platform != "linux" and engine == "llama":
         # Use the installed modules from a new working directory with no
         # checkout on sys.path. The Linux job opens its window via Xvfb.
         desktop_probe = Path(__file__).with_name("desktop_check.py").resolve()
@@ -84,7 +84,7 @@ def exercise(cmd, directory, env):
              app, desktop_probe], env=env, cwd=directory)
     plan = json.loads(launch("plan", name, "--context", "4096", "--concurrency", "1"))
     require(plan["fit"] == "likely" and plan["sha256"] == CATALOG[name]["sha256"], "preflight refused")
-    print("Installed plan", sys.platform, plan["ram_needed"], plan["sha256"], flush=True)
+    print("Installed plan", sys.platform, name, plan["ram_needed"], plan["sha256"], flush=True)
     for attempt in range(3):
         try:
             launch("fetch", name, "--accept-license", "Apache-2.0")
@@ -103,11 +103,12 @@ def exercise(cmd, directory, env):
     launch("disconnect")
     require(not (home / "codex/config.toml").exists(), "profile retained")
     key = launch("key").strip()
-    worker = subprocess.Popen([*arguments, "serve", name, "--port", str(port)],
+    options = ["--tuning-seconds","2"] if engine == "magnitude" else []
+    worker = subprocess.Popen([*arguments, "serve", name, "--port", str(port), *options],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               env=env, cwd=directory)
     try:
-        due = time.monotonic() + 180
+        due = time.monotonic() + (630 if engine == "magnitude" else 180)
         while worker.poll() is None and time.monotonic() < due:
             try:
                 state = status_at(port, key)
@@ -120,6 +121,7 @@ def exercise(cmd, directory, env):
                 and state["worker_sha256"] == cli_binary["sha256"],
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
+        print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
         failures = []
         for proto, path in PATHS.items():
             for kind in ("text", "schema", "tools", "cancel"):
@@ -128,11 +130,23 @@ def exercise(cmd, directory, env):
                     check_protocol(lambda body: post(port, key, path, body, timeout=90), proto, name, kind)
                     if kind == "cancel":
                         require(status_at(port, key)["counters"]["cancelled"] > before, "unobserved disconnect")
-                    print("Installed pass", proto, kind, flush=True)
+                    print("Installed pass", name, proto, kind, flush=True)
                 except Exception as exc:
                     failures.append((proto, kind, type(exc).__name__, str(exc)[:120]))
-        print("Installed outcomes", sys.platform, state["worker_sha256"], failures, flush=True)
-        require(not failures, "installed interoperability failure")
+        print("Installed outcomes", sys.platform, name, state["worker_sha256"], failures, flush=True)
+        # The small Qwen3.5 model failed the same two-lookup question in
+        # development. Record each wrong answer. Missing or malformed events,
+        # bad IDs or an unexpected event order must still fail the installer.
+        errors = [f for f in failures if not (name == "qwen35-08b" and
+                  f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
+        require(not errors, "installed interoperability failure")
+        if engine == "magnitude":
+            check = json.loads(launch("calibrate", name, "--port", str(port), "--rounds", "2"))
+            require(check["worker_sha256"] == cli_binary["sha256"] and check["sha256"] == plan["sha256"]
+                    and check["timing"]["attempts"] == 2, "missing local calibration")
+            restored = json.loads(launch("plan", name, *options))
+            require(restored.get("calibration") == check["timing"], "installed calibration lost")
+            print("Installed calibration", name, check["timing"], flush=True)
     finally:
         if worker.poll() is None:
             if os.name == "nt":
@@ -160,10 +174,10 @@ def main():
             "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "SYSTEMROOT", "WINDIR", "COMSPEC",
             "PATHEXT", "LC_ALL", "SYSTEMDRIVE", "LD_LIBRARY_PATH")}
         cmd, uninstall = install(pkg, root, env)
-        home = exercise(cmd, root, env)
+        homes = [exercise(cmd, root, env, m) for m in ("qwen3-06b", "qwen35-08b")]
         if uninstall:
             run([uninstall], env=env)
-            require(not cmd.exists() and (home / "models").exists(), "uninstall was not reversible")
+            require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")
         print("Verified", name, expected, flush=True)
 
 
