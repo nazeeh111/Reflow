@@ -143,7 +143,8 @@ class Desktop:
         agents = self.row(body)
         self.label(agents, "Codex", 13, bold=True).pack(side="left")
         self.button(agents, "Connect Codex", self.connect, "agent").pack(side="right")
-        self.label(body, "An isolated profile keeps your existing settings intact.", 11, MUTED).pack(anchor="w")
+        self.agent_note = self.label(body, "An isolated profile preserves existing settings.", 11, MUTED)
+        self.agent_note.pack(anchor="w")
         self.note = self.label(body, "", 11, MUTED)
         self.note.configure(wraplength=650, justify="left", anchor="w")
         self.note.pack(fill="x", pady=(15,0))
@@ -210,6 +211,7 @@ class Desktop:
             self.root.after_cancel(self.changed)
         self.changed = self.root.after(180, self.refresh)
         self.plan = None
+        self.agent_note.configure(text="Checking this model…")
         self.controls()
 
     def controls(self):
@@ -251,6 +253,8 @@ class Desktop:
 
     def show_plan(self, plan):
         self.plan = plan
+        finding = plan.get("agent_observation")
+        self.agent_note.configure(text=finding["summary"] if finding else "No agent trial for these weights.")
         installed = self.library.path(plan["name"]).is_file()
         fits = plan["fit"] == "likely"
         title = {"likely": "Likely to fit", "over-budget": "Over budget", "unknown": "Memory unknown"}[plan["fit"]]
@@ -402,7 +406,7 @@ class Desktop:
             else:
                 name, _ = self.current()
                 agent.setup(self.home, name, 9527)
-                msg = 'Connected. Start the server, then run reflow codex "Describe this folder" in your project.'
+                msg = 'Connected in a separate profile. Start the server and run reflow codex "Describe this folder".'
             self.note.configure(text=msg, fg=MUTED)
         except (ValueError, OSError, KeyError) as exc:
             self.note.configure(text=str(exc), fg=RED)

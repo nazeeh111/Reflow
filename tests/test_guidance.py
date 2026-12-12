@@ -1,0 +1,69 @@
+"""Test offline workload advice against exact recorded artifacts."""
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from reflow.cli import dispatch, parser
+from reflow.guidance import PROBES, observation
+from reflow.models import CATALOG
+
+
+class Advice(unittest.TestCase):
+    def test_evidence_follows_digest_only(self):
+        self.assertIsNone(observation("0"*64))
+        self.assertEqual(set(PROBES),{spec["sha256"] for spec in CATALOG.values()})
+        root = Path(__file__).resolve().parents[1]
+        for sha in PROBES:
+            info = observation(sha)
+            records = list(map(json.loads,(root / info["source"]).read_bytes().splitlines()))
+            head = records[0]
+            self.assertEqual((head["weights"],head["context"],head["concurrency"]),(sha,32768,1))
+            attempts = [r for r in records if r.get("test")=="disconnected-codex"]
+            if head["model"] == "qwen35-08b":
+                tools = [r for r in records if r.get("test") == "tools"]
+                self.assertEqual([r["passed"] for r in tools],[False]*3)
+            elif head["model"] == "qwen3-06b":
+                self.assertFalse(any(r["file_observed"] for r in attempts))
+            else:
+                self.assertIn(f'{sum(x["correct"] for x in attempts)} of {len(attempts)}',info["summary"])
+
+    def test_exclude_unknown_different_or_oversized(self):
+        with tempfile.TemporaryDirectory() as d, patch("urllib.request.build_opener",side_effect=AssertionError):
+            def choose(*args):
+                config = parser().parse_args(["--home",d,"compare",*args])
+                with patch("sys.stdout",io.StringIO()) as stream:
+                    dispatch(config)
+                    result = json.loads(stream.getvalue())
+                self.assertEqual(len(result["models"]),4)
+                return result["codex_candidate"]
+            self.assertEqual(choose("--ram-mib","16384"),"qwen35-4b")
+            self.assertIsNone(choose("--ram-mib","4096"))
+            self.assertIsNone(choose("--ram-mib","65536","--concurrency","2"))
+            self.assertIsNone(choose("--device","cuda","--ram-mib","65536","--vram-mib","32768"))
+            with patch("reflow.cli.available_ram",return_value=None), patch("reflow.plan.available_ram",return_value=None):
+                self.assertIsNone(choose())
+            self.assertFalse(list(Path(d).rglob("*.gguf")))
+
+    def test_smaller_installed_workload_still_requires_real_headroom(self):
+        from tools.installed import workload_options
+        from reflow.plan import estimate, Workload
+        calls = []
+        free = 3500*1024*1024
+        def launch(*argv):
+            calls.append(argv)
+            self.assertNotIn("--ram-mib",argv)
+            self.assertNotIn("--allow-unknown",argv)
+            args = parser().parse_args(list(argv))
+            work = Workload(args.context,args.concurrency,args.prefill,args.reserve_mib*1024*1024)
+            return json.dumps(estimate(CATALOG[args.name],work,free))
+        with patch("sys.stdout",io.StringIO()):
+            p, options = workload_options(launch,"qwen35-08b","darwin")
+            self.assertEqual(p["fit"],"likely")
+            self.assertIn("2048",options)
+            self.assertEqual(len(calls),2)
+            free = 1024
+            with self.assertRaises(RuntimeError):
+                workload_options(launch,"qwen35-08b","darwin")

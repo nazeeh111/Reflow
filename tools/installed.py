@@ -63,6 +63,22 @@ def install(pkg, directory, env):
     return cmd, None
 
 
+def workload_options(launch, name, platform):
+    options = ["--context","4096","--concurrency","1"]
+    profiles = [options]
+    if platform == "darwin" and name == "qwen35-08b":
+        # A seven-GB ARM runner may have less than 4 GB free. Test a smaller
+        # context on this host if necessary. Never override physical readings.
+        profiles.append(["--context","2048","--concurrency","1","--reserve-mib","512"])
+    for options in profiles:
+        plan = json.loads(launch("plan",name,*options))
+        print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
+              "available",plan["ram_available"],"reasons",plan["reasons"],flush=True)
+        if plan["fit"] == "likely":
+            return plan,options
+    raise RuntimeError("insufficient measured memory or disk on this runner")
+
+
 def exercise(cmd, directory, env, name):
     engine = CATALOG[name]["engine"]
     home = directory / ("data-" + name)
@@ -82,12 +98,12 @@ def exercise(cmd, directory, env, name):
              "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
              "sys.argv=[sys.argv[2]]; runpy.run_path(sys.argv[0],run_name='__main__')",
              app, desktop_probe], env=env, cwd=directory)
-    plan = json.loads(launch("plan", name, "--context", "4096", "--concurrency", "1"))
+    plan, workload = workload_options(launch, name, sys.platform)
     require(plan["fit"] == "likely" and plan["sha256"] == CATALOG[name]["sha256"], "preflight refused")
     print("Installed plan", sys.platform, name, plan["ram_needed"], plan["sha256"], flush=True)
     for attempt in range(3):
         try:
-            launch("fetch", name, "--accept-license", "Apache-2.0")
+            launch("fetch", name, *workload, "--accept-license", "Apache-2.0")
             break
         except subprocess.CalledProcessError as exc:
             print("Fetch exit", exc.returncode, "attempt", attempt+1, flush=True)
@@ -104,7 +120,7 @@ def exercise(cmd, directory, env, name):
     require(not (home / "codex/config.toml").exists(), "profile retained")
     key = launch("key").strip()
     options = ["--tuning-seconds","2"] if engine == "magnitude" else []
-    worker = subprocess.Popen([*arguments, "serve", name, "--port", str(port), *options],
+    worker = subprocess.Popen([*arguments, "serve", name, *workload, "--port", str(port), *options],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               env=env, cwd=directory)
     try:
@@ -141,10 +157,10 @@ def exercise(cmd, directory, env, name):
                   f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
         require(not errors, "installed interoperability failure")
         if engine == "magnitude":
-            check = json.loads(launch("calibrate", name, "--port", str(port), "--rounds", "2"))
+            check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
             require(check["worker_sha256"] == cli_binary["sha256"] and check["sha256"] == plan["sha256"]
                     and check["timing"]["attempts"] == 2, "missing local calibration")
-            restored = json.loads(launch("plan", name, *options))
+            restored = json.loads(launch("plan", name, *workload, *options))
             require(restored.get("calibration") == check["timing"], "installed calibration lost")
             print("Installed calibration", name, check["timing"], flush=True)
     finally:
@@ -174,7 +190,8 @@ def main():
             "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "SYSTEMROOT", "WINDIR", "COMSPEC",
             "PATHEXT", "LC_ALL", "SYSTEMDRIVE", "LD_LIBRARY_PATH")}
         cmd, uninstall = install(pkg, root, env)
-        homes = [exercise(cmd, root, env, m) for m in ("qwen3-06b", "qwen35-08b")]
+        order = ("qwen35-08b","qwen3-06b") if sys.platform == "darwin" else ("qwen3-06b","qwen35-08b")
+        homes = [exercise(cmd, root, env, m) for m in order]
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")

@@ -16,9 +16,12 @@ From the repository root, with Python 3.11 or newer, no dependencies or weights 
 
 ```sh
 python3 -m reflow plan qwen3-06b --context 4096 --concurrency 4 --ram-mib 8192
+python3 -m reflow compare --context 32768 --concurrency 1
 ```
 
-That plan reserves 1.75 GiB for dense KV alone. Change the number of parallel requests to see the cost. Omit `--ram-mib` to read currently available RAM. Workload fit is an estimate. It includes a system reserve and working space. `estimated_slot_limit` gives the largest memory-feasible count up to 32 at the same context, device and reserve. It makes no prediction about speed. A missing measurement stays unknown. Nothing is downloaded by this command.
+The first plan reserves 1.75 GiB for dense KV alone. Change the number of parallel requests to see the cost. Omit `--ram-mib` to read currently available RAM. Workload fit is an estimate. It includes a system reserve and working space. `estimated_slot_limit` gives the largest memory-feasible count up to 32 at the same context, device and reserve. It makes no prediction about speed. A missing measurement stays unknown. Nothing is downloaded by this command.
+
+The comparison shows each catalog model's memory estimate and a separate CPU task observation tied to its exact weight digest. It only suggests a Codex candidate for a matching tested workload that fits. Qwen3.5 0.8B failed the ordered tool task on all three APIs. Qwen3.5 4B completed real disconnected Codex file tasks but made arithmetic errors. These checks cannot rank general coding ability.
 
 ## Use a local model
 

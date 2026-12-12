@@ -13,10 +13,10 @@ from http.client import HTTPException
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, agent, client
+from . import __version__, agent, client, guidance
 from .engine import worker, executable, check_tuning
 from .models import CATALOG, MiB, Library, private_dir, token, digest
-from .plan import Workload, local_plan
+from .plan import Workload, available_ram, gpu_info, local_plan
 from .server import Gateway, endpoint, serve
 
 
@@ -58,7 +58,8 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
                 and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
-            "license": spec["license"], "tuning_seconds": tuning_seconds, **result}
+            "license": spec["license"], "tuning_seconds": tuning_seconds,
+            "agent_observation": guidance.observation(spec["sha256"]), **result}
 
 
 async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,
@@ -100,16 +101,18 @@ def parser():
     add.add_argument("file", type=Path)
     add.add_argument("--sha256", required=True)
     add.add_argument("--accept-license", required=True, metavar="LICENSE_ID")
-    for verb in ("plan", "fetch", "serve", "calibrate", "chat", "connect"):
+    for verb in ("compare", "plan", "fetch", "serve", "calibrate", "chat", "connect"):
         cmd = commands.add_parser(verb)
-        cmd.add_argument("name", **({"choices": sorted(CATALOG)} if verb == "fetch" else {}))
-        if verb in ("plan", "fetch", "serve", "calibrate"):
-            cmd.add_argument("--context", type=int, default=4096, help="tokens per conversation, including output")
+        if verb != "compare":
+            cmd.add_argument("name", **({"choices": sorted(CATALOG)} if verb == "fetch" else {}))
+        if verb in ("compare", "plan", "fetch", "serve", "calibrate"):
+            cmd.add_argument("--context", type=int, default=32768 if verb == "compare" else 4096,
+                             help="tokens per conversation, including output")
             cmd.add_argument("--concurrency", type=int, default=1)
             cmd.add_argument("--prefill", type=int, default=256)
             cmd.add_argument("--reserve-mib", type=int, default=1024)
             cmd.add_argument("--device", choices=("cpu", "metal", "cuda"), default="cpu")
-        if verb == "plan":
+        if verb in ("compare","plan"):
             cmd.add_argument("--ram-mib", type=int)
             cmd.add_argument("--vram-mib", type=int)
         if verb in ("fetch", "serve"):
@@ -158,8 +161,15 @@ def dispatch(a):
     if a.cmd == "key":
         print(token(home))
         return
-    if a.cmd in ("fetch", "plan", "serve", "calibrate"):
+    if a.cmd in ("compare", "fetch", "plan", "serve", "calibrate"):
         work = Workload(a.context, a.concurrency, a.prefill, a.reserve_mib * MiB)
+    if a.cmd == "compare":
+        ram = available_ram() if a.ram_mib is None else a.ram_mib * MiB
+        vram = None if a.vram_mib is None else a.vram_mib * MiB
+        if a.device == "cuda" and vram is None:
+            vram = (gpu_info() or {}).get("free")
+        plans = [describe(home, name, work, a.device, ram, vram) for name in CATALOG]
+        return emit(guidance.compare(plans, work, a.device))
     if a.cmd == "plan":
         return emit(describe(home, a.name, work, a.device,
                              None if a.ram_mib is None else a.ram_mib * MiB,

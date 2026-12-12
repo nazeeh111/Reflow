@@ -53,7 +53,10 @@ Use the same context and concurrency throughout. The context includes output. Th
 ```sh
 reflow plan qwen35-08b --context 4096 --concurrency 2
 reflow catalog
+reflow compare --context 32768 --concurrency 1
 ```
+
+The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The smaller 0.8B worker missed the two-call test on all three APIs. The desktop shows each model's observed limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
 
 Review license terms on the publisher's model page before accepting them. [0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF), [2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and [4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) use Qwen3.5 Q4_K_M in Magnitude. [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) uses Q8_0 on the portable worker. Selecting a different model changes both quality and cost. It cannot establish a serving gain.
 
