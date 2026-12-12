@@ -78,3 +78,26 @@ python3 -m research.analyze work/clean.jsonl
 ```
 
 This small replay compares token IDs and full-logit fingerprints with fresh contexts after interrupted prefill and decode, including a surviving request and prefix reuse. For a new comparative study, omit the seed, use three integrity runs and at least five paired rounds across `serial batched prefix chunked`. Include all incomplete phases and restart attempts. A second [integrity replay](../evidence/mac/recheck.jsonl) includes a surviving live request and the same seed. The [archived clean checkout](../evidence/mac/clean-commit) and its [raw replay](../evidence/mac/clean-mixed.jsonl) record an earlier revision.
+
+## Offline simulation
+
+The [scenario study](../research/SCENARIOS.md) uses a separate event simulator. Downloading weights, configuring a GPU, and running the desktop are unnecessary for this check. Open `evidence/simulation/results.html` in a local browser to switch between conditions and phases. No server or network connection is needed.
+
+Run the following from a full checkout for exact re-execution. The summary rebuilds every tuning decision and both directions of every paired evaluation from the recorded seeds before printing results. It can take several minutes.
+
+```sh
+python3 -m research.sim_check
+python3 -m unittest tests.test_simulation tests.test_sim_results tests.test_ownership
+python3 -m research.sim_summary evidence/simulation/replays.jsonl
+python3 -m tools.result_view --check
+```
+
+The [TLA+ replay](../research/ownership/README.md) separately requires Java and the pinned checker. To generate a new experiment on unchanged sources, use a new output file in the ignored work directory.
+
+```sh
+mkdir -p work
+python3 -m research.sim_study --write work/new-simulation.jsonl
+python3 -m research.sim_summary work/new-simulation.jsonl
+```
+
+Keep generated trials separate from the frozen publication. The [workflow](../.github/workflows/simulation.yml) replays the published data offline. Only an explicitly selected initial draw on a revision without a published ledger creates new inputs.

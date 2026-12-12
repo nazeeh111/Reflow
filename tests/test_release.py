@@ -77,6 +77,9 @@ class Release(unittest.TestCase):
             report = json.loads((dest/"CHECKS.json").read_bytes())
             self.assertEqual((report["source"],report["verification_run"],report["build"]), (sha,45,17))
             self.assertEqual(len(report["installers"]),3)
+            self.assertEqual((dest/"RESULTS.html").read_bytes(),
+                             (Path(__file__).resolve().parents[1]/"evidence/simulation/results.html").read_bytes())
+            self.assertIn(digest(dest/"RESULTS.html")+"  RESULTS.html", (dest/"SHA256SUMS").read_text())
             self.assertEqual(report["installers"][asset.name]["checks"],records())
             self.assertIn(digest(dest/"CHECKS.json")+"  CHECKS.json", (dest/"SHA256SUMS").read_text())
             with self.assertRaisesRegex(ValueError,"exact bytes tested"):

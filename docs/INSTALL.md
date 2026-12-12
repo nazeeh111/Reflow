@@ -10,6 +10,8 @@ Download the installer, `SHA256SUMS`, `CHECKS.json` and `SOURCE.txt` from the sa
 
 The checksum list also covers `CHECKS.json`. That file binds the installer digest to the source revision and the two GitHub Actions run numbers for building and verifying it. It lists the weight and worker hashes, context, prefill, concurrency and three mixed rounds per tested path. Each cancellation pass requires one observed interruption and an unchanged follow-up result. A missing second lookup is a failed model answer. A worker marked `unqualified for capacity` did not complete that test.
 
+To inspect the evidence offline, download the optional `RESULTS.html` and check its digest on the same list. Open the file in a browser and select the scenario and phase. All tables are embedded. The report uses no scripts or network requests.
+
 ### macOS 15 or newer on Apple Silicon
 
 The [upstream Apple platform requirements](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/docs/compatibility.md) apply. Use a current Python with Tk, such as the universal installer from [Python.org](https://www.python.org/downloads/macos/). Confirm that `python3 -m tkinter` opens a window. Then verify the package.

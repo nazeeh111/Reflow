@@ -8,6 +8,8 @@ A [second rehearsal](installer-rehearsal.json) retained the Mac Magnitude capaci
 
 The [last CPU package rehearsal](installer-candidate.json) includes both workers on Apple Silicon. The corresponding [fresh-checkout controls](mac/candidate.jsonl) and [timing results](mac/candidate-summary.json) used the separate x86-64 library probe.
 
+The [separate simulation](../docs/simulation.md) has its own [receipt](simulation/receipt.json), [raw ledger](simulation/replays.jsonl), [summary](simulation/summary.json) and [offline report](simulation/results.html). Its synthetic task credit cannot be pooled with actual inference. The [model checker results](simulation/ownership.json) include all seven deliberately broken cases.
+
 Each Linux file below comes from a separate public test job. Numbers in the last column count JSON lines, including configuration and control records. The job result is the workflow exit status. A successful measurement job can contain wrong answers or no deadline credits. Several agent jobs intentionally return failure on an incorrect answer. Keep all observations when regrading.
 
 The [publisher](../tools/report.py) emits numbered segments and a SHA-256 over the complete synthetic ledger. The index records that digest, the original filename and the Git revision. `python3 -m research.receipts --history` verifies the checked-in files and revision ancestry without contacting GitHub. It does not authenticate GitHub itself. For an external cross-check, compare the matching job's `LEDGER` line with the index while its logs are available. Artifact and log retention are finite.

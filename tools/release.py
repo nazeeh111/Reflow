@@ -126,6 +126,11 @@ def assemble(artifacts, dest, sha, *, checks, build, verification_run):
     report = dict(source=sha,build=build,verification_run=verification_run,installers=installers)
     (dest / "CHECKS.json").write_bytes((json.dumps(report,indent=2,sort_keys=True)+"\n").encode())
     hashes["CHECKS.json"] = digest(dest / "CHECKS.json")
+    from tools.result_view import ROOT, render
+    page = render().encode()
+    require(page == (ROOT/"simulation/results.html").read_bytes(), "unverified research report")
+    (dest / "RESULTS.html").write_bytes(page)
+    hashes["RESULTS.html"] = digest(dest / "RESULTS.html")
     (dest / "SOURCE.txt").write_bytes((sha+"\n").encode())
     hashes["SOURCE.txt"] = digest(dest / "SOURCE.txt")
     (dest / "SHA256SUMS").write_bytes("".join(f"{hashes[n]}  {n}\n" for n in sorted(hashes)).encode())

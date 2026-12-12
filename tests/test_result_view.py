@@ -1,0 +1,118 @@
+"""Audit the independent, script-free report using the distributed bytes."""
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import unittest
+
+from tools.result_view import CASES, POLICIES, render
+
+ROOT = Path(__file__).resolve().parents[1]/"evidence"
+
+
+class Reader(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.stack, self.choices, self.labels = [], {}, []
+        self.tables, self.images = {}, []
+        self.text = []
+
+    def handle_starttag(self,tag,attrs):
+        attr = dict(attrs)
+        if tag=="input":
+            assert attr["type"]=="radio" and attr["id"] not in self.choices
+            self.choices[attr["id"]] = (attr["name"], "checked" in attr, tuple(self.stack))
+        if tag=="label":
+            self.labels.append(attr["for"])
+        if attr.get("class")=="panels":
+            self.container = tuple(self.stack)
+        if tag=="table":
+            label=attr["aria-label"]
+            assert label not in self.tables
+            self.table = self.tables[label] = []
+        if tag=="tr":
+            self.row = []
+            self.table.append(self.row)
+        if tag in ("td","th"):
+            self.text = []
+        if attr.get("role")=="img":
+            self.images.append((attr["aria-label"],[]))
+        if tag=="i" and "style" in attr:
+            self.images[-1][1].append(int(re.fullmatch(r"flex:(\d+) 0 0",attr["style"])[1]))
+        if tag not in ("meta","input"):
+            self.stack.append((tag,attr.get("class")))
+
+    def handle_data(self,text):
+        self.text.append(text)
+
+    def handle_endtag(self,tag):
+        if tag in ("td","th"):
+            self.row.append("".join(self.text))
+        if self.stack.pop()[0]!=tag:
+            raise ValueError("incorrect nesting")
+
+
+class OfflineReport(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = (ROOT/"simulation/results.html").read_text(encoding="utf-8")
+        cls.data = json.loads((ROOT/"simulation/summary.json").read_bytes())
+        cls.report = Reader()
+        cls.report.feed(cls.page)
+        cls.report.close()
+
+    def test_no_network_or_script_and_all_states_selectable(self):
+        self.assertEqual(self.page,render())
+        self.assertNotIn("@@",self.page)
+        self.assertLess(len(self.page.encode()),1024*1024)
+        self.assertIn("default-src 'none'; script-src 'none'",self.page)
+        self.assertNotRegex(self.page,r"(?i)\b(src|href|action|on\w+)\s*=|https?://|url\(|<script|<iframe|@import")
+        self.assertIn(self.data["ledger"],self.page)
+        self.assertFalse(self.report.stack)
+        self.assertEqual(set(CASES),set(self.data["cases"]))
+        self.assertEqual(len(self.report.tables),29)
+        self.assertEqual(len(self.report.choices),8)
+        self.assertCountEqual(self.report.choices.keys(),self.report.labels)
+        for key in (*CASES,"cold","warm"):
+            group,checked,parent=self.report.choices["pick-"+key]
+            self.assertEqual(group,"scenario" if key in CASES else "phase")
+            self.assertEqual(checked,key in ("reference","warm"))
+            self.assertEqual(parent,self.report.container)
+            self.assertEqual(self.page.count(f"#pick-{key}:checked ~ .panels .{key}"+"{display:block}"),1)
+            if key in CASES:
+                self.assertEqual(self.page.count(f'class="condition {key}"'),1)
+            else:
+                self.assertEqual(self.page.count(f'class="phase {key}"'),6)
+
+    def test_every_bar_time_and_denominator(self):
+        self.assertEqual(len(self.report.images),84)
+        bars=iter(self.report.images)
+        for key,(name,_) in CASES.items():
+            for phase in ("cold","warm"):
+                label=f"{name}, {phase}"
+                data=self.data["cases"][key]["phases"][phase]
+                tbl=self.report.tables["Simulated task outcomes, "+label]
+                config=self.report.tables["Selected policies and operation costs, "+label]
+                self.assertEqual(len(tbl),8)
+                self.assertEqual(len(config),8)
+                for i,(policy,display) in enumerate(POLICIES.items(),start=1):
+                    text,parts=next(bars)
+                    obs=data[policy]
+                    a,b,c=parts
+                    self.assertEqual((a,b,c),(obs["credit"],obs["offered"]-obs["credit"]-obs["rejected"],
+                                                obs["rejected"]))
+                    self.assertEqual(a+b+c,992)
+                    self.assertEqual(text,f"{a} on time, {b} other completions, {c} rejected")
+                    self.assertEqual(tbl[i][:4],[display,"",str(a),str(c)])
+                    for cell,field in ((tbl[i][4],"p95_ms"),(tbl[i][5],"queue_p95_ms"),
+                                       (config[i][5],"tokens_s"),(config[i][6],"first_p95_ms")):
+                        self.assertEqual(float(cell.removesuffix(" ms").replace(",","")),round(obs[field],2))
+                    self.assertEqual(int(tbl[i][-1].replace(",",""))*1048576,obs["peak_bytes"])
+                if key in ("tight","pinned"):
+                    probes=self.report.tables["Memory return probes, "+label]
+                    self.assertEqual([int(row[1]) for row in probes[1:]],
+                                     [data[k]["credit"] for k in ("large_off","large_adaptive","small_off","small_adaptive")])
+                    self.assertEqual(int(probes[2][-1].replace(",","")),10752 if key=="tight" and phase=="warm" else 0)
+        cpu=self.report.tables["Recorded CPU warm bursts"]
+        self.assertEqual(cpu[1][1:],["28/48","43/48","15.31 s","9.53 s","[+2.17, +2.83]"])
+        self.assertEqual(cpu[2][1:],["27/48","38/48","16.01 s","8.23 s","[+1.33, +2.33]"])

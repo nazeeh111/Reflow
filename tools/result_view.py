@@ -1,0 +1,187 @@
+"""Render readable HTML with native controls, no scripts or remote resources."""
+from __future__ import annotations
+
+import argparse
+from html import escape
+import json
+from pathlib import Path
+
+from research.measure import file_hash
+from research.simulation import require
+
+ROOT = Path(__file__).resolve().parents[1]/"evidence"
+CASES = {
+    "reference": ("Reference", "Reference assumptions"),
+    "tight": ("Tight memory", "A returned slab restores physical space"),
+    "pinned": ("Pinned memory", "Releasing a slab restores no space"),
+    "no_saving": ("No graph benefit", "Each replay costs as much as eager execution"),
+    "slow_capture": ("Slow capture", "Capture exceeds the polling limit"),
+    "reverse_ties": ("Reverse ties", "Reference settings with simultaneous arrivals reversed"),
+}
+POLICIES = {"serial":"Serial", "batch":"Batching", "chunk":"Small chunks", "prefix":"Prefix reuse",
+            "graphs":"Fixed graphs", "fixed_joint":"Graphs + reuse", "adaptive":"Adaptive"}
+PROBES = {"large_off":"1,024 · eager", "large_adaptive":"1,024 · adaptive",
+          "small_off":"256 · eager", "small_adaptive":"256 · adaptive"}
+MIB = 1 << 20
+
+
+def fmt(n):
+    return f"{n:,.2f}".rstrip("0").rstrip(".")
+
+
+def signed(n):
+    return ("+" if n>0 else "") + fmt(n)
+
+
+def interval(pair):
+    return "[" + ", ".join(map(signed,pair)) + "]"
+
+
+def bar(s):
+    on, other, rejected = s["credit"], s["completed"]-s["credit"], s["rejected"]
+    require(min(on,other,rejected)>=0 and on+other+rejected==s["offered"], "lost arrival")
+    label = f"{on} on time, {other} other completions, {rejected} rejected"
+    parts = (f'<i class="{css}" style="flex:{int(n)} 0 0"></i>'
+             for css,n in (("on",on),("other",other),("rejected",rejected)))
+    return f'<div class="bar" role="img" aria-label="{label}">'+"".join(parts)+"</div>"
+
+
+def table(title, columns, rows):
+    out = [f'<table aria-label="{escape(title)}"><thead><tr>']
+    out.extend(f'<th scope="col">{escape(col)}</th>' for col in columns)
+    out.append('</tr></thead><tbody>')
+    for row in rows:
+        style = ' class="emphasize"' if row[0]=="Adaptive" else ""
+        out.append(f'<tr{style}><th scope="row">{escape(row[0])}</th>')
+        for label,value in zip(columns[1:],row[1:],strict=True):
+            if label=="Outcomes":
+                out.append(f'<td class="barcell">{bar(value)}</td>')
+            else:
+                out.append(f'<td data-label="{escape(label)}">{escape(str(value))}</td>')
+        out.append('</tr>')
+    out.append('</tbody></table>')
+    return "\n".join(out)
+
+
+def breakdown(key, phase, case):
+    selected = case["phases"][phase]
+    rows, settings = [], []
+    for policy, name in POLICIES.items():
+        s = selected[policy]
+        rows.append([name,s,fmt(s["credit"]),fmt(s["rejected"]),fmt(s["p95_ms"])+" ms",
+                     fmt(s["queue_p95_ms"])+" ms",fmt(s["peak_bytes"]/MIB)])
+        sizes = [x[1:] for x in case["settings"][policy].split("-")[:3]]
+        settings.append([name," / ".join(sizes),fmt(s["capture_us"]/1000)+" ms",fmt(s["replay"]),
+                         fmt(s["poll_max_us"]/1000)+" ms",fmt(s["tokens_s"]),fmt(s["first_p95_ms"])+" ms"])
+    label = f"{CASES[key][0]}, {phase}"
+    t = table(f"Simulated task outcomes, {label}",
+              ["Policy","Outcomes","On time","Rejected","p95 total","p95 queue","Peak MiB"], rows)
+    config = table(f"Selected policies and operation costs, {label}",
+                   ["Policy","Batch / chunk / pages","Capture time","Replays","Peak poll","Output tok/s","p95 first"],
+                   settings)
+    baseline = case["best_fixed"]
+    diff = case["compared"][phase][baseline+"_to_adaptive"]
+    panels = " and ".join(interval(p["paired_95"]) for p in diff["panels"])
+    result = f"""<section class="phase {phase}" aria-label="{label}">
+{t}
+<div class="insight">
+<div class="row"><h2>Adaptive compared with {POLICIES[baseline].lower()}</h2>
+<span class="effect">{signed(diff['gained']-diff['lost'])} timely tasks</span></div>
+<p>{diff['gained']} became timely · {diff['lost']} lost credit · {diff['lost_valid']} valid completions lost · {diff['changed_hits']} had different cache hits</p>
+<p class="sub">Mean change per 31 offers {signed(diff['mean'])} · Paired 95% interval {interval(diff['paired_95'])} · Panels {panels}</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+{config}
+</details>"""
+    if "large_adaptive" in selected:
+        probes = []
+        for policy, name in PROBES.items():
+            s = selected[policy]
+            probes.append([name,fmt(s["credit"]),fmt(s["rejected"]),fmt(s["release_us"]/1000)+" ms",
+                           fmt(s["returned"]/MIB)])
+        slabs = table(f"Memory return probes, {label}",
+                      ["Control","On time","Rejected","Attempt time","Total MiB returned"], probes)
+        result += f"""
+<details><summary>What happens to the 336 MiB slab?</summary>
+<p class="sub">All four controls use eight slots, prefix reuse and 448 initial pages. These probes are separate from tuning. The larger chunk allows a release attempt during warm preparation. A pinned allocation earns zero additional space. Times and returned bytes sum over all 32 streams.</p>
+{slabs}
+</details>"""
+    return result+"\n</section>"
+
+
+def measured(root):
+    rows = []
+    for key,name in (("four","Prior burst"),("primed","Serial priming")):
+        data = json.loads((root/"serving"/(key+"-summary.json")).read_bytes())
+        row = [name]
+        timings = []
+        for n in (2,4):
+            metric = data["metrics"][f"reuse-{n}-warm"]
+            require(metric["arrivals"]==metric["correct"]==48, "changed measured cohort")
+            row.append(f"{metric['credited']}/48")
+            timings.append(fmt(metric["queue_ms"]["p95"]/1000)+" s")
+        change = [-v for v in reversed(data["two_minus_four"]["reuse-warm"]["paired_95"])]
+        rows.append([*row,*timings,interval(change)])
+    return table("Recorded CPU warm bursts",
+                 ["History","Two active","Four active","p95 queue, two","p95 queue, four","95% change per 8"], rows)
+
+
+def render(root=ROOT):
+    location = root/"simulation"
+    receipt = json.loads((location/"receipt.json").read_bytes())
+    ledger = location/"replays.jsonl"
+    report = location/"summary.json"
+    require(receipt["hardware"] is False and receipt["summary"]==file_hash(report)
+            and receipt["sha256"]==file_hash(ledger),"unverified simulation data")
+    summary = json.loads(report.read_bytes())
+    require(summary["simulated"] and not summary["hardware_measurement"] and not summary["promotion"]
+            and summary["ledger"]==receipt["sha256"] and set(summary["cases"])==set(CASES),
+            "incorrect source type or scenario set")
+    with ledger.open("rb") as f:
+        cfg = json.loads(f.readline())["frozen"]
+    profiles = {v["name"]:v for v in cfg["scenarios"]}
+    controls, selectors, panels = [], [], []
+
+    def choice(group, code, label, active):
+        checked = " checked" if active else ""
+        controls.append(f'<input type="radio" id="pick-{code}" name="{group}"{checked}>'
+                        f'<label for="pick-{code}">{label}</label>')
+        selectors.append(f'#pick-{code}:checked ~ .panels .{code}{{display:block}}')
+
+    for key,(name,note) in CASES.items():
+        choice("scenario", key, name, key=="reference")
+        cost, case = profiles[key], summary["cases"][key]
+        offers = case["phases"]["warm"]["serial"]["offered"]
+        panels.append(f'<div class="condition {key}">')
+        panels.append(f'<p class="sub">{note} · {fmt(cost["room"]/MIB)} MiB headroom · '
+                      f'{fmt(cost["capture"]/1000)} ms per capture · {fmt(offers)} scored offers per row</p>')
+        panels.append('<div class="legend"><span><i></i>Assumed valid and on time</span>'
+                      '<span><i class="other"></i>Other completions</span>'
+                      '<span><i class="rejected"></i>Rejected</span></div>')
+        panels.extend(breakdown(key,phase,case) for phase in ("cold","warm"))
+        panels.append('</div>')
+    controls.append('<span class="break"></span>')
+    for phase in ("cold","warm"):
+        choice("phase", phase, phase.capitalize(), phase=="warm")
+    page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
+    values = dict(SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
+                  PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])
+    for name,value in values.items():
+        marker = f"@@{name}@@"
+        require(page.count(marker)==1, "invalid report template")
+        page = page.replace(marker,value)
+    return page
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check",action="store_true",help="compare with the distributed page")
+    opts = parser.parse_args()
+    output = ROOT/"simulation/results.html"
+    body = render().encode()
+    if opts.check:
+        require(output.read_bytes()==body,"offline view differs from the verified results")
+    else:
+        output.write_bytes(body)
+    print(file_hash(output),output.name)

@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Reflow · Scheduling results</title>
+<style>
+:root{color-scheme:light dark;--paper:#f8f8f4;--ink:#152c31;--muted:#496065;--line:#d5dcd9;--accent:#066a62;--late:#acc3bf;--deny:#c66539;--tint:#e6f1ed}
+@media(prefers-color-scheme:dark){:root{--paper:#121e22;--ink:#e9f3f1;--muted:#adc1c3;--line:#375056;--accent:#59cabb;--late:#527977;--deny:#ec956b;--tint:#1e383a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1110px,94%);margin:0 auto;padding:26px 0 42px}
+header,.row,.legend,.title{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--ink);padding-bottom:16px}
+strong,h1,h2,th{font-weight:600}
+header strong{font-size:20px;letter-spacing:-.7px}
+header span,.kicker,footer{color:var(--muted);font:12px/1.6 ui-monospace,monospace;letter-spacing:.05em}
+header span,.kicker{text-transform:uppercase}
+.kicker{color:var(--accent)}
+.title{align-items:end;margin:28px 0 12px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.04em;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.025em}
+fieldset{border:0;min-width:0;margin:0;padding:0}
+legend,.controls input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.controls label{display:inline-flex;align-items:center;min-height:44px;padding:7px 13px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.controls input:checked+label{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.controls input:focus-visible+label,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.break{margin-left:auto}
+.panels{flex-basis:100%;min-width:0}
+.condition,.phase{display:none}
+#pick-reference:checked ~ .panels .reference{display:block}
+#pick-tight:checked ~ .panels .tight{display:block}
+#pick-pinned:checked ~ .panels .pinned{display:block}
+#pick-no_saving:checked ~ .panels .no_saving{display:block}
+#pick-slow_capture:checked ~ .panels .slow_capture{display:block}
+#pick-reverse_ties:checked ~ .panels .reverse_ties{display:block}
+#pick-cold:checked ~ .panels .cold{display:block}
+#pick-warm:checked ~ .panels .warm{display:block}
+.condition>.sub{margin-top:8px}
+.legend{justify-content:start}
+.legend{margin-top:18px;gap:20px;color:var(--muted);font-size:13px}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+i{display:inline-block;background:var(--accent)}
+.legend i{height:10px;width:10px;border-radius:2px}
+.other{background:var(--late)}
+.rejected{background:var(--deny)}
+.sub{color:var(--muted);font-size:14px;max-width:82ch}
+.bar{width:100%;height:17px;display:flex;border-radius:3px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0 16px}
+th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{font-size:12px;color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+.barcell{width:29%;min-width:154px}
+tr.emphasize th{color:var(--accent)}
+.insight{background:var(--tint);padding:17px 20px;border-radius:6px;margin:18px 0}
+.insight p{max-width:100%;margin-top:5px}
+.effect{font-size:24px;font-weight:600;letter-spacing:-.02em}
+summary{cursor:pointer;font-weight:600;padding:14px 0}
+details{border-top:1px solid var(--line)}
+#measured{margin-top:36px;border-top:1px solid var(--ink);padding-top:22px}
+#measured p{margin-top:6px}
+footer{padding-top:24px;overflow-wrap:anywhere;letter-spacing:0}
+code{font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:975px){
+ main{width:92%}
+ table,tbody{display:block}
+ thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;width:1px}
+ tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;padding:13px 0;border-bottom:1px solid var(--line)}
+ th,td,th:last-child,td:last-child{display:block;border:0;text-align:left;padding:0;white-space:normal;overflow-wrap:anywhere}
+ tbody th{grid-column:1/-1}
+ .barcell{grid-column:1/-1;width:100%;min-width:0}
+ td:not(.barcell):before{display:block;content:attr(data-label);font-size:12px;color:var(--muted)}
+ .bar{height:13px}
+ .title{align-items:start;gap:16px}
+ .break{flex-basis:100%;height:0}
+ .controls label{padding:7px 11px}
+ .legend{gap:9px 18px}
+}
+@media print{
+ .controls input:not(:checked)+label,.break{display:none}
+ .bar,.controls label{print-color-adjust:exact}
+ .insight,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Reflow</strong><span>Runtime research &nbsp; / &nbsp; Offline report</span></header>
+<section>
+<div class="title">
+<div><span class="kicker">Simulation · No GPU measurement</span><h1>Which tasks met the deadline?</h1></div>
+</div>
+<fieldset>
+<legend>Choose the simulation scenario and phase</legend>
+<div class="controls">
+<input type="radio" id="pick-reference" name="scenario" checked><label for="pick-reference">Reference</label>
+<input type="radio" id="pick-tight" name="scenario"><label for="pick-tight">Tight memory</label>
+<input type="radio" id="pick-pinned" name="scenario"><label for="pick-pinned">Pinned memory</label>
+<input type="radio" id="pick-no_saving" name="scenario"><label for="pick-no_saving">No graph benefit</label>
+<input type="radio" id="pick-slow_capture" name="scenario"><label for="pick-slow_capture">Slow capture</label>
+<input type="radio" id="pick-reverse_ties" name="scenario"><label for="pick-reverse_ties">Reverse ties</label>
+<span class="break"></span>
+<input type="radio" id="pick-cold" name="phase"><label for="pick-cold">Cold</label>
+<input type="radio" id="pick-warm" name="phase" checked><label for="pick-warm">Warm</label>
+<div class="panels" aria-live="polite">
+<div class="condition reference">
+<p class="sub">Reference assumptions · 1,200 MiB headroom · 32 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="Reference, cold">
+<table aria-label="Simulated task outcomes, Reference, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="697 on time, 286 other completions, 9 rejected"><i class="on" style="flex:697 0 0"></i><i class="other" style="flex:286 0 0"></i><i class="rejected" style="flex:9 0 0"></i></div></td>
+<td data-label="On time">697</td>
+<td data-label="Rejected">9</td>
+<td data-label="p95 total">2,026.44 ms</td>
+<td data-label="p95 queue">1,172.61 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="744 on time, 240 other completions, 8 rejected"><i class="on" style="flex:744 0 0"></i><i class="other" style="flex:240 0 0"></i><i class="rejected" style="flex:8 0 0"></i></div></td>
+<td data-label="On time">744</td>
+<td data-label="Rejected">8</td>
+<td data-label="p95 total">1,850.38 ms</td>
+<td data-label="p95 queue">1,078.8 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">-181 timely tasks</span></div>
+<p>0 became timely · 181 lost credit · 30 valid completions lost · 51 had different cache hits</p>
+<p class="sub">Mean change per 31 offers -5.66 · Paired 95% interval [-6.44, -4.81] · Panels [-7, -4.75] and [-6.56, -4.19]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Reference, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">12,922</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">361.43</td>
+<td data-label="p95 first">1,278.9 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">12,318</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">387.87</td>
+<td data-label="p95 first">1,129.67 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="Reference, warm">
+<table aria-label="Simulated task outcomes, Reference, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="723 on time, 263 other completions, 6 rejected"><i class="on" style="flex:723 0 0"></i><i class="other" style="flex:263 0 0"></i><i class="rejected" style="flex:6 0 0"></i></div></td>
+<td data-label="On time">723</td>
+<td data-label="Rejected">6</td>
+<td data-label="p95 total">1,960.49 ms</td>
+<td data-label="p95 queue">1,132.81 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="832 on time, 155 other completions, 5 rejected"><i class="on" style="flex:832 0 0"></i><i class="other" style="flex:155 0 0"></i><i class="rejected" style="flex:5 0 0"></i></div></td>
+<td data-label="On time">832</td>
+<td data-label="Rejected">5</td>
+<td data-label="p95 total">1,569.13 ms</td>
+<td data-label="p95 queue">831.86 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="815 on time, 171 other completions, 6 rejected"><i class="on" style="flex:815 0 0"></i><i class="other" style="flex:171 0 0"></i><i class="rejected" style="flex:6 0 0"></i></div></td>
+<td data-label="On time">815</td>
+<td data-label="Rejected">6</td>
+<td data-label="p95 total">1,638.67 ms</td>
+<td data-label="p95 queue">910.53 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">-17 timely tasks</span></div>
+<p>0 became timely · 17 lost credit · 1 valid completions lost · 32 had different cache hits</p>
+<p class="sub">Mean change per 31 offers -0.53 · Paired 95% interval [-0.88, -0.22] · Panels [-1, -0.12] and [-1.06, -0.06]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Reference, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">13,023</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">366.71</td>
+<td data-label="p95 first">1,233.89 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">12,330</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">408.71</td>
+<td data-label="p95 first">861.26 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">3,872 ms</td>
+<td data-label="Replays">11,642</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">400.2</td>
+<td data-label="p95 first">970.67 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+<div class="condition tight">
+<p class="sub">A returned slab restores physical space · 1,000 MiB headroom · 32 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="Tight memory, cold">
+<table aria-label="Simulated task outcomes, Tight memory, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="458 on time, 485 other completions, 49 rejected"><i class="on" style="flex:458 0 0"></i><i class="other" style="flex:485 0 0"></i><i class="rejected" style="flex:49 0 0"></i></div></td>
+<td data-label="On time">458</td>
+<td data-label="Rejected">49</td>
+<td data-label="p95 total">2,615.42 ms</td>
+<td data-label="p95 queue">1,541.13 ms</td>
+<td data-label="Peak MiB">936</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="524 on time, 424 other completions, 44 rejected"><i class="on" style="flex:524 0 0"></i><i class="other" style="flex:424 0 0"></i><i class="rejected" style="flex:44 0 0"></i></div></td>
+<td data-label="On time">524</td>
+<td data-label="Rejected">44</td>
+<td data-label="p95 total">2,507.93 ms</td>
+<td data-label="p95 queue">1,404.12 ms</td>
+<td data-label="Peak MiB">936</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="495 on time, 445 other completions, 52 rejected"><i class="on" style="flex:495 0 0"></i><i class="other" style="flex:445 0 0"></i><i class="rejected" style="flex:52 0 0"></i></div></td>
+<td data-label="On time">495</td>
+<td data-label="Rejected">52</td>
+<td data-label="p95 total">2,692.91 ms</td>
+<td data-label="p95 queue">1,577.75 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">-29 timely tasks</span></div>
+<p>1 became timely · 30 lost credit · 11 valid completions lost · 6 had different cache hits</p>
+<p class="sub">Mean change per 31 offers -0.91 · Paired 95% interval [-1.56, -0.34] · Panels [-1.94, -0.19] and [-1.69, -0.19]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Tight memory, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">2,048 ms</td>
+<td data-label="Replays">5,439</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">295.57</td>
+<td data-label="p95 first">1,676.5 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">2,048 ms</td>
+<td data-label="Replays">3,927</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">314.88</td>
+<td data-label="p95 first">1,506.27 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">291.1</td>
+<td data-label="p95 first">1,727.66 ms</td>
+</tr>
+</tbody></table>
+</details>
+<details><summary>What happens to the 336 MiB slab?</summary>
+<p class="sub">All four controls use eight slots, prefix reuse and 448 initial pages. These probes are separate from tuning. The larger chunk allows a release attempt during warm preparation. A pinned allocation earns zero additional space. Times and returned bytes sum over all 32 streams.</p>
+<table aria-label="Memory return probes, Tight memory, cold"><thead><tr>
+<th scope="col">Control</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">Attempt time</th>
+<th scope="col">Total MiB returned</th>
+</tr></thead><tbody>
+<tr><th scope="row">1,024 · eager</th>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">1,024 · adaptive</th>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · eager</th>
+<td data-label="On time">495</td>
+<td data-label="Rejected">52</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · adaptive</th>
+<td data-label="On time">495</td>
+<td data-label="Rejected">52</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="Tight memory, warm">
+<table aria-label="Simulated task outcomes, Tight memory, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="470 on time, 476 other completions, 46 rejected"><i class="on" style="flex:470 0 0"></i><i class="other" style="flex:476 0 0"></i><i class="rejected" style="flex:46 0 0"></i></div></td>
+<td data-label="On time">470</td>
+<td data-label="Rejected">46</td>
+<td data-label="p95 total">2,605.93 ms</td>
+<td data-label="p95 queue">1,531.64 ms</td>
+<td data-label="Peak MiB">920</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="651 on time, 326 other completions, 15 rejected"><i class="on" style="flex:651 0 0"></i><i class="other" style="flex:326 0 0"></i><i class="rejected" style="flex:15 0 0"></i></div></td>
+<td data-label="On time">651</td>
+<td data-label="Rejected">15</td>
+<td data-label="p95 total">2,320.47 ms</td>
+<td data-label="p95 queue">1,324.77 ms</td>
+<td data-label="Peak MiB">920</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="744 on time, 229 other completions, 19 rejected"><i class="on" style="flex:744 0 0"></i><i class="other" style="flex:229 0 0"></i><i class="rejected" style="flex:19 0 0"></i></div></td>
+<td data-label="On time">744</td>
+<td data-label="Rejected">19</td>
+<td data-label="p95 total">1,960.77 ms</td>
+<td data-label="p95 queue">1,087.37 ms</td>
+<td data-label="Peak MiB">936</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">+93 timely tasks</span></div>
+<p>97 became timely · 4 lost credit · 9 valid completions lost · 14 had different cache hits</p>
+<p class="sub">Mean change per 31 offers +2.91 · Paired 95% interval [+2.19, +3.56] · Panels [+1.62, +3.75] and [+2.25, +3.81]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Tight memory, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">5,339</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">296.93</td>
+<td data-label="p95 first">1,670.43 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">3,670</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">332.62</td>
+<td data-label="p95 first">1,419.04 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">2,048 ms</td>
+<td data-label="Replays">7,774</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">355.12</td>
+<td data-label="p95 first">1,202.7 ms</td>
+</tr>
+</tbody></table>
+</details>
+<details><summary>What happens to the 336 MiB slab?</summary>
+<p class="sub">All four controls use eight slots, prefix reuse and 448 initial pages. These probes are separate from tuning. The larger chunk allows a release attempt during warm preparation. A pinned allocation earns zero additional space. Times and returned bytes sum over all 32 streams.</p>
+<table aria-label="Memory return probes, Tight memory, warm"><thead><tr>
+<th scope="col">Control</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">Attempt time</th>
+<th scope="col">Total MiB returned</th>
+</tr></thead><tbody>
+<tr><th scope="row">1,024 · eager</th>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">1,024 · adaptive</th>
+<td data-label="On time">325</td>
+<td data-label="Rejected">99</td>
+<td data-label="Attempt time">128 ms</td>
+<td data-label="Total MiB returned">10,752</td>
+</tr>
+<tr><th scope="row">256 · eager</th>
+<td data-label="On time">636</td>
+<td data-label="Rejected">36</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · adaptive</th>
+<td data-label="On time">744</td>
+<td data-label="Rejected">19</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+<div class="condition pinned">
+<p class="sub">Releasing a slab restores no space · 1,000 MiB headroom · 32 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="Pinned memory, cold">
+<table aria-label="Simulated task outcomes, Pinned memory, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="458 on time, 485 other completions, 49 rejected"><i class="on" style="flex:458 0 0"></i><i class="other" style="flex:485 0 0"></i><i class="rejected" style="flex:49 0 0"></i></div></td>
+<td data-label="On time">458</td>
+<td data-label="Rejected">49</td>
+<td data-label="p95 total">2,615.42 ms</td>
+<td data-label="p95 queue">1,541.13 ms</td>
+<td data-label="Peak MiB">936</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="524 on time, 424 other completions, 44 rejected"><i class="on" style="flex:524 0 0"></i><i class="other" style="flex:424 0 0"></i><i class="rejected" style="flex:44 0 0"></i></div></td>
+<td data-label="On time">524</td>
+<td data-label="Rejected">44</td>
+<td data-label="p95 total">2,507.93 ms</td>
+<td data-label="p95 queue">1,404.12 ms</td>
+<td data-label="Peak MiB">936</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">+39 timely tasks</span></div>
+<p>44 became timely · 5 lost credit · 1 valid completions lost · 33 had different cache hits</p>
+<p class="sub">Mean change per 31 offers +1.22 · Paired 95% interval [+0.53, +1.94] · Panels [-0.38, +0.94] and [+1.25, +3]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Pinned memory, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">2,048 ms</td>
+<td data-label="Replays">5,439</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">295.57</td>
+<td data-label="p95 first">1,676.5 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">2,048 ms</td>
+<td data-label="Replays">3,927</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">314.88</td>
+<td data-label="p95 first">1,506.27 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+</tbody></table>
+</details>
+<details><summary>What happens to the 336 MiB slab?</summary>
+<p class="sub">All four controls use eight slots, prefix reuse and 448 initial pages. These probes are separate from tuning. The larger chunk allows a release attempt during warm preparation. A pinned allocation earns zero additional space. Times and returned bytes sum over all 32 streams.</p>
+<table aria-label="Memory return probes, Pinned memory, cold"><thead><tr>
+<th scope="col">Control</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">Attempt time</th>
+<th scope="col">Total MiB returned</th>
+</tr></thead><tbody>
+<tr><th scope="row">1,024 · eager</th>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">1,024 · adaptive</th>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · eager</th>
+<td data-label="On time">495</td>
+<td data-label="Rejected">52</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · adaptive</th>
+<td data-label="On time">495</td>
+<td data-label="Rejected">52</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="Pinned memory, warm">
+<table aria-label="Simulated task outcomes, Pinned memory, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="470 on time, 476 other completions, 46 rejected"><i class="on" style="flex:470 0 0"></i><i class="other" style="flex:476 0 0"></i><i class="rejected" style="flex:46 0 0"></i></div></td>
+<td data-label="On time">470</td>
+<td data-label="Rejected">46</td>
+<td data-label="p95 total">2,605.93 ms</td>
+<td data-label="p95 queue">1,531.64 ms</td>
+<td data-label="Peak MiB">920</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="651 on time, 326 other completions, 15 rejected"><i class="on" style="flex:651 0 0"></i><i class="other" style="flex:326 0 0"></i><i class="rejected" style="flex:15 0 0"></i></div></td>
+<td data-label="On time">651</td>
+<td data-label="Rejected">15</td>
+<td data-label="p95 total">2,320.47 ms</td>
+<td data-label="p95 queue">1,324.77 ms</td>
+<td data-label="Peak MiB">920</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="670 on time, 291 other completions, 31 rejected"><i class="on" style="flex:670 0 0"></i><i class="other" style="flex:291 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">670</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,297.58 ms</td>
+<td data-label="p95 queue">1,270.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">+19 timely tasks</span></div>
+<p>25 became timely · 6 lost credit · 17 valid completions lost · 35 had different cache hits</p>
+<p class="sub">Mean change per 31 offers +0.59 · Paired 95% interval [+0.25, +0.94] · Panels [+0.06, +0.94] and [+0.19, +1.12]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Pinned memory, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">5,339</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">296.93</td>
+<td data-label="p95 first">1,670.43 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">3,670</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">332.62</td>
+<td data-label="p95 first">1,419.04 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.13</td>
+<td data-label="p95 first">1,338.63 ms</td>
+</tr>
+</tbody></table>
+</details>
+<details><summary>What happens to the 336 MiB slab?</summary>
+<p class="sub">All four controls use eight slots, prefix reuse and 448 initial pages. These probes are separate from tuning. The larger chunk allows a release attempt during warm preparation. A pinned allocation earns zero additional space. Times and returned bytes sum over all 32 streams.</p>
+<table aria-label="Memory return probes, Pinned memory, warm"><thead><tr>
+<th scope="col">Control</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">Attempt time</th>
+<th scope="col">Total MiB returned</th>
+</tr></thead><tbody>
+<tr><th scope="row">1,024 · eager</th>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">1,024 · adaptive</th>
+<td data-label="On time">670</td>
+<td data-label="Rejected">31</td>
+<td data-label="Attempt time">128 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · eager</th>
+<td data-label="On time">636</td>
+<td data-label="Rejected">36</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+<tr><th scope="row">256 · adaptive</th>
+<td data-label="On time">744</td>
+<td data-label="Rejected">19</td>
+<td data-label="Attempt time">0 ms</td>
+<td data-label="Total MiB returned">0</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+<div class="condition no_saving">
+<p class="sub">Each replay costs as much as eager execution · 1,200 MiB headroom · 32 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="No graph benefit, cold">
+<table aria-label="Simulated task outcomes, No graph benefit, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="474 on time, 469 other completions, 49 rejected"><i class="on" style="flex:474 0 0"></i><i class="other" style="flex:469 0 0"></i><i class="rejected" style="flex:49 0 0"></i></div></td>
+<td data-label="On time">474</td>
+<td data-label="Rejected">49</td>
+<td data-label="p95 total">2,737.23 ms</td>
+<td data-label="p95 queue">1,676.19 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="537 on time, 410 other completions, 45 rejected"><i class="on" style="flex:537 0 0"></i><i class="other" style="flex:410 0 0"></i><i class="rejected" style="flex:45 0 0"></i></div></td>
+<td data-label="On time">537</td>
+<td data-label="Rejected">45</td>
+<td data-label="p95 total">2,606.73 ms</td>
+<td data-label="p95 queue">1,503.83 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with prefix reuse</h2>
+<span class="effect">0 timely tasks</span></div>
+<p>0 became timely · 0 lost credit · 0 valid completions lost · 0 had different cache hits</p>
+<p class="sub">Mean change per 31 offers 0 · Paired 95% interval [0, 0] · Panels [0, 0] and [0, 0]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, No graph benefit, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">12,260</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">274.67</td>
+<td data-label="p95 first">1,740.57 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">11,372</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">300.38</td>
+<td data-label="p95 first">1,580.78 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="No graph benefit, warm">
+<table aria-label="Simulated task outcomes, No graph benefit, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with prefix reuse</h2>
+<span class="effect">0 timely tasks</span></div>
+<p>0 became timely · 0 lost credit · 0 valid completions lost · 0 had different cache hits</p>
+<p class="sub">Mean change per 31 offers 0 · Paired 95% interval [0, 0] · Panels [0, 0] and [0, 0]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, No graph benefit, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">12,342</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">11,401</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+<div class="condition slow_capture">
+<p class="sub">Capture exceeds the polling limit · 1,200 MiB headroom · 100 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="Slow capture, cold">
+<table aria-label="Simulated task outcomes, Slow capture, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="563 on time, 391 other completions, 38 rejected"><i class="on" style="flex:563 0 0"></i><i class="other" style="flex:391 0 0"></i><i class="rejected" style="flex:38 0 0"></i></div></td>
+<td data-label="On time">563</td>
+<td data-label="Rejected">38</td>
+<td data-label="p95 total">2,563.58 ms</td>
+<td data-label="p95 queue">1,451.09 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">0 timely tasks</span></div>
+<p>0 became timely · 0 lost credit · 0 valid completions lost · 0 had different cache hits</p>
+<p class="sub">Mean change per 31 offers 0 · Paired 95% interval [0, 0] · Panels [0, 0] and [0, 0]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Slow capture, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">306.33</td>
+<td data-label="p95 first">1,511.6 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="Slow capture, warm">
+<table aria-label="Simulated task outcomes, Slow capture, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="89 on time, 551 other completions, 352 rejected"><i class="on" style="flex:89 0 0"></i><i class="other" style="flex:551 0 0"></i><i class="rejected" style="flex:352 0 0"></i></div></td>
+<td data-label="On time">89</td>
+<td data-label="Rejected">352</td>
+<td data-label="p95 total">6,444.8 ms</td>
+<td data-label="p95 queue">5,682.29 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="442 on time, 489 other completions, 61 rejected"><i class="on" style="flex:442 0 0"></i><i class="other" style="flex:489 0 0"></i><i class="rejected" style="flex:61 0 0"></i></div></td>
+<td data-label="On time">442</td>
+<td data-label="Rejected">61</td>
+<td data-label="p95 total">2,808.58 ms</td>
+<td data-label="p95 queue">1,766.63 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="510 on time, 439 other completions, 43 rejected"><i class="on" style="flex:510 0 0"></i><i class="other" style="flex:439 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">510</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">2,675.63 ms</td>
+<td data-label="p95 queue">1,635.98 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="671 on time, 290 other completions, 31 rejected"><i class="on" style="flex:671 0 0"></i><i class="other" style="flex:290 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">671</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">2,293.58 ms</td>
+<td data-label="p95 queue">1,266.43 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">0 timely tasks</span></div>
+<p>0 became timely · 0 lost credit · 0 valid completions lost · 0 had different cache hits</p>
+<p class="sub">Mean change per 31 offers 0 · Paired 95% interval [0, 0] · Panels [0, 0] and [0, 0]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Slow capture, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">101.4</td>
+<td data-label="p95 first">5,917.6 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">265.6</td>
+<td data-label="p95 first">1,848.44 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">278.85</td>
+<td data-label="p95 first">1,671.39 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">318.36</td>
+<td data-label="p95 first">1,334.63 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+<div class="condition reverse_ties">
+<p class="sub">Reference settings with simultaneous arrivals reversed · 1,200 MiB headroom · 32 ms per capture · 992 scored offers per row</p>
+<div class="legend"><span><i></i>Assumed valid and on time</span><span><i class="other"></i>Other completions</span><span><i class="rejected"></i>Rejected</span></div>
+<section class="phase cold" aria-label="Reverse ties, cold">
+<table aria-label="Simulated task outcomes, Reverse ties, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="32 on time, 581 other completions, 379 rejected"><i class="on" style="flex:32 0 0"></i><i class="other" style="flex:581 0 0"></i><i class="rejected" style="flex:379 0 0"></i></div></td>
+<td data-label="On time">32</td>
+<td data-label="Rejected">379</td>
+<td data-label="p95 total">7,692.18 ms</td>
+<td data-label="p95 queue">6,880.15 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="395 on time, 517 other completions, 80 rejected"><i class="on" style="flex:395 0 0"></i><i class="other" style="flex:517 0 0"></i><i class="rejected" style="flex:80 0 0"></i></div></td>
+<td data-label="On time">395</td>
+<td data-label="Rejected">80</td>
+<td data-label="p95 total">2,705.97 ms</td>
+<td data-label="p95 queue">1,744.14 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="350 on time, 535 other completions, 107 rejected"><i class="on" style="flex:350 0 0"></i><i class="other" style="flex:535 0 0"></i><i class="rejected" style="flex:107 0 0"></i></div></td>
+<td data-label="On time">350</td>
+<td data-label="Rejected">107</td>
+<td data-label="p95 total">2,836.94 ms</td>
+<td data-label="p95 queue">1,792.61 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="438 on time, 479 other completions, 75 rejected"><i class="on" style="flex:438 0 0"></i><i class="other" style="flex:479 0 0"></i><i class="rejected" style="flex:75 0 0"></i></div></td>
+<td data-label="On time">438</td>
+<td data-label="Rejected">75</td>
+<td data-label="p95 total">2,492.09 ms</td>
+<td data-label="p95 queue">1,477.77 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="545 on time, 403 other completions, 44 rejected"><i class="on" style="flex:545 0 0"></i><i class="other" style="flex:403 0 0"></i><i class="rejected" style="flex:44 0 0"></i></div></td>
+<td data-label="On time">545</td>
+<td data-label="Rejected">44</td>
+<td data-label="p95 total">2,035.59 ms</td>
+<td data-label="p95 queue">1,367.96 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="607 on time, 342 other completions, 43 rejected"><i class="on" style="flex:607 0 0"></i><i class="other" style="flex:342 0 0"></i><i class="rejected" style="flex:43 0 0"></i></div></td>
+<td data-label="On time">607</td>
+<td data-label="Rejected">43</td>
+<td data-label="p95 total">1,825.71 ms</td>
+<td data-label="p95 queue">1,179.89 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="438 on time, 479 other completions, 75 rejected"><i class="on" style="flex:438 0 0"></i><i class="other" style="flex:479 0 0"></i><i class="rejected" style="flex:75 0 0"></i></div></td>
+<td data-label="On time">438</td>
+<td data-label="Rejected">75</td>
+<td data-label="p95 total">2,492.09 ms</td>
+<td data-label="p95 queue">1,477.77 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">-169 timely tasks</span></div>
+<p>3 became timely · 172 lost credit · 33 valid completions lost · 30 had different cache hits</p>
+<p class="sub">Mean change per 31 offers -5.28 · Paired 95% interval [-6.41, -4.12] · Panels [-6.31, -3.12] and [-7.19, -4.19]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Reverse ties, cold"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">102.49</td>
+<td data-label="p95 first">7,290.19 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">279.41</td>
+<td data-label="p95 first">2,030.96 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">264.6</td>
+<td data-label="p95 first">1,966.79 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">307.6</td>
+<td data-label="p95 first">1,579.76 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">12,987</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">359.55</td>
+<td data-label="p95 first">1,455.64 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">4,096 ms</td>
+<td data-label="Replays">12,112</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">390.94</td>
+<td data-label="p95 first">1,236.44 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">307.6</td>
+<td data-label="p95 first">1,579.76 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+<section class="phase warm" aria-label="Reverse ties, warm">
+<table aria-label="Simulated task outcomes, Reverse ties, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Outcomes</th>
+<th scope="col">On time</th>
+<th scope="col">Rejected</th>
+<th scope="col">p95 total</th>
+<th scope="col">p95 queue</th>
+<th scope="col">Peak MiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td class="barcell"><div class="bar" role="img" aria-label="32 on time, 581 other completions, 379 rejected"><i class="on" style="flex:32 0 0"></i><i class="other" style="flex:581 0 0"></i><i class="rejected" style="flex:379 0 0"></i></div></td>
+<td data-label="On time">32</td>
+<td data-label="Rejected">379</td>
+<td data-label="p95 total">7,692.18 ms</td>
+<td data-label="p95 queue">6,880.15 ms</td>
+<td data-label="Peak MiB">592</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td class="barcell"><div class="bar" role="img" aria-label="395 on time, 517 other completions, 80 rejected"><i class="on" style="flex:395 0 0"></i><i class="other" style="flex:517 0 0"></i><i class="rejected" style="flex:80 0 0"></i></div></td>
+<td data-label="On time">395</td>
+<td data-label="Rejected">80</td>
+<td data-label="p95 total">2,705.97 ms</td>
+<td data-label="p95 queue">1,744.14 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td class="barcell"><div class="bar" role="img" aria-label="350 on time, 535 other completions, 107 rejected"><i class="on" style="flex:350 0 0"></i><i class="other" style="flex:535 0 0"></i><i class="rejected" style="flex:107 0 0"></i></div></td>
+<td data-label="On time">350</td>
+<td data-label="Rejected">107</td>
+<td data-label="p95 total">2,836.94 ms</td>
+<td data-label="p95 queue">1,792.61 ms</td>
+<td data-label="Peak MiB">832</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="543 on time, 392 other completions, 57 rejected"><i class="on" style="flex:543 0 0"></i><i class="other" style="flex:392 0 0"></i><i class="rejected" style="flex:57 0 0"></i></div></td>
+<td data-label="On time">543</td>
+<td data-label="Rejected">57</td>
+<td data-label="p95 total">2,268.89 ms</td>
+<td data-label="p95 queue">1,364.62 ms</td>
+<td data-label="Peak MiB">928</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td class="barcell"><div class="bar" role="img" aria-label="589 on time, 371 other completions, 32 rejected"><i class="on" style="flex:589 0 0"></i><i class="other" style="flex:371 0 0"></i><i class="rejected" style="flex:32 0 0"></i></div></td>
+<td data-label="On time">589</td>
+<td data-label="Rejected">32</td>
+<td data-label="p95 total">1,916.04 ms</td>
+<td data-label="p95 queue">1,278.37 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td class="barcell"><div class="bar" role="img" aria-label="754 on time, 218 other completions, 20 rejected"><i class="on" style="flex:754 0 0"></i><i class="other" style="flex:218 0 0"></i><i class="rejected" style="flex:20 0 0"></i></div></td>
+<td data-label="On time">754</td>
+<td data-label="Rejected">20</td>
+<td data-label="p95 total">1,502.44 ms</td>
+<td data-label="p95 queue">966.47 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td class="barcell"><div class="bar" role="img" aria-label="708 on time, 253 other completions, 31 rejected"><i class="on" style="flex:708 0 0"></i><i class="other" style="flex:253 0 0"></i><i class="rejected" style="flex:31 0 0"></i></div></td>
+<td data-label="On time">708</td>
+<td data-label="Rejected">31</td>
+<td data-label="p95 total">1,647.52 ms</td>
+<td data-label="p95 queue">1,064.29 ms</td>
+<td data-label="Peak MiB">1,040</td>
+</tr>
+</tbody></table>
+<div class="insight">
+<div class="row"><h2>Adaptive compared with graphs + reuse</h2>
+<span class="effect">-46 timely tasks</span></div>
+<p>1 became timely · 47 lost credit · 11 valid completions lost · 25 had different cache hits</p>
+<p class="sub">Mean change per 31 offers -1.44 · Paired 95% interval [-1.97, -0.94] · Panels [-2.44, -0.69] and [-1.88, -0.88]</p>
+</div>
+<details><summary>Configuration and timing</summary>
+<p class="sub">Settings show the batch limit, prefill tokens and initial KV pages. Elapsed times include queueing and capture. Capture time and replay counts sum over 32 streams. Peak poll is the longest modeled gap between opportunities to process events.</p>
+<table aria-label="Selected policies and operation costs, Reverse ties, warm"><thead><tr>
+<th scope="col">Policy</th>
+<th scope="col">Batch / chunk / pages</th>
+<th scope="col">Capture time</th>
+<th scope="col">Replays</th>
+<th scope="col">Peak poll</th>
+<th scope="col">Output tok/s</th>
+<th scope="col">p95 first</th>
+</tr></thead><tbody>
+<tr><th scope="row">Serial</th>
+<td data-label="Batch / chunk / pages">1 / 1024 / 256</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">102.49</td>
+<td data-label="p95 first">7,290.19 ms</td>
+</tr>
+<tr><th scope="row">Batching</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">279.41</td>
+<td data-label="p95 first">2,030.96 ms</td>
+</tr>
+<tr><th scope="row">Small chunks</th>
+<td data-label="Batch / chunk / pages">8 / 256 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">13.63 ms</td>
+<td data-label="Output tok/s">264.6</td>
+<td data-label="p95 first">1,966.79 ms</td>
+</tr>
+<tr><th scope="row">Prefix reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">0</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">324.04</td>
+<td data-label="p95 first">1,452.82 ms</td>
+</tr>
+<tr><th scope="row">Fixed graphs</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">13,222</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">369.43</td>
+<td data-label="p95 first">1,355.1 ms</td>
+</tr>
+<tr><th scope="row">Graphs + reuse</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">0 ms</td>
+<td data-label="Replays">12,265</td>
+<td data-label="Peak poll">29.4 ms</td>
+<td data-label="Output tok/s">415.63</td>
+<td data-label="p95 first">995.2 ms</td>
+</tr>
+<tr class="emphasize"><th scope="row">Adaptive</th>
+<td data-label="Batch / chunk / pages">8 / 1024 / 448</td>
+<td data-label="Capture time">3,648 ms</td>
+<td data-label="Replays">11,036</td>
+<td data-label="Peak poll">32 ms</td>
+<td data-label="Output tok/s">397.38</td>
+<td data-label="p95 first">1,092.23 ms</td>
+</tr>
+</tbody></table>
+</details>
+</section>
+</div>
+</div>
+</div>
+</fieldset>
+<details><summary>Reading the simulation</summary>
+<p class="sub">Each policy faces 32 streams of 31 productive tasks. One assumed invalid answer per stream tests the grader. A separate intentional cancellation never earns credit. On-time counts are a proxy. Latency uses completed productive requests. Queue percentiles include every productive arrival and immediate rejection. Peak space includes the KV pool, graph storage and scratch, excluding fixed commitments and the 64 MiB reserve.</p>
+<p class="sub">The cost model uses published BF16 Qwen3 0.6B step timings and synthetic assumptions for capture and headroom. The two panels each have eight paired crossovers. Intervals resample complete pairs. Estimated performance cannot establish a GPU gain or prove numerical agreement.</p>
+</details>
+</section>
+<section id="measured"><span class="kicker">Measured separately · Linux CPU</span>
+<h2>Two or four active requests</h2>
+<p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
+<table aria-label="Recorded CPU warm bursts"><thead><tr>
+<th scope="col">History</th>
+<th scope="col">Two active</th>
+<th scope="col">Four active</th>
+<th scope="col">p95 queue, two</th>
+<th scope="col">p95 queue, four</th>
+<th scope="col">95% change per 8</th>
+</tr></thead><tbody>
+<tr><th scope="row">Prior burst</th>
+<td data-label="Two active">28/48</td>
+<td data-label="Four active">43/48</td>
+<td data-label="p95 queue, two">15.31 s</td>
+<td data-label="p95 queue, four">9.53 s</td>
+<td data-label="95% change per 8">[+2.17, +2.83]</td>
+</tr>
+<tr><th scope="row">Serial priming</th>
+<td data-label="Two active">27/48</td>
+<td data-label="Four active">38/48</td>
+<td data-label="p95 queue, two">16.01 s</td>
+<td data-label="p95 queue, four">8.23 s</td>
+<td data-label="95% change per 8">[+1.33, +2.33]</td>
+</tr>
+</tbody></table>
+<p class="sub">Four active requests gained 13 timely answers after common priming and lost two. These runs did not compare against another engine. No general serving advantage has been demonstrated.</p></section>
+<footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>45681791be73986bfa782c0039b4d429e78e0ccaf85a05a0b82878d5af7d45c8</span></footer>
+</main>
+</body>
+</html>
