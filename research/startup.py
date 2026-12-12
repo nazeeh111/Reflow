@@ -9,7 +9,8 @@ from pathlib import Path
 import platform
 import secrets
 
-from reflow.models import Library, digest, private_dir
+from reflow.models import CATALOG, Library, digest, private_dir
+from .audit import require, verify_phase
 from tools.live import cpu_name, server, get
 from tools.offline_codex import isolation
 from .measure import distribution, identity, paired_interval, Pulse
@@ -88,6 +89,13 @@ def analyze(data):
     if (data[0]["id"] != identity(config) or not data[-1].get("verified_end")
             or config["repeats"] != REPEATS or config["cold_allowance_ms"] != COLD_ALLOWANCE):
         raise ValueError("unverified ledger")
+    require(config["variants"] == list(map(list, VARIANTS)) and config["weights"] == CATALOG[config["model"]]["sha256"]
+            and config["context"] == CONTEXT and config["slots"] == 1 and config["prefill"] == 256
+            and config["arrivals"] == SLOTS and config["max_rss"] == MAX_RSS and config["host_p99"] == MAX_DELAY
+            and config["max_gap"] == MAX_SAMPLE_GAP and config["kernel_cache"] == "empty per trial"
+            and len(set(config["binary_hashes"])) == 2 and len(data) == REPEATS*(1+len(VARIANTS))+2
+            and all("startup_seed" in data[1+5*i] for i in range(REPEATS)), "unmatched launch manifest")
+    limits = dict(version=2, max_rss=MAX_RSS, max_delay=MAX_DELAY, max_rss_gap=MAX_SAMPLE_GAP)
     groups = {arm: [] for arm in VARIANTS}
     trials = [x for x in data if x.get("stage") == "startup"]
     if [(x["index"], x["mode"], x["budget"]) for x in trials] != [
@@ -106,11 +114,19 @@ def analyze(data):
                     or [(x["id"], x["budget_ms"]) for x in obs["rows"]] !=
                        [(j["id"], j["budget_ms"]) for j in tasks]):
                 raise ValueError("arrivals or budgets changed")
-            count = sum(x["status"] == "complete" and x["correct"] and
-                        x["e2e_ms"] <= x["budget_ms"] for x in obs["rows"])
-            if (obs["credited"] != (count if obs["eligible"] else 0)
-                    or obs["correct"] != sum(x["correct"] for x in obs["rows"])):
-                raise ValueError("credit mismatch")
+            if tr["error"] and all(x["status"] == "worker_failure" for x in obs["rows"]):
+                require(not obs["eligible"] and not obs["credited"] and not obs["correct"]
+                        and obs["failed"] == len(tasks) and not any(x["correct"] for x in obs["rows"]),
+                        "credit on a failed launch")
+                continue
+            initial = tr["startup_and_cold"] if obs["phase"] == "cold" else None
+            if obs["phase"] == "cold":
+                require(initial and 0 < tr["setup"]["process_to_ready_s"] <= tr["setup"]["arrival_to_ready_s"],
+                        "missing startup samples")
+                ready = tr["setup"]["arrival_to_ready_s"]*1000
+                require(all(x["dispatch_wait_ms"] + j["at_ms"] + .01 >= ready
+                            for x, j in zip(obs["rows"], tasks)), "load excluded from arrival clock")
+            verify_phase(obs, tasks, limits, launch=initial)
         groups[tr["mode"], tr["budget"]].append(tr)
     def name(arm):
         return f"{arm[0]}-{arm[1]}"
@@ -126,6 +142,12 @@ def analyze(data):
             values[label] = dict(tasks=len(rows), credited=sum(x["credited"] for x in phases),
                                  correct=sum(x["correct"] for x in phases),
                                  rejected=sum(x["rejected"] for x in phases),
+                                 late=sum(x.get("late",0) for x in phases),
+                                 failures=sum(x["failed"] for x in phases),
+                                 tokens_s=distribution(x.get("output_tokens_s") for x in phases),
+                                 rss=distribution(x.get("peak_rss") for x in phases),
+                                 wake_p99_ms=distribution(x.get("host_ms",{}).get("p99") for x in phases),
+                                 events_ms=distribution(d for x in rows for d in x.get("stream_gaps_ms",[])),
                                  eligible=sum(x["eligible"] for x in phases),
                                  ttft_ms=distribution(x.get("first_ms") for x in rows),
                                  e2e_ms=distribution(x["e2e_ms"] for x in rows),
@@ -144,6 +166,9 @@ def analyze(data):
             rows = [(j, k) for x, y in phases for j, k in zip(x["rows"], y["rows"])]
             pair[label] = dict(credited_changes=delta, paired_95=paired_interval(delta),
                                lost_correct=sum(j["correct"] and not k["correct"] for j, k in rows),
+                               gained_correct=sum(k["correct"] and not j["correct"] for j, k in rows),
+                               matched_hits=sum(j.get("cached_tokens") is not None and
+                                                j.get("cached_tokens") == k.get("cached_tokens") for j,k in rows),
                                same_outputs=sum(j.get("output_hash") is not None and
                                                 j.get("output_hash") == k.get("output_hash") for j, k in rows),
                                matched_inputs=sum(j.get("input_tokens") is not None and

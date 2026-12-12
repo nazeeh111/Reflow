@@ -69,3 +69,30 @@ class Tuning(unittest.TestCase):
         gate(data, monitor, pulse)
         self.assertFalse(data["eligible"])
         self.assertEqual(data["credited"], 0)
+
+    def test_real_launch_credits_require_arrival_clock_and_coverage(self):
+        import json
+        from research.startup import analyze
+        folder = Path(__file__).resolve().parents[1] / "evidence" / "serving"
+        rows = list(map(json.loads, (folder / "startup.jsonl").read_bytes().splitlines()))
+        result = analyze(rows)
+        self.assertEqual(result, json.loads((folder / "startup-summary.json").read_bytes()))
+        self.assertEqual(result["groups"]["reflow-2"]["cold"]["credited"], 31)
+        self.assertEqual(result["groups"]["reflow-60"]["cold"]["credited"], 24)
+        obs = rows[2]
+        obs["startup_and_cold"]["rss_complete"] = False
+        with self.assertRaises(ValueError):
+            analyze(rows)
+        obs["startup_and_cold"]["rss_complete"] = True
+        phase = obs["phases"][0]
+        phase["rows"][0]["dispatch_wait_ms"] = 0
+        with self.assertRaisesRegex(ValueError, "arrival clock"):
+            analyze(rows)
+
+    def test_first_launch_timeouts_retained_as_failures(self):
+        import json
+        from research.startup import analyze
+        path = Path(__file__).resolve().parents[1] / "evidence/serving/startup-initial.jsonl"
+        rows = list(map(json.loads, path.read_bytes().splitlines()))
+        result = analyze(rows)
+        self.assertEqual(sum(v["cold"]["failures"] for v in result["groups"].values()), 160)

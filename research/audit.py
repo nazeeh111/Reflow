@@ -34,7 +34,16 @@ def verify_git(config):
         require(hashlib.sha256(blob).hexdigest() == expected, "source drift for " + path)
 
 
-def verify_phase(phase, tasks, cfg):
+def within_limits(phase, cfg):
+    return bool(0 < phase.get("peak_rss", 0) <= cfg["max_rss"]
+                and phase.get("rss_complete") and not phase.get("sampler_error")
+                and phase.get("rss_samples", 0) >= 2
+                and 0 <= phase["max_rss_gap_s"] <= cfg["max_rss_gap"]
+                and phase["host_ms"]["n"] > 0 and phase["host_ms"]["p99"] is not None
+                and 0 <= phase["host_ms"]["p99"] <= cfg["max_delay"])
+
+
+def verify_phase(phase, tasks, cfg, *, launch=None):
     require(len(phase["rows"]) == len(tasks) == phase["arrivals"], "lost scheduled work")
     good = due = rejected = late = 0
     for row, task in zip(phase["rows"], tasks):
@@ -67,12 +76,7 @@ def verify_phase(phase, tasks, cfg):
             require(0 <= row["first_ms"] <= interval + .001, "invalid first event time")
         late += interval > task["budget_ms"]
         due += valid and interval <= task["budget_ms"]
-    eligible = bool(0 < phase.get("peak_rss", 0) <= cfg["max_rss"]
-                    and phase.get("rss_complete") and not phase.get("sampler_error")
-                    and phase.get("rss_samples", 0) >= 2
-                    and 0 <= phase["max_rss_gap_s"] <= cfg["max_rss_gap"]
-                    and phase["host_ms"]["n"] > 0 and phase["host_ms"]["p99"] is not None
-                    and 0 <= phase["host_ms"]["p99"] <= cfg["max_delay"])
+    eligible = within_limits(phase, cfg) and (launch is None or within_limits(launch, cfg))
     require(eligible == phase["eligible"] and phase["correct"] == good and phase["on_time"] == due
             and phase["credited"] == (due if eligible else 0) and phase["rejected"] == rejected
             and phase["failed"] == len(tasks)-good and phase.get("late", late) == late,
