@@ -23,9 +23,13 @@ class Experiments(unittest.TestCase):
             self.assertNotIn("--trust-remote-code", cmd)
             self.assertIn("127.0.0.1", cmd)
             if arm.engine == "vllm":
-                self.assertEqual("--enforce-eager" in cmd, not arm.capture)
+                self.assertEqual("--enforce-eager" in cmd, arm.capture is False)
+                if arm.capture is None:
+                    self.assertIn('"cudagraph_mode": "NONE"', cmd[cmd.index("--compilation-config")+1])
+                self.assertEqual(cmd[cmd.index("--tool-call-parser")+1], "qwen3_coder")
                 variants.add((arm.capture, arm.prefix))
-        self.assertEqual(len(variants), 4)
+        self.assertEqual(len(variants), 6)
+        self.assertEqual(len(arms), 57)
 
     def test_tokenizer_code_refused(self):
         with tempfile.TemporaryDirectory() as d:

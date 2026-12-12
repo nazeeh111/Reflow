@@ -20,6 +20,9 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "admission" ]; then
+    exec python -m tools.product "$MODEL" --home work/profile --output evidence/live/product.jsonl --deadlines
+fi
 if [ "$EXPERIMENT" = "product" ]; then
     exec python -m tools.product "$MODEL" --home work/profile --output evidence/live/product.jsonl
 fi

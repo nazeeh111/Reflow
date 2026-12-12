@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import random
+import re
 import secrets
 import shutil
 import signal
@@ -61,7 +62,7 @@ def grid(concurrency, kv):
     arms += [Arm("reflow", x, n, None, None, None)
              for n in (1, concurrency) for x in (0, 128, 512)]
     arms += [Arm("vllm", x, n, graphs, cache, budget)
-             for n in (1, concurrency) for x in (128, 512) for graphs in (False, True)
+             for n in (1, concurrency) for x in (128, 512) for graphs in (False, None, True)
              for cache in (False, True) for budget in (kv // 2, kv)]
     return arms
 
@@ -73,6 +74,7 @@ def command(arm, args, port):
                "--model", str(args.weights), "--tokenizer", str(args.tokenizer),
                "--served-model-name", "fixed", "--max-model-len", str(args.context),
                "--dtype", "half", "--kv-cache-dtype", "auto", "--seed", "11",
+               "--language-model-only", "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
                "--generation-config", "vllm", "--max-num-seqs", str(arm.slots),
                "--max-num-batched-tokens", str(arm.prefill), "--enable-chunked-prefill",
                "--kv-cache-memory-bytes", str(arm.kv_bytes),
@@ -81,6 +83,8 @@ def command(arm, args, port):
             sizes = sorted({1, arm.slots, max(1, arm.slots // 2)})
             cmd += ["--compilation-config", json.dumps({"cudagraph_mode": "FULL_DECODE_ONLY",
                                                        "cudagraph_capture_sizes": sizes})]
+        elif arm.capture is None:
+            cmd += ["--compilation-config", json.dumps({"cudagraph_mode": "NONE"})]
         else:
             cmd += ["--enforce-eager"]
     else:
@@ -143,9 +147,12 @@ def request(port, key, job, origin, ready):
     events, stamps, queued_at, queued_ms = [], [], None, 0.0
     row["dispatch_wait_ms"] = max(0, (CLOCK()-arrived)*1000)
     try:
-        client.request("POST", "/v1/chat/completions", json.dumps(job["body"]).encode(),
-                       {"Content-Type": "application/json", "Authorization": "Bearer "+key,
-                        "Magnitude-Include-Progress": "true"})
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer "+key,
+                   "Magnitude-Include-Progress": "true"}
+        if job.get("send_target"):
+            row["target_ms"] = max(1, int(job["budget_ms"] - row["dispatch_wait_ms"]))
+            headers["X-Reflow-Target-Ms"] = str(row["target_ms"])
+        client.request("POST", "/v1/chat/completions", json.dumps(job["body"]).encode(), headers)
         response = client.getresponse()
         if response.status != 200:
             row["status"] = "rejected" if response.status in (400, 413, 422, 429, 503) else "http_error"
@@ -180,7 +187,9 @@ def request(port, key, job, origin, ready):
                     delta = choice.get("delta") or {}
                     if delta.get("content") or delta.get("tool_calls"):
                         stamps.append(CLOCK())
-                if CLOCK() - arrived > 60:
+                # A slow cold launch still counts against the arrival deadline,
+                # but it must not cancel a request on its first progress frame.
+                if CLOCK() - max(arrived, ready) > 60:
                     raise TimeoutError()
             finished = CLOCK()
             result = decode(events, "chat")
@@ -242,22 +251,74 @@ class Sample:
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self.sample, daemon=True)
 
-    def sample(self):
+    def take(self):
+        if self.error:
+            return
         try:
-            while True:
-                self.readings.append((CLOCK(), group_rss(self.group), device()["used"]))
-                if self.stop.wait(.2):
-                    break
+            rss = group_rss(self.group)
+            used = device()["used"]
+            self.readings.append((CLOCK(), rss, used))
         except Exception as exc:
             self.error = type(exc).__name__
 
+    def sample(self):
+        while not self.stop.wait(.2):
+            self.take()
+            if self.error:
+                return
+
     def __enter__(self):
+        self.take()
         self.thread.start()
         return self
 
     def __exit__(self, *exc):
+        if not self.thread.is_alive() and not self.error:
+            self.error = "sampler stopped early"
         self.stop.set()
         self.thread.join(timeout=12)
+        if self.thread.is_alive():
+            self.error = self.error or "sampler stalled"
+        self.take()
+
+    def covered(self, begin, end):
+        if self.error or len(self.readings) < 2 or self.readings[-1][0] < end:
+            return False
+        times = [begin, *(row[0] for row in self.readings)]
+        return (all(0 <= b-a <= 1.0 for a,b in zip(times, times[1:])) and
+                all(r > 0 and v >= 0 for _,r,v in self.readings))
+
+
+def capture_report(path):
+    """vLLM's rounded self-report. It is not a physical release measurement."""
+    matches = []
+    if path.is_file():
+        with path.open("r", errors="replace") as log:
+            for line in log:
+                result = re.search(r"Graph capturing finished in ([0-9.]+) secs, took (-?[0-9.]+) GiB", line)
+                if result:
+                    matches.append(dict(rounded_seconds=float(result[1]), reported_gib=float(result[2])))
+    return matches or None
+
+
+def gpu_trace(seed, concurrency):
+    work = trace(seed, concurrency)
+    for item in work:
+        body = item["body"]
+        body.pop("enable_thinking", None)
+        body["chat_template_kwargs"] = {"enable_thinking": False}
+    return work
+
+
+def draw(seen, concurrency):
+    for _ in range(100000):
+        seed = secrets.randbits(63)
+        work = gpu_trace(seed, concurrency)
+        keys = {identity(job["body"]) for job in work}
+        if len(keys) == len(work) and seen.isdisjoint(keys):
+            seen.update(keys)
+            return seed, work
+    raise RuntimeError("no disjoint workload left for this experiment")
 
 
 def run_phase(args, process, jobs, phase, start, port, key):
@@ -268,20 +329,23 @@ def run_phase(args, process, jobs, phase, start, port, key):
         with futures.ThreadPoolExecutor(max_workers=len(jobs)) as pool:
             results = [pool.submit(request, port, key, job, start, ready) for job in jobs]
             rows = [r.result() for r in results]
-        wall = CLOCK()-start
+        finish = CLOCK()
+        wall = finish-start
     rss = max((r[1] for r in sample.readings), default=0)
     vram = max((r[2] for r in sample.readings), default=0)
     delay = distribution(pulse.delay)
-    eligible = bool(not sample.error and sample.readings and 0 < rss <= args.ram_mib << 20
+    covered = sample.covered(start, finish)
+    eligible = bool(covered and 0 < rss <= args.ram_mib << 20
                     and 0 < vram <= args.vram_mib << 20
                     and delay["p99"] is not None and delay["p99"] <= args.host_ms)
     timely = sum(r["correct"] and r["e2e_ms"] <= r["budget_ms"] for r in rows)
     output = [r["output_tokens"] for r in rows]
-    gaps = [b[0]-a[0] for a, b in zip(sample.readings, sample.readings[1:])]
+    stamps = [start, *(r[0] for r in sample.readings)]
+    gaps = [b-a for a, b in zip(stamps, stamps[1:])]
     return dict(phase=phase, elapsed_seconds=wall, load_seconds=ready-start, rows=rows, eligible=eligible,
                 correct=sum(r["correct"] for r in rows), on_time=timely, credited=timely if eligible else 0,
                 rejected=sum(r["status"] == "rejected" for r in rows), failures=sum(not r["correct"] for r in rows),
-                sample_count=len(sample.readings), max_sample_gap_s=max(gaps, default=None),
+                sample_count=len(sample.readings), sample_coverage=covered, max_sample_gap_s=max(gaps, default=None),
                 monitor_failure=sample.error, process_group_rss_peak=rss or None, device_used_peak=vram or None,
                 wake_ms=delay, first_ms=distribution(r["first_ms"] for r in rows),
                 e2e_ms=distribution(r["e2e_ms"] for r in rows),
@@ -347,7 +411,8 @@ def run_pair(args, arm, jobs, index, stage):
                     os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=10)
     return {"arm": arm.name, "stage": stage, "index": index, "workload": identity(jobs), "phases": phases,
-            "elapsed_seconds": CLOCK()-begin, "error": issue}
+            "elapsed_seconds": CLOCK()-begin, "error": issue,
+            "capture_log": capture_report(args.trial_dir / "worker.log") if arm.capture else None}
 
 
 def tokenizer_identity(path):
@@ -358,9 +423,14 @@ def tokenizer_identity(path):
         if (not item.is_file() or item.is_symlink() or item.suffix not in (".json", ".txt", ".model", ".jinja")
                 or item.name.startswith(".")):
             raise ValueError("unexpected tokenizer asset")
-        if item.suffix == ".json" and item.name != "tokenizer.json":
-            if "auto_map" in json.loads(item.read_bytes()):
-                raise ValueError("model-supplied executable code refused")
+        if item.suffix == ".json":
+            def metadata(fields):
+                if any(key in {"auto_map", "trust_remote_code", "custom_code", "python_module"}
+                       and not (item.name == "tokenizer.json" and type(value) is int)
+                       for key, value in fields):
+                    raise ValueError("model-supplied executable code refused")
+                return dict(fields)
+            json.loads(item.read_bytes(), object_pairs_hook=metadata)
         files[item.name] = file_hash(item)
     return identity(files)
 
@@ -408,8 +478,10 @@ def run(args):
             print(json.dumps(obj, allow_nan=False, separators=(",", ":")), file=f, flush=True)
         emit({"configuration": meta, "id": identity(meta)})
         tuning = []
+        seen = set()
         for i in range(args.tune_rounds):
-            jobs = trace(100+i, args.concurrency)
+            jobs = gpu_trace(100+i, args.concurrency)
+            seen.update(identity(t["body"]) for t in jobs)
             emit({"tune_seed": 100+i, "jobs": jobs})
             for arm in arms[::(-1 if i % 2 else 1)]:
                 pair = run_pair(args, arm, jobs, i, "tune")
@@ -418,9 +490,10 @@ def run(args):
         groups = {
             "stock": [a for a in arms if a.engine == "stock"],
             "reflow": [a for a in arms if a.engine == "reflow"],
-            "vllm-eager": [a for a in arms if a.engine == "vllm" and not a.capture],
+            "vllm-eager": [a for a in arms if a.engine == "vllm" and a.capture is False],
+            "vllm-compiled": [a for a in arms if a.engine == "vllm" and a.capture is None],
             "vllm-graphs": [a for a in arms if a.engine == "vllm" and a.capture],
-            "vllm-simple": [a for a in arms if a.engine == "vllm" and not a.capture and not a.prefix],
+            "vllm-simple": [a for a in arms if a.engine == "vllm" and a.capture is False and not a.prefix],
             "vllm-joint": [a for a in arms if a.engine == "vllm" and a.capture and a.prefix],
         }
         winners = {k: select(tuning, group) for k, group in groups.items()}
@@ -431,14 +504,12 @@ def run(args):
                 a and a.engine == "vllm" for a in winners.values()):
             raise RuntimeError("no matched eligible comparator, retaining failed trials")
         ordered = list(dict.fromkeys([arms[0], *filter(None, winners.values())]))
-        rng = secrets.SystemRandom()
         for i in range(args.rounds):
-            seed = rng.randrange(1 << 32, 1 << 63)
-            jobs = trace(seed, args.concurrency)
+            seed, jobs = draw(seen, args.concurrency)
             emit({"held_out_seed": seed, "jobs": jobs})
             for arm in ordered[::(-1 if i % 2 else 1)]:
                 emit(run_pair(args, arm, jobs, i, "test"))
-        stable = (file_hash(args.weights) == meta["weights"] and tokenizer_identity(args.tokenizer) == meta["tokenizer"]
+        stable = (isolation() and file_hash(args.weights) == meta["weights"] and tokenizer_identity(args.tokenizer) == meta["tokenizer"]
                   and file_hash(args.stock) == meta["stock"] and file_hash(args.reflow) == meta["reflow"])
         emit({"finished": True, "artifacts_unchanged": stable, "promotion": False,
               "review_needed": ["exact rendered prompt token IDs", "effective cache dtype",

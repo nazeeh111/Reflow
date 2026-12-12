@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission]
         default: smoke
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
           set -o pipefail
           if [[ "$EXPERIMENT" != "surface" ]]; then
             context=32768
-            if [[ "$EXPERIMENT" == "product" ]]; then context=4096; fi
+            if [[ "$EXPERIMENT" == "product" || "$EXPERIMENT" == "admission" ]]; then context=4096; fi
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
             if [[ "$MODEL" == "qwen3-06b" ]]; then

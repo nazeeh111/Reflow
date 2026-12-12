@@ -115,12 +115,14 @@ def calibrate(home, port, info, work, device, samples=3):
     if correct_times:
         timing["p50_accepted_ms"] = statistics.median(correct_times)
     after = status_at(port, key)
-    fields = ("threads", "batch_threads", "tuning_seconds", "worker_sha256", "engine", "session",
+    fields = ("threads", "batch_threads", "tuning_seconds", "queue", "queue_order",
+              "worker_sha256", "engine", "session",
               "sha256", "device", "workload")
     if any(after.get(k) != status.get(k) for k in fields):
         raise ValueError("worker changed during calibration")
     report = {"calibration_version": CALIBRATION_VERSION,
               **{k: status.get(k) for k in fields if k != "session"}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
               "timing": timing, "rows": rows, "kind": "local calibration"}
+    report.update(queue=status.get("queue", 8), queue_order=status.get("queue_order", "fifo"))
     store_json(home / "calibration.json", report)
     return report

@@ -186,9 +186,41 @@ class Counters:
     responses_completed: int = 0
 
 
+class DeadlineGate:
+    """Nonpreemptive earliest deadline first with stable FIFO ties."""
+
+    def __init__(self, permits):
+        self.free = permits
+        self.waiting = {}
+
+    async def acquire(self, target):
+        if self.free:
+            self.free -= 1
+            return
+        ticket = asyncio.get_running_loop().create_future()
+        self.waiting[ticket] = target
+        try:
+            await ticket
+        except asyncio.CancelledError:
+            if ticket in self.waiting:
+                del self.waiting[ticket]
+            elif not ticket.cancelled():
+                self.release()  # cancelled after the grant, before the coroutine ran
+            raise
+
+    def release(self):
+        while self.waiting:
+            first = min(self.waiting, key=self.waiting.get)
+            del self.waiting[first]
+            if not first.done():
+                first.set_result(None)
+                return
+        self.free += 1
+
+
 class Gateway:
     def __init__(self, model, engine, key, worker_key, port, concurrency, queue=8, connect=None,
-                 identity=None):
+                 identity=None, queue_order="fifo"):
         if not HEX.fullmatch(key) or not HEX.fullmatch(worker_key) or key == worker_key:
             raise ValueError("distinct 256-bit client and worker keys required")
         if not 1 <= concurrency <= 32 or not 0 <= queue <= 1024:
@@ -196,7 +228,10 @@ class Gateway:
         self.model, self.engine, self.key = model, engine, key.encode()
         self.worker_key, self.port = worker_key, port
         self.counters = Counters()
-        self.gate = asyncio.Semaphore(concurrency)
+        if queue_order not in ("fifo", "deadline"):
+            raise ValueError("unsupported queue order")
+        self.queue_order = queue_order
+        self.gate = DeadlineGate(concurrency) if queue_order == "deadline" else asyncio.Semaphore(concurrency)
         self.limit = concurrency + queue
         self.connect = connect or asyncio.open_connection
         self.connections = 0
@@ -240,7 +275,10 @@ class Gateway:
         if not millis.isdigit() or len(millis) > 6 or not 1 <= int(millis) <= LIMIT_SECONDS * 1000:
             raise Problem(400, "invalid timeout")
         progress = self.engine == "magnitude" and fields.get(b"magnitude-include-progress") == b"true"
-        return method, route(path, self.engine), body, int(millis) / 1000, progress
+        target = fields.get(b"x-reflow-target-ms", millis)
+        if not target.isdigit() or len(target) > 6 or not 1 <= int(target) <= LIMIT_SECONDS * 1000:
+            raise Problem(400, "invalid latency target")
+        return method, route(path, self.engine), body, int(millis)/1000, progress, min(int(millis), int(target))/1000
 
     async def handle(self, reader, writer):
         start = time.monotonic()
@@ -250,7 +288,7 @@ class Gateway:
             if self.connections > self.limit + 32:
                 raise Problem(503, "connection limit")
             async with asyncio.timeout(15):
-                method, path, body, timeout, progress = await self.request(reader)
+                method, path, body, timeout, progress, target = await self.request(reader)
             if path == "/reflow/status":
                 data = json.dumps({**self.identity, "counters": vars(self.counters)}).encode()
                 writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n"
@@ -259,7 +297,7 @@ class Gateway:
                 return
             deadline = start + timeout
             async with asyncio.timeout(max(0, deadline - time.monotonic())):
-                task = asyncio.create_task(self.forward(writer, method, path, body, start, sent, progress))
+                task = asyncio.create_task(self.forward(writer, method, path, body, start, sent, progress, start+target))
                 gone = asyncio.create_task(reader.read(1))
                 try:
                     done, _ = await asyncio.wait([task, gone], return_when=asyncio.FIRST_COMPLETED)
@@ -290,7 +328,7 @@ class Gateway:
             self.connections -= 1
             writer.close()
 
-    async def forward(self, writer, method, path, body, start, sent, progress):
+    async def forward(self, writer, method, path, body, start, sent, progress, deadline):
         gated = method == "POST"
         if gated:
             if self.counters.queued + self.counters.active >= self.limit:
@@ -298,7 +336,10 @@ class Gateway:
                 raise Problem(429, "queue full")
             self.counters.queued += 1
             try:
-                await self.gate.acquire()
+                if self.queue_order == "deadline":
+                    await self.gate.acquire(deadline)
+                else:
+                    await self.gate.acquire()
             finally:
                 self.counters.queued -= 1
             self.counters.active += 1

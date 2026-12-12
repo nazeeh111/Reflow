@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import secrets
 import time
 
 from reflow.client import calibrate, status_at
@@ -37,6 +36,7 @@ def account(batch, first, last):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
+    parser.add_argument("--deadlines", action="store_true")
     for param in ("home", "output"):
         parser.add_argument("--"+param, required=True, type=Path)
     args = parser.parse_args()
@@ -53,7 +53,8 @@ def main():
     metadata = dict(model=args.name, hardware=cpu_name(), cpus=os.cpu_count(), kernel=platform.release(),
                     weight=info["sha256"], preflight=predicted, revision=os.environ.get("REFLOW_REVISION"),
                     device="cpu", vram=None, tuning_seconds=tuning, kernel_cache="shared across launches",
-                    queues=[1,8], rounds=3)
+                    queues=[8] if args.deadlines else [1,8], rounds=5 if args.deadlines else 3,
+                    orders=["fifo", "deadline"] if args.deadlines else ["fifo"])
     with args.output.open("x") as log:
         def emit(record):
             print(json.dumps(record, allow_nan=False, separators=(",",":")), file=log, flush=True)
@@ -79,21 +80,27 @@ def main():
         emit(dict(calibration=report, ready_s=ready, total_preparation_s=time.perf_counter()-start,
                   startup_and_calibration_rss=peak, rss_coverage=samples[0].coverage(),
                   host_ms=distribution(delay.delay), estimate_minus_observed_bytes=predicted["ram_needed"]-peak))
+        from research.paired import new_workload
+        seen = set()
         for i in range(metadata["rounds"]):
-            seed = secrets.randbits(63)
-            work = jobs(seed, args.name)
+            seed, work = new_workload(args.name, seen)
             for task in work:
+                if args.deadlines:
+                    task["send_target"] = True
                 text = task["body"]["messages"][0]
                 text["content"] = f"Queue check {seed}. " + text["content"]
             emit(dict(queue_seed=seed, jobs=work, index=i))
-            for queue in metadata["queues"][::(-1 if i%2 else 1)]:
+            candidates = [(n, order) for n in metadata["queues"] for order in metadata["orders"]]
+            for queue, order in candidates[::(-1 if i%2 else 1)]:
                 with server(home, args.name, "product", workload.context, workload.concurrency,
-                            tuning=tuning, queue=queue) as (port, key, pid, startup):
+                            tuning=tuning, queue=queue, queue_order=order) as (port, key, pid, startup):
                     for state_name in ("cold","warm"):
                         before = status_at(port,key)
+                        if before["queue"] != queue or before["queue_order"] != order:
+                            raise ValueError("admission configuration mismatch")
                         trial = phase(state_name, work, pid, port, key)
                         after = status_at(port,key)
-                        emit(dict(queue=queue, index=i, workload=identity(work), startup_s=startup,
+                        emit(dict(queue=queue, queue_order=order, index=i, workload=identity(work), startup_s=startup,
                                   worker=before["worker_sha256"], **trial, **account(trial, before, after)))
                         print("Queue", queue, i, state_name, "arrivals", trial["arrivals"],
                               "rejections", trial["rejected"], "credited", trial["credited"], flush=True)

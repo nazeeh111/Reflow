@@ -28,7 +28,7 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
 
 
-def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None):
+def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo"):
     library = Library(home)
     if download or not library.path(name).exists():
         if name not in CATALOG:
@@ -51,6 +51,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
                 and previous.get("device") == device and previous.get("engine") == spec["engine"]
                 and previous.get("threads") == threads and previous.get("batch_threads") == batch_threads
                 and previous.get("tuning_seconds") == tuning_seconds
+                and previous.get("queue") == queue and previous.get("queue_order") == queue_order
                 and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
@@ -59,7 +60,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
 
 async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,
                      cert=None, tls_key=None, queue=8, bin_dir=None, threads=None, batch_threads=None,
-                     stop=None, ready=emit, allow_unknown=False, tuning_seconds=None):
+                     stop=None, ready=emit, allow_unknown=False, tuning_seconds=None, queue_order="fifo"):
     tls = endpoint(host, port, cert, tls_key)
     info = await asyncio.to_thread(Library(home).load, name)
     check_tuning(info["engine"], tuning_seconds)
@@ -75,9 +76,9 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
         process, worker_port, worker_key, startup = state
         identity = dict(worker_sha256=worker_sha, session=secrets.token_hex(10), model=name, engine=info["engine"], sha256=info["sha256"], device=device,
                         workload=asdict(work), startup_seconds=startup, threads=threads,
-                        batch_threads=batch_threads, tuning_seconds=tuning_seconds)
+                        batch_threads=batch_threads, tuning_seconds=tuning_seconds, queue_order=queue_order, queue=queue)
         gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,
-                          queue, identity=identity)
+                          queue, identity=identity, queue_order=queue_order)
         await serve(gateway, process, host, port, tls, stop,
                     lambda p: ready(dict(identity, host=host, port=p, tls=bool(tls))))
 
@@ -118,7 +119,10 @@ def parser():
             cmd.add_argument("--host", default="127.0.0.1")
             cmd.add_argument("--cert")
             cmd.add_argument("--tls-key")
+        if verb in ("plan", "serve"):
             cmd.add_argument("--queue", type=int, default=8)
+            cmd.add_argument("--queue-order", choices=("fifo", "deadline"), default="fifo",
+                             help="optional ordering by X-Reflow-Target-Ms, never interrupts live work")
         if verb in ("plan", "serve"):
             cmd.add_argument("--bin-dir", type=Path, help="trusted directory of built engines")
             cmd.add_argument("--threads", type=int)
@@ -158,7 +162,7 @@ def dispatch(a):
                              None if a.ram_mib is None else a.ram_mib * MiB,
                              None if a.vram_mib is None else a.vram_mib * MiB,
                              threads=a.threads, batch_threads=a.batch_threads, bin_dir=a.bin_dir,
-                             tuning_seconds=a.tuning_seconds))
+                             tuning_seconds=a.tuning_seconds, queue=a.queue, queue_order=a.queue_order))
     if a.cmd == "fetch":
         result = describe(home, a.name, work, a.device, download=True)
         emit(result)
@@ -171,7 +175,8 @@ def dispatch(a):
             signal.signal(signal.SIGTERM, lambda *_: stop.set())
         return asyncio.run(run_server(home, a.name, work, a.device, a.host, a.port, a.cert,
                                       a.tls_key, a.queue, a.bin_dir, a.threads, a.batch_threads,
-                                      stop=stop, allow_unknown=a.allow_unknown, tuning_seconds=a.tuning_seconds))
+                                      stop=stop, allow_unknown=a.allow_unknown, tuning_seconds=a.tuning_seconds,
+                                      queue_order=a.queue_order))
     if a.cmd == "calibrate":
         return emit(client.calibrate(home, a.port, lib.load(a.name), work, a.device, a.rounds))
     if a.cmd == "chat":
