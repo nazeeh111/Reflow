@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as futures
 import contextlib
-import hashlib
 import http.client
 import importlib.metadata
 import json
@@ -18,7 +17,6 @@ import secrets
 import shutil
 import signal
 import socket
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -29,7 +27,7 @@ from pathlib import Path
 
 from reflow.client import sse
 from reflow.models import CATALOG, inspect_gguf
-from .measure import distribution, identity, file_hash, Pulse, paired_interval
+from .measure import distribution, identity, file_hash, Pulse
 from .protocols import decode, payload
 
 CLOCK = time.perf_counter
@@ -386,6 +384,7 @@ def run_pair(args, arm, jobs, index, stage):
     env.update(XDG_CACHE_HOME=str(args.trial_dir / "xdg"), CUDA_CACHE_PATH=str(args.trial_dir / "cuda"),
                TORCHINDUCTOR_CACHE_DIR=str(args.trial_dir / "inductor"),
                VLLM_CACHE_ROOT=str(args.trial_dir / "vllm"))
+    before = device()
     begin = CLOCK()
     try:
         with (args.trial_dir / "worker.log").open("xb") as log:
@@ -410,7 +409,11 @@ def run_pair(args, arm, jobs, index, stage):
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=10)
+    # Observe device-wide standing after worker exit, never credit an
+    # allocation as reclaimed from logical eviction, or from a process exit.
+    after = device()
     return {"arm": arm.name, "stage": stage, "index": index, "workload": identity(jobs), "phases": phases,
+            "device_used_before": before["used"], "device_used_after": after["used"],
             "elapsed_seconds": CLOCK()-begin, "error": issue,
             "capture_log": capture_report(args.trial_dir / "worker.log") if arm.capture else None}
 
@@ -440,11 +443,26 @@ def select(tuned, candidates):
     for arm in candidates:
         pairs = [x for x in tuned if x["arm"] == arm.name]
         phases = [p for x in pairs for p in x["phases"]]
-        if not phases or any(x["error"] for x in pairs) or not all(p["eligible"] for p in phases):
+        if (not phases or any(x["error"] for x in pairs) or not all(p["eligible"] for p in phases)
+                or not any(r["status"] == "complete" for p in phases for r in p["rows"])):
+            # A configuration rejecting everything has no demonstrated
+            # serving path. Keep the failures but never tune toward it.
             continue
         scored.append(((sum(p["credited"] for p in phases), sum(p["correct"] for p in phases),
                         -sum(x["elapsed_seconds"] for x in pairs)), arm))
     return max(scored, key=lambda pair: pair[0])[1] if scored else None
+
+
+def comparators(arms):
+    return {
+        "stock": [a for a in arms if a.engine == "stock"],
+        "reflow": [a for a in arms if a.engine == "reflow"],
+        "vllm-eager": [a for a in arms if a.engine == "vllm" and a.capture is False],
+        "vllm-compiled": [a for a in arms if a.engine == "vllm" and a.capture is None],
+        "vllm-graphs": [a for a in arms if a.engine == "vllm" and a.capture],
+        "vllm-simple": [a for a in arms if a.engine == "vllm" and a.capture is False and not a.prefix],
+        "vllm-joint": [a for a in arms if a.engine == "vllm" and a.capture and a.prefix],
+    }
 
 
 def run(args):
@@ -470,6 +488,7 @@ def run(args):
                 stock=file_hash(args.stock), reflow=file_hash(args.reflow), gpu=gpu, vllm=VLLM,
                 magnitude_pin=ENGINE_SHA, context=args.context, concurrency=args.concurrency,
                 grid=[asdict(a) | {"name": a.name} for a in arms], host_limit_ms=args.host_ms,
+                cache_ceiling=args.kv_mib << 20, sampling_gap_s=1.0,
                 vram_limit_mib=args.vram_mib, ram_limit_mib=args.ram_mib, rounds=args.rounds,
                 tuning_repeats=args.tune_rounds, kernel_budget_s=args.tuning_seconds,
                 harness=file_hash(Path(__file__)), os=platform.release(), cpu_count=os.cpu_count())
@@ -487,15 +506,7 @@ def run(args):
                 pair = run_pair(args, arm, jobs, i, "tune")
                 tuning.append(pair)
                 emit(pair)
-        groups = {
-            "stock": [a for a in arms if a.engine == "stock"],
-            "reflow": [a for a in arms if a.engine == "reflow"],
-            "vllm-eager": [a for a in arms if a.engine == "vllm" and a.capture is False],
-            "vllm-compiled": [a for a in arms if a.engine == "vllm" and a.capture is None],
-            "vllm-graphs": [a for a in arms if a.engine == "vllm" and a.capture],
-            "vllm-simple": [a for a in arms if a.engine == "vllm" and a.capture is False and not a.prefix],
-            "vllm-joint": [a for a in arms if a.engine == "vllm" and a.capture and a.prefix],
-        }
+        groups = comparators(arms)
         winners = {k: select(tuning, group) for k, group in groups.items()}
         emit({"frozen": {k: a.name if a else None for k, a in winners.items()},
               "tuning_seconds": sum(x["elapsed_seconds"] for x in tuning)})
@@ -513,8 +524,11 @@ def run(args):
                   and file_hash(args.stock) == meta["stock"] and file_hash(args.reflow) == meta["reflow"])
         emit({"finished": True, "artifacts_unchanged": stable, "promotion": False,
               "review_needed": ["exact rendered prompt token IDs", "effective cache dtype",
-                                "actual capture and allocator costs", "server queue breakdown",
-                                "per-task output parity", "uncertainty and tuning payback"]})
+                                "effective captures and allocator ownership", "server queue breakdown",
+                                "fresh-process numerical integrity"]})
+    from .gpu_report import summarize
+    result = summarize(list(map(json.loads, args.output.read_bytes().splitlines())))
+    args.output.with_suffix(".summary.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
 
 
 def main():
@@ -532,6 +546,8 @@ def main():
     ap.add_argument("--tune-rounds", type=int, default=2)
     ap.add_argument("--startup-timeout", type=int, default=1200)
     args = ap.parse_args()
+    if min(args.ram_mib, args.vram_mib, args.host_ms, args.tuning_seconds, args.startup_timeout) <= 0:
+        ap.error("positive budgets required")
     if args.context < 1024 or args.rounds < 5 or args.tune_rounds < 2:
         ap.error("minimum 1024 context, 5 paired rounds, 2 tuning rounds")
     run(args)

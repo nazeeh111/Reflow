@@ -31,6 +31,12 @@ class Experiments(unittest.TestCase):
         self.assertEqual(len(variants), 6)
         self.assertEqual(len(arms), 57)
 
+    def test_no_winner_when_every_request_is_refused(self):
+        arm = grid(2, 1<<30)[0]
+        phase = dict(eligible=True, credited=0, correct=0, rows=[dict(status="rejected")])
+        trial = dict(arm=arm.name, error=None, phases=[phase,phase], elapsed_seconds=.05)
+        self.assertIsNone(select([trial], [arm]))
+
     def test_tokenizer_code_refused(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)
