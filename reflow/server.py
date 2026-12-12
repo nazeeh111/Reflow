@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 
 from .models import HEX
+from .events import Completion
 
 MAX_BODY = 4 << 20
 MAX_HEADER = 32768
@@ -333,17 +334,13 @@ class Gateway:
                           "Cache-Control: no-store\r\nConnection: close\r\n\r\n").encode())
             sent[0] = True
             await writer.drain()
-            terminal_window = b""
-            observed = False
+            receipt = (Completion(chunks) if path == "/v1/responses" and code == 200
+                       and mime == b"text/event-stream" else None)
             while data := await reader.read(65536):
                 writer.write(data)
                 await writer.drain()
-                if path == "/v1/responses" and code == 200 and not observed:
-                    terminal_window += data
-                    if b"response.completed" in terminal_window:
-                        self.counters.responses_completed += 1
-                        observed = True
-                    terminal_window = terminal_window[-32:]
+                if receipt and receipt.feed(data):
+                    self.counters.responses_completed += 1
         finally:
             if upstream:
                 upstream.close()
