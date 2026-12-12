@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider]
         default: smoke
 permissions:
   contents: read
@@ -46,6 +46,18 @@ jobs:
         with:
           path: reflow/bin
           key: portable-v2-${{ runner.arch }}-${{ hashFiles('runtime/llama.patch', 'runtime/lock.json', 'tools/build.py') }}
+      - name: Compile all three matched controls for the trace provider experiment
+        if: inputs.experiment == 'provider'
+        env:
+          CARGO_TERM_COLOR: never
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_RELEASE_DEBUG: '0'
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: |
+          test "$MODEL" = qwen35-4b
+          rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
+          python tools/build.py --only magnitude --baseline --jobs 3
+          python -m research.build_control --jobs 3
       - name: Prepare verified inputs
         run: |
           mkdir -p evidence/live
@@ -57,7 +69,7 @@ jobs:
             case "$EXPERIMENT" in
               product|admission|reuse|disabled|slots) context=4096 ;;
               four) context=4096; count=4 ;;
-              smoke|agent|guided|codex-*) count=1 ;;
+              smoke|agent|guided|codex-*|provider) count=1 ;;
             esac
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
@@ -66,6 +78,11 @@ jobs:
             else
               test -x build/stock-magnitude-engine
               test -x reflow/bin/reflow-engine
+            fi
+            if [[ "$EXPERIMENT" == "provider" ]]; then
+              test -x build/quiet-magnitude-engine
+              git rev-parse HEAD > evidence/live/revision.txt
+              exit 0
             fi
             test -x reflow/bin/llama-server
           fi

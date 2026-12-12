@@ -67,15 +67,15 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
             cmd += ["--tuning-seconds", str(tuning)]
         env = dict(os.environ, REFLOW_DIAGNOSTICS="1", PYTHONUNBUFFERED="1")
     else:
-        if info["engine"] != "magnitude" or mode not in ("stock", "reflow"):
+        if info["engine"] != "magnitude" or mode not in ("stock", "quiet", "reflow"):
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")
         cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads,
                           tuning_seconds=tuning)
         cache = (private_dir(exact_cache) if exact_cache is not None else
                  private_dir((cache_root or home) / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}"))
         cmd[cmd.index("--cache-dir")+1] = str(cache)
-        if mode == "stock":
-            cmd[0] = str(Path("build/stock-magnitude-engine").resolve(strict=True))
+        if mode in ("stock","quiet"):
+            cmd[0] = str(Path(f"build/{mode}-magnitude-engine").resolve(strict=True))
             env.pop("REFLOW_WORKER_KEY", None)
             env.pop("REFLOW_CONVERSATIONS", None)
             cmd += ["--telemetry", "http://127.0.0.1:9/v1/traces"]
@@ -103,7 +103,7 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
                             print(line[:420], file=sys.stderr)
             raise RuntimeError(f"{mode} failed readiness with exit {proc.poll()}")
         readiness = clock()-started
-        if mode != "stock" and get(port, "", "/v1/models")[0] != 401:
+        if mode not in ("stock","quiet") and get(port, "", "/v1/models")[0] != 401:
             raise RuntimeError("unauthenticated access unexpectedly succeeded")
         yield port, secret, proc.pid, readiness
     finally:
