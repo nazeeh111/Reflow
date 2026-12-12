@@ -72,6 +72,9 @@ class Sampling(unittest.TestCase):
         self.assertTrue(file_evidence(["ticket=d3c420\\nred=1940"], "d3c420", 1940, False))
         self.assertFalse(file_evidence(["red=1940"], "d3c420", 1940, True))
         self.assertFalse(file_evidence([], "d3c420", 1940, True))
+        self.assertTrue(file_evidence(["ticket=d3c420", "red=1940"], "d3c420", 1940, False))
+        self.assertFalse(file_evidence(["ticket=d3c420", "red=19401"], "d3c420", 1940, False))
+        self.assertFalse(file_evidence(["ticket=d3c4201", "red=1940"], "d3c420", 1940, False))
 
     def test_codex_without_inference_does_not_count(self):
         with tempfile.TemporaryDirectory() as t:
@@ -85,7 +88,7 @@ class Sampling(unittest.TestCase):
                 body = (cwd / "counts.txt").read_text()
                 fields = dict(line.split("=") for line in body.splitlines())
                 message = fields["ticket"]+"/"+str(int(fields["red"])+5)
-                events = [dict(type="command_execution", exit_code=0, aggregated_output=body),
+                events = [dict(type="command_execution", command="cat counts.txt", exit_code=0, aggregated_output=body),
                           dict(type="agent_message", text=message)]
                 return SimpleNamespace(returncode=0, stdout="\n".join(json.dumps(
                     {"type":"item.completed","item":e}) for e in events))
