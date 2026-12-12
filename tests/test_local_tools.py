@@ -14,7 +14,7 @@ class LocalTools(unittest.TestCase):
             agent.setup(home, "local", 9988)
             argv, env = agent.command(home, "Read a local file.", "/codex")
             self.assertIn('web_search="disabled"', argv)
-            for feature in ("image_generation", "tool_search", "multi_agent", "apps"):
+            for feature in ("image_generation", "tool_search", "multi_agent", "apps", "goals", "default_mode_request_user_input"):
                 self.assertIn(f"features.{feature}=false", argv)
             self.assertNotIn("OPENAI_API_KEY", env)
             agent.undo(home)

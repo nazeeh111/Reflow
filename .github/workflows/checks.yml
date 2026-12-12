@@ -21,8 +21,11 @@ jobs:
       - name: Verify installed Linux desktop and CLI
         run: |
           set -e
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth imagemagick python3-tk
+          # Only Ubuntu packages are needed. Ignore unrelated third-party
+          # repository availability on the hosted image.
+          apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_source[@]}" update -qq
+          sudo apt-get "${apt_source[@]}" install -y -qq xvfb xauth imagemagick python3-tk
           python packaging/package.py --target linux
           python packaging/verify.py
           sudo dpkg -i dist/*.deb

@@ -109,7 +109,8 @@ def command(home, task, executable=None, json_events=False):
     # Keep the local provider within the available text and function API.
     # Apply these overrides at execution even for an earlier saved profile.
     for feature in ("image_generation", "apps", "tool_search", "multi_agent", "view_image",
-                    "responses_websockets", "responses_websockets_v2"):
+                    "responses_websockets", "responses_websockets_v2", "goals",
+                    "default_mode_request_user_input", "send_async_message", "send_message_to_user_async"):
         args.extend(("-c", f"features.{feature}=false"))
     if json_events:
         args.append("--json")
