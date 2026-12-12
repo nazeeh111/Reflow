@@ -6,7 +6,9 @@ The preview includes two native workers. The app needs Python 3.11 or newer. The
 
 ## Before installing
 
-Download the installer, `SHA256SUMS` and `SOURCE.txt` from the same release. Compare the source revision to the GitHub tag. Compare the entire file hash below with the entry in `SHA256SUMS`. The installers are unsigned and the macOS package is not notarized. A matching hash detects an altered download. It does not replace platform signing or verification of the release publisher. Respect device policy. Build from the [locked sources](../runtime/README.md) if you cannot run unsigned software.
+Download the installer, `SHA256SUMS`, `CHECKS.json` and `SOURCE.txt` from the same release. Compare the source revision to the GitHub tag. Compare the entire file hash below with the entry in `SHA256SUMS`. The installers are unsigned and the macOS package is not notarized. A matching hash detects an altered download. It does not replace platform signing or verification of the release publisher. Respect device policy. Build from the [locked sources](../runtime/README.md) if you cannot run unsigned software.
+
+The checksum list also covers `CHECKS.json`. That file binds the installer digest to the source revision and the two GitHub Actions run numbers for building and verifying it. It lists the weight and worker hashes, context, prefill, concurrency and three mixed rounds per tested path. Each cancellation pass requires one observed interruption and an unchanged follow-up result. A missing second lookup is a failed model answer. A worker marked `unqualified for capacity` did not complete that test.
 
 ### macOS 15 or newer on Apple Silicon
 
@@ -58,7 +60,7 @@ reflow catalog
 reflow compare --context 32768 --concurrency 1
 ```
 
-The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The smaller 0.8B worker missed the two-call test on all three APIs. The desktop shows each model's observed limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
+The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The 0.8B model missed the second call on all three APIs through Magnitude. The [installed Portable CPU worker](validation.md#installed-applications) passed that check on the same file. The desktop shows each model's observed limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
 
 Review license terms on the publisher's model page before accepting them. [0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF), [2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and [4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) use Qwen3.5 Q4_K_M in Magnitude. [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) uses Q8_0 on the portable worker. Selecting a different model changes both quality and cost. It cannot establish a serving gain.
 
@@ -76,6 +78,17 @@ reflow plan qwen35-08b --context 4096 --concurrency 2
 ```
 
 Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
+
+### Portable CPU mode
+
+Qwen3.5 uses Magnitude by default. On small Apple Silicon runners we saw a second capacity check refuse the model even after a positive preflight. To use the same file through the bundled llama.cpp CPU worker, stop the current server, select **Portable CPU** in the desktop, or use the following commands.
+
+```sh
+reflow plan qwen35-08b --portable --context 4096 --concurrency 1
+reflow serve qwen35-08b --portable --context 4096 --concurrency 1
+```
+
+If needed, fetch the model with the same plan arguments and explicit license acceptance. A portable Qwen3.5 plan includes a separate uncalibrated working allowance. Select the same option on subsequent plans to retrieve a matching local calibration. Restart without the option to return to Magnitude. No conversation, KV cache or worker timing is transferred between engines. Output can differ even with the same weights. The option is CPU only and cannot be combined with kernel search settings.
 
 ## Offline import and agents
 

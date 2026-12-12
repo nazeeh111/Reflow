@@ -91,3 +91,32 @@ class ControllerTests(unittest.TestCase):
         self.assertIsNone(choose(self.d, [Request("expired", -1)], [graph], "joint", 5))
         d = replace(self.d, allocations=(replace(self.owners[1], in_flight=1),))
         self.assertIsNone(choose(d, self.q, [graph], "joint", 5))
+
+    def test_unknown_physical_values_never_authorize_work(self):
+        for invalid in (float("nan"), float("inf"), -1, 1.5, True):
+            for spec, field in ((self.d,"free"),(self.d,"reserve"),(self.d,"observation"),
+                                (self.owners[0],"reserved"),(self.owners[0],"in_flight"),
+                                (self.eager,"scratch_peak"),(self.eager,"kv_growth"),
+                                (self.sig,"allocation_epoch")):
+                with self.subTest(field=field,invalid=invalid), self.assertRaises(ValueError):
+                    replace(spec,**{field:invalid})
+        for field in ("exclusive","releasable","completion_observed"):
+            with self.assertRaises(ValueError):
+                replace(self.owners[1], **{field:"false"})
+        with self.assertRaises(ValueError):
+            replace(self.eager,verified="false")
+
+    def test_snapshot_alias_cannot_authorize_graph_over_live_storage(self):
+        graph = replace(self.eager,mode="replay",graph="g1")
+        live = {"g2"}
+        pool = replace(self.owners[1], owners={"g1","g2"})
+        buffers = [pool]
+        state = replace(self.d, live=live, allocations=buffers)
+        live.clear()
+        buffers.clear()
+        self.assertEqual(state.live,frozenset(["g2"]))
+        self.assertEqual(state.retirement({"g1","g2"}),())
+        self.assertIsNone(choose(state, self.q, [graph], "fixed", 5))
+        self.assertEqual(choose(state, self.q, [graph,self.eager], "joint", 5).profile,self.eager)
+        released = replace(state, live=frozenset(), observation=state.observation+1)
+        self.assertEqual(choose(released,self.q,[graph],"fixed",5).profile,graph)

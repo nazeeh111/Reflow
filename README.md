@@ -2,13 +2,13 @@
 
 **Local inference for coding agents, with a memory plan before the first download.**
 
-Reflow combines a desktop, a headless CLI and an authenticated server around [Magnitude’s inference engine](runtime/README.md). Its research tools measure which requests finish correctly by their deadlines. Both interfaces use the same local model store. A compatible llama.cpp worker covers Qwen3, which the pinned Magnitude engine does not register. Runtime selection follows the GGUF architecture and never substitutes another model.
+Reflow combines a desktop, a headless CLI and an authenticated server around [Magnitude’s inference engine](runtime/README.md). Its research tools measure which requests finish correctly by their deadlines. Both interfaces use the same local model store. A compatible llama.cpp worker covers Qwen3, which the pinned Magnitude engine does not register. For Qwen3.5 you can also select Portable CPU or pass `--portable` to use the same verified GGUF through llama.cpp. Worker changes require a fresh launch. Reflow never substitutes another model.
 
 **0.1.0 preview** · Apache-2.0 · Python 3.11+ · No hosted inference, accounts or usage reporting. Model licenses are separate.
 
-[Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Codex and CPU results](docs/validation.md) · [Replay](docs/REPLAY.md) · [Independent review](docs/review.md) · [Raw observations](evidence/README.md)
+[Download the preview](https://github.com/nazeeh111/Reflow/releases/tag/v0.1.0) · [Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Codex and CPU results](docs/validation.md) · [Replay](docs/REPLAY.md) · [Independent review](docs/review.md) · [Raw observations](evidence/README.md)
 
-No repeatable serving gain over Magnitude has been established. The first selected comparison lost a correct answer. Three runs from one revision passed all 36 API checks. Codex solved two of the three file tasks. Consumer NVIDIA results are unverified.
+No repeatable increase in correct tasks by deadline over Magnitude has been established. On two CPU hosts, the first JSON and tool-argument delta events arrived earlier with the stock trace exporter disabled. The first selected comparison lost a correct answer. Three runs from one revision passed all 36 API checks. Codex solved two of the three file tasks. Consumer NVIDIA results are unverified.
 
 ## Check fit offline
 
@@ -21,7 +21,7 @@ python3 -m reflow compare --context 32768 --concurrency 1
 
 The first plan reserves 1.75 GiB for dense KV alone. Change the number of parallel requests to see the cost. Omit `--ram-mib` to read currently available RAM. Workload fit is an estimate. It includes a system reserve and working space. `estimated_slot_limit` gives the largest memory-feasible count up to 32 at the same context, device and reserve. It makes no prediction about speed. A missing measurement stays unknown. Nothing is downloaded by this command.
 
-The comparison shows each catalog model's memory estimate and a separate CPU task observation tied to its exact weight digest. It only suggests a Codex candidate for a matching tested workload that fits. Qwen3.5 0.8B failed the ordered tool task on all three APIs. Qwen3.5 4B completed real disconnected Codex file tasks but made arithmetic errors. These checks cannot rank general coding ability.
+The comparison shows each catalog model's memory estimate and a separate CPU task observation tied to its exact weight digest. It only suggests a Codex candidate for a matching tested workload that fits. Qwen3.5 0.8B missed the second tool call on all three APIs through Magnitude. The [installed Portable CPU worker](docs/validation.md#installed-applications) passed the test with that same file. Qwen3.5 4B completed real disconnected Codex file tasks but made arithmetic errors. These checks cannot rank general coding ability.
 
 ## Use a local model
 

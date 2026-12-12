@@ -44,3 +44,38 @@ class ExporterControl(unittest.TestCase):
         self.assertEqual(outcome["status"],"rejected")
         self.assertFalse(outcome["correct"])
         self.assertIsNone(outcome["first_ms"])
+
+    def test_published_one_line_control(self):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]/"evidence/serving"
+        from statistics import mean
+        seen = set()
+        for stem, means in (("provider", [-1.57, 854.73, 873.77]),
+                            ("provider-repeat", [0.63, 833.81, 859.10])):
+            with self.subTest(study=stem):
+                rows = list(map(json.loads,(root/(stem+".jsonl")).read_bytes().splitlines()))
+                report = analyze(rows)
+                self.assertEqual(report,json.loads((root/(stem+"-summary.json")).read_bytes()))
+                self.assertEqual(sum(v["credited"] for v in report["metrics"].values()),72)
+                for x in report["comparisons"].values():
+                    self.assertEqual((x["same_output"],x["same_usage"],x["lost_correct"]),(12,12,0))
+                    self.assertEqual(x["credited_change"]["paired_95"],[0,0])
+                self.assertFalse(report["promotion"])
+                savings = {m:[] for m in ("text","schema","tools")}
+                for i in range(len(SCHEDULE)):
+                    draw, *arms = rows[2+4*i:6+4*i]
+                    body = wire(draw["task"]["body"])
+                    self.assertNotIn(body,seen)
+                    seen.add(body)
+                    for arm in arms:
+                        before, after = arm["start_cache"], arm["post_cache"]
+                        self.assertEqual(before, rows[1]["calibrated"])
+                        if arm["arm"] == "reflow":
+                            self.assertEqual((after["count"]-before["count"],after["bytes"]-before["bytes"]), (1,0))
+                        else:
+                            self.assertEqual(after,before)
+                    timings = {r["arm"]:r["rows"][1]["first_ms"] for r in arms}
+                    savings[draw["task"]["mode"]].append(timings["stock"]-timings["quiet"])
+                self.assertEqual([len(v) for v in savings.values()], [4,4,4])
+                self.assertEqual([round(mean(v),2) for v in savings.values()], means)

@@ -11,6 +11,17 @@ from math import isfinite
 POLICIES = {"eager", "fixed", "chunked", "batch", "reuse", "joint"}
 
 
+def _counts(*values):
+    if any(type(v) is not int or v < 0 for v in values):
+        raise ValueError("expected nonnegative integer measurements")
+
+
+def _owners(values):
+    if not isinstance(values, (set, frozenset)) or not all(isinstance(x,str) and x for x in values):
+        raise ValueError("invalid allocation owner set")
+    return frozenset(values)
+
+
 @dataclass(frozen=True)
 class Signature:
     # Replays require *all* of these to agree, including the allocation epoch.
@@ -24,6 +35,14 @@ class Signature:
     addresses: tuple[int, ...]
     allocation_epoch: int
 
+    def __post_init__(self):
+        _counts(self.allocation_epoch)
+        for key in ("shapes","addresses"):
+            values = tuple(getattr(self,key))
+            if not values or any(type(v) is not int or v <= 0 for v in values):
+                raise ValueError("unobserved graph dimensions or addresses")
+            object.__setattr__(self, key, values)
+
 
 @dataclass(frozen=True)
 class Allocation:
@@ -35,6 +54,13 @@ class Allocation:
     releasable: bool = False
     in_flight: int = 0
     completion_observed: bool = False
+
+    def __post_init__(self):
+        _counts(self.reserved, self.in_flight)
+        if not isinstance(self.handle, str) or not self.handle or any(type(flag) is not bool for flag in
+                (self.exclusive, self.releasable, self.completion_observed)):
+            raise ValueError("unknown physical allocation or release state")
+        object.__setattr__(self, "owners", _owners(self.owners))
 
     def reclaimable(self, discarded, live):
         return bool(self.owners) and self.owners.issubset(discarded) and self.owners.isdisjoint(live) \
@@ -51,13 +77,14 @@ class Device:
     observation: int = 0
 
     def __post_init__(self):
-        if min(self.free, self.reserve, self.observation) < 0:
-            raise ValueError("invalid allocator reading")
+        _counts(self.free, self.reserve, self.observation)
+        # Snapshot every collection so a later allocator mutation cannot
+        # change both the decision and its reference state in place.
+        object.__setattr__(self, "allocations", tuple(self.allocations))
+        object.__setattr__(self, "live", _owners(self.live))
         ids = {a.handle for a in self.allocations}
         if len(ids) != len(self.allocations):
             raise ValueError("duplicate physical handle")
-        if any(min(a.reserved, a.in_flight) < 0 for a in self.allocations):
-            raise ValueError("invalid allocation")
 
     def retirement(self, discarded):
         """Only identify candidates. No credit until a new physical reading."""
@@ -93,6 +120,10 @@ class Profile:
     eager_ms: float = 0
 
     def __post_init__(self):
+        _counts(self.batch, self.prefill, self.scratch_peak, self.kv_growth,
+                self.capture_peak, self.graph_retained, self.warm_hits)
+        if type(self.verified) is not bool:
+            raise ValueError("unknown verification state")
         if self.mode not in ("eager", "capture", "replay") or min(self.batch, self.prefill) < 1:
             raise ValueError("invalid profile")
         values = (self.scratch_peak, self.kv_growth, self.capture_peak, self.graph_retained,
@@ -141,6 +172,9 @@ def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chun
     blocked = set().union(*(a.owners for a in state.allocations
                             if not a.reserved or a.in_flight or not a.completion_observed))
     resident = owners - blocked
+    # Read-only prefix pages may be shared. A graph can write to static
+    # buffers, including a physical allocation shared with a different key.
+    pinned = set().union(*(a.owners for a in state.allocations if not a.owners.isdisjoint(state.live)))
     eligible = []
     for p in profiles:
         if not p.verified or p.signature != state.signature or p.host_p99_ms > responsiveness_ms:
@@ -155,7 +189,7 @@ def choose(state, requests, profiles, policy, responsiveness_ms, *, default_chun
             continue
         if policy != "joint" and p.prefill != (small_chunk if policy == "chunked" else default_chunk):
             continue
-        if p.mode == "replay" and p.graph not in resident:
+        if p.mode == "replay" and (p.graph not in resident or p.graph in pinned):
             continue
         if p.mode == "capture":
             if state.live or p.graph in owners or (p.eager_ms - p.service_ms) * p.warm_hits <= p.capture_ms:

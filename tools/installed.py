@@ -112,6 +112,23 @@ def capacity_exit(exit_code, diagnostic, native_lines):
                          line) for line in native_lines)
 
 
+def results_of_round(results):
+    """Record only the allowlisted outcome for each installed protocol check."""
+    checks = {}
+    for result in results:
+        key = result["wire"] + "." + result["check"]
+        require(key not in checks, "duplicate test outcome")
+        if result["passed"]:
+            if result["check"] == "cancel":
+                require(result["observed_cancellations"] == 1, "unconfirmed cancellation")
+            checks[key] = "pass"
+        else:
+            require(result["check"] == "tools" and result["reason"] == "second lookup missing"
+                    and result["failure"] == "ValueError", "unexpected protocol failure")
+            checks[key] = "second lookup missing"
+    return checks
+
+
 def exercise(cmd, directory, env, name, portable=False):
     engine = "llama" if portable else CATALOG[name]["engine"]
     home = directory / ("data-" + name)
@@ -185,10 +202,14 @@ def exercise(cmd, directory, env, name, portable=False):
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
         print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
+        rounds = []
         for attempt in range(3):
             print("Mixed suite",sys.platform,name,attempt+1,flush=True)
             report = replay(port,key,name,mixed=True,timeout=180)
-            require(report["stable"] and report["worker"]==cli_binary["sha256"], "worker changed during replay")
+            require(report["stable"] and report["worker"]==cli_binary["sha256"]
+                    and report["sha256"]==info[0]["sha256"] and report["device"]=="cpu"
+                    and all(report["workload"][k] == plan["workload"][k]
+                            for k in ("context","prefill","concurrency")), "worker changed during replay")
             failures = []
             for result in report["results"]:
                 if result["passed"]:
@@ -202,6 +223,7 @@ def exercise(cmd, directory, env, name, portable=False):
             errors = [f for f in failures if not (name == "qwen35-08b" and engine == "magnitude" and
                       f[1:] == ("tools","ValueError","second lookup missing"))]
             require(not errors, "installed interoperability failure")
+            rounds.append(results_of_round(report["results"]))
         if engine == "magnitude" or portable:
             check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
             require(check["worker_sha256"] == cli_binary["sha256"] and check["sha256"] == plan["sha256"]
@@ -216,7 +238,9 @@ def exercise(cmd, directory, env, name, portable=False):
             else:
                 worker.terminate()
             worker.wait(timeout=30)
-    return home
+    return home, dict(weights=info[0]["sha256"], worker=cli_binary["sha256"],
+                      context=plan["workload"]["context"], prefill=plan["workload"]["prefill"],
+                      concurrency=plan["workload"]["concurrency"], rounds=rounds)
 
 
 def main():
@@ -238,25 +262,34 @@ def main():
             "PATHEXT", "LC_ALL", "SYSTEMDRIVE", "LD_LIBRARY_PATH")}
         cmd, uninstall = install(pkg, root, env)
         order = ("qwen35-08b","qwen3-06b") if sys.platform == "darwin" else ("qwen3-06b","qwen35-08b")
-        homes = []
+        homes, checks = [], {}
+
+        def check(model, portable=False):
+            home, results = exercise(cmd, root, env, model, portable)
+            homes.append(home)
+            engine = "llama" if portable else CATALOG[model]["engine"]
+            checks[model + "/" + engine] = results
+
         for model in order:
             try:
-                homes.append(exercise(cmd, root, env, model))
+                check(model)
             except CapacityRefusal as exc:
                 if sys.platform != "darwin" or model != "qwen35-08b":
                     raise
+                checks["qwen35-08b/magnitude"] = "unqualified for capacity"
                 print("UNQUALIFIED Magnitude on this host",str(exc),flush=True)
             if model=="qwen35-08b":
                 # Independent CPU path. Use identical weights and require
                 # startup, authentication, replay and reversible setup.
                 print("Checking explicit same-model portable CPU route",flush=True)
-                homes.append(exercise(cmd,root,env,model,portable=True))
+                check(model, portable=True)
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")
         require(digest(pkg)==expected, "installed file changed under test")
         if args.attest_build is not None:
-            evidence = receipt(os.environ["GITHUB_SHA"],args.attest_build,name,expected)
+            evidence = receipt(os.environ["GITHUB_SHA"],args.attest_build,name,expected,
+                               int(os.environ["GITHUB_RUN_ID"]),checks)
             with Path("receipt.json").open("x") as out:
                 json.dump(evidence,out,sort_keys=True)
         print("Verified", name, expected, flush=True)

@@ -12,6 +12,7 @@ python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence
 python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence/serving/frozen-summary.json
 python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
 python3 -m research.analyze evidence/mac/replay.jsonl
+python3 -m unittest tests.test_provider tests.test_install_evidence tests.test_slots tests.test_ledger
 ```
 
 These commands check existing data. Regrading does not generate a new inference measurement. Test failures or absent results should remain visible. The original cold timeouts are intentionally retained in `evidence/serving/startup-initial.jsonl`.
@@ -43,7 +44,7 @@ git status --porcelain
 
 The replay sends three waves of three requests. Each wave covers all three APIs with one text, one constrained object and one ordered tool request. The roles rotate across the APIs. The cancellation checks then run one at a time. Each requires an exact initial answer, a disconnect after visible text, exactly one observed cancellation, and equality of the next answer with the initial one. Keep the complete JSON, including failures, queue times when the response header was received and elapsed time from each wave's scheduled start. A worker change or missed control fails the command. The protocol replay does not score comparative performance.
 
-To exercise the primary Magnitude worker, repeat preparation and serving for a Qwen3.5 catalog entry. The small 0.8B model has failed the two-call task even when schema and cancellation checks pass. A model error is reported as a failure. Do not substitute an easier model to turn the result green.
+To exercise the primary Magnitude worker, repeat preparation and serving for a Qwen3.5 catalog entry. The 0.8B model missed the second call through Magnitude. Check the same file separately with `--portable` on both `plan` and `serve`. A model error is reported as a failure. Do not substitute an easier model to turn the result green.
 
 ## Linux paired comparisons
 
@@ -76,4 +77,4 @@ python3 -m research.replay_cpu --model work/Qwen3.gguf --probe work/cpu-probe \
 python3 -m research.analyze work/clean.jsonl
 ```
 
-This small replay compares token IDs and full-logit fingerprints with fresh contexts after interrupted prefill and decode, including a surviving request and prefix reuse. For a new comparative study, omit the seed, use three integrity runs and at least five paired rounds across `serial batched prefix chunked`. Include all incomplete phases and restart attempts. The [archived clean checkout](../evidence/mac/clean-commit) and its [raw replay](../evidence/mac/clean-mixed.jsonl) record an earlier revision.
+This small replay compares token IDs and full-logit fingerprints with fresh contexts after interrupted prefill and decode, including a surviving request and prefix reuse. For a new comparative study, omit the seed, use three integrity runs and at least five paired rounds across `serial batched prefix chunked`. Include all incomplete phases and restart attempts. A second [integrity replay](../evidence/mac/recheck.jsonl) includes a surviving live request and the same seed. The [archived clean checkout](../evidence/mac/clean-commit) and its [raw replay](../evidence/mac/clean-mixed.jsonl) record an earlier revision.

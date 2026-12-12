@@ -71,3 +71,23 @@ class SlotComparison(unittest.TestCase):
         self.assertEqual([x[:2] for x in seen],[(i,0) for i in range(8)])
         self.assertTrue(all(a[2] < b[2] for a,b in zip(seen,seen[1:])))
         self.assertEqual(tasks[-1]["at_ms"],300)
+
+    def test_serial_preparation_and_independent_warm_scores(self):
+        import json
+        from pathlib import Path
+        from research.slots import comparison
+        root = Path(__file__).resolve().parents[1]/"evidence/serving"
+        rows = list(map(json.loads,(root/"primed.jsonl").read_bytes().splitlines()))
+        report = comparison(rows)
+        self.assertEqual(report,json.loads((root/"primed-summary.json").read_bytes()))
+        self.assertTrue(all(all(t["prime"].values()) for t in report["history"]))
+        comparison = report["two_minus_four"]["reuse-warm"]
+        self.assertEqual(comparison["matched_hits"],43)
+        self.assertEqual(comparison["identical_outputs"],48)
+        self.assertEqual(comparison["delta"],[-2,-2,-3,-1,-1,-2])
+        for i in range(6):
+            a,b = rows[3+3*i:5+3*i]
+            for x,y in zip(a["phases"][1]["rows"], b["phases"][1]["rows"]):
+                if x["cached_tokens"]!=y["cached_tokens"]:
+                    self.assertTrue(x["e2e_ms"]>x["budget_ms"] and y["e2e_ms"]>y["budget_ms"])
+                    self.assertEqual(abs(x["cached_tokens"]-y["cached_tokens"]),5)

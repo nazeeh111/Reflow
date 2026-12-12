@@ -52,6 +52,28 @@ The [separate six-task repetition](../evidence/agent/qwen35-4b-v3.jsonl) passed 
 
 A later confirmation held **one [revision](https://github.com/nazeeh111/Reflow/commit/34915531a72e88c59d7482ddf3a408f2173c4c28), one worker digest and one Codex executable** fixed across three clean jobs. Each API passed all four streaming checks in each job, including exactly one observed interruption per cancellation check. The separate file task passed **two of three** times. The [first](../evidence/agent/qwen35-4b-confirm-1.jsonl) returned a wrong final answer after four successful shell commands and five complete Responses calls. The [second](../evidence/agent/qwen35-4b-confirm-2.jsonl) and [third](../evidence/agent/qwen35-4b-confirm-3.jsonl) returned the correct answer. The respective agent times were 52.20, 25.75 and 69.45 seconds on EPYC 9V45, 9V45 and 7763 hosts. The three earlier successful smoke runs came from different revisions. The frozen check fails the three-consecutive-pass agent criterion.
 
+## Installed applications
+
+[Build](https://github.com/nazeeh111/Reflow/actions/runs/48989446377) · [Installation run](https://github.com/nazeeh111/Reflow/actions/runs/48989646753) · [Recorded checks](../evidence/installed.json) · [Recount](../tests/test_install_evidence.py)
+
+This rehearsal installed the native packages built at [1eaaeb83](https://github.com/nazeeh111/Reflow/commit/1eaaeb836b39bc4dee5bcfbf57f0a21362d2ae5b). On each OS the installer test launched the installed CLI and CPU workers and checked the desktop at three window sizes. Each worker completed three consecutive mixed suites. Each suite sent text, schema and ordered tool requests in concurrent waves to Chat Completions, Responses and Messages, then interrupted each protocol separately and checked the next answer against its reference.
+
+| System | Qwen3 0.6B, llama.cpp | Qwen3.5 0.8B, Magnitude | Qwen3.5 0.8B, Portable CPU |
+| --- | ---: | ---: | ---: |
+| [Ubuntu 24.04 x64](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107391) | 36/36 | 27/36 | 36/36 |
+| [macOS 15 arm64](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107422) | 36/36 | 27/36 | 36/36 |
+| [Windows x64](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107437) | 36/36 | 27/36 | 36/36 |
+
+All 27 failures were the same missing second lookup through Magnitude. The grader saw the first call with the correct integer and a complete stream. The portable path passed with the identical 0.8B weight hash. For the released packages, consult the accompanying `CHECKS.json` file. It records each worker and round for those exact bytes, including any capacity refusal. These are compatibility checks, with runtime-specific prompt and decoding paths. They give no isolated speed comparison. The [installer check](../tools/installed.py) records each missed lookup even when packaging succeeds. Other protocol failures block publication. The unmodified [conformance command](REPLAY.md#live-mixed-workload-and-cancellation) fails on every missed lookup.
+
+Each test allowed one active request. Linux and Windows used a context of 4,096. The small Mac runner refused the initial 0.8B plan. Its 0.8B tests used a context of 1,024, prefill of 16 and a 384 MiB host reserve, with two threads for Magnitude. Two [earlier](https://github.com/nazeeh111/Reflow/actions/runs/48974410241) [runs](https://github.com/nazeeh111/Reflow/actions/runs/48977147464) had positive application estimates followed by a native memory refusal. [A further attempt](https://github.com/nazeeh111/Reflow/actions/runs/48981804251) encountered a change in capacity before launch. Memory fit is a forecast. A refusal cannot qualify that worker.
+
+## Clean-checkout replay on Apple Silicon
+
+The [verified checkout](../evidence/mac/recheck-commit) [passed 115 tests](../evidence/mac/recheck-tests.txt) before a fresh build of the x86-64 library probe. An [interrupted attempt](../evidence/mac/recheck-interrupted.jsonl) left a configuration header only. It ended before timed work. The [completed retry](../evidence/mac/recheck.jsonl) starts with the same configuration hash. A cancelled sequence had seven committed KV positions in the decode check and two in the prefill check. Neither retained any position. Both follow-up checks had zero stale hits. A separate three-token prefix reuse control passed alongside the surviving live sequence. Greedy output and logit fingerprints matched the references and the library identities remained stable.
+
+The [one-round timing report](../evidence/mac/recheck-summary.json) covers five cold and five warm arrivals on the heavily loaded M4 under Rosetta. Four cold and three warm were rejected. All ten missed their deadlines. One warm answer was correct. Both phases stayed within their sampled resource budgets. This fixed-seed replay checks integrity and accounting. Its zero credits do not predict native performance.
+
 ## Matched direct engine controls
 
 Both follow-ups used a Xeon 6975P-C with Qwen3.5 0.8B Q4_K_M, a 4,096-token context, 256 prefill tokens and one planned conversation. Five paired rounds covered 40 tasks per worker per phase. Cold requests began after a fresh process became ready. Warm replay used that process's own history. The starting kernel files came from separately verified copies of the same calibrated directory. Native code could still add records during a run.
@@ -130,6 +152,69 @@ Two active requests improved cold credit in aggregate. Warm results were inconcl
 
 [Four-conversation observations](../evidence/serving/four.jsonl) · [Summary](../evidence/serving/four-summary.json) · [Run](https://github.com/nazeeh111/Reflow/actions/runs/48964738826)
 
-On an EPYC 7763, the separate four-conversation study used a common 91.41-second kernel calibration and six fresh paired rounds. All 384 responses were correct. All 48 phases met the resource bounds. There were no rejects or transport timeouts. With reuse enabled, four active requests earned 43 of 48 warm credits versus 28 of 48 with two. Four had more credits in all six warm rounds. The mean difference was 2.5 per round with a 95% paired interval of [2.17, 2.83] in favor of four. Warm p95 queue time was 9.53 seconds versus 15.31 seconds, and p95 end-to-end time was 17.04 versus 20.37 seconds. Peak warm tree RSS was 5.15 GB versus 4.98 GB.
+On an EPYC 7763, the separate four-conversation study used a common 91.41-second kernel calibration and six fresh paired rounds. All 384 responses were correct. All 48 phases met the resource bounds. There were no rejects or transport timeouts. With reuse enabled, four active requests earned 43 of 48 warm credits versus 28 of 48 with two. Four had more credits in all six warm rounds. Fifteen requests became timely and none became late. The historical gateway also logged three cancellation increments across the full study despite complete client responses. There is no request-level timing for those increments. They remain unexplained. The mean difference was 2.5 per round with a 95% paired interval of [2.17, 2.83] in favor of four. Warm p95 queue time was 9.53 seconds versus 15.31 seconds, and p95 end-to-end time was 17.04 versus 20.37 seconds. Peak warm tree RSS was 5.15 GB versus 4.98 GB.
 
 All request output hashes matched in this warm comparison. Reported hit counts agreed on 43 of 48 requests. Neither setting earned any cold credit. With reuse disabled, no task in either phase earned deadline credit. A difference between warm cache histories can explain part of a latency change. These data provide a reason to test a common history. They cannot establish a general default or a gain over Magnitude. The earlier two-conversation study ran on a different host.
+
+### Common priming history
+
+[Priming observations](../evidence/serving/primed.jsonl) · [Summary](../evidence/serving/primed-summary.json) · [Run](https://github.com/nazeeh111/Reflow/actions/runs/48971959608)
+
+A new EPYC 7763 job used a four-conversation worker and a 91.34-second common calibration. Before each warm burst, it sent all eight tasks serially in the same order. Both settings completed all 48 priming tasks correctly and earned 30 credits each. The priming input counts, output hashes and reported cache hits matched across all six pairs.
+
+Four active requests again earned more warm credits in all six rounds, **38/48 versus 27/48**. The mean difference was 1.83 per round, with a 95% paired interval of [1.33, 2.33] in favor of four. The p95 queue time fell from 16.01 to 8.23 seconds, and p95 end-to-end time fell from 20.01 to 16.85 seconds. Peak measured tree RSS rose from 4.98 to 5.11 GB. All 96 warm answers were correct, every output hash matched its pair, and every phase was resource-eligible. No arrival timed out or was rejected.
+
+Four permits brought 13 additional requests within deadline and pushed two beyond it. Request 7 had a 12-second budget. Its times rose from 10.245 to 12.276 seconds in trial 1 and from 11.817 to 12.691 seconds in trial 3. Indexing starts at zero.
+
+The warm hit counts agreed on 43 of 48 requests. On each of the five other requests, four permits reused five fewer tokens. Those five requests finished late in both configurations. Effective reuse can change during the burst even with common preparation. Retain all 48 pairs. The two jobs support a conditional gain in these warm bursts for the combination of admission and prompt reuse. They do not establish a general advantage for more concurrency, a change in the engine's batching policy or an improvement over stock Magnitude. A wider setting can cost more memory and perform worse elsewhere.
+
+## Isolating a request latency difference
+
+[Direct trial](https://github.com/nazeeh111/Reflow/actions/runs/48967599608) · [Raw data](../evidence/serving/provider.jsonl) · [Summary](../evidence/serving/provider-summary.json) · [One-line control](../research/build_control.py)
+
+The first-delta difference in the agent trial did not establish a repeatable end-to-end task benefit. This experiment isolates one candidate cause. The stock CLI opens an OpenTelemetry provider using a synchronous span processor. Its endpoint was closed loopback with no collector. The control removes only the call opening the provider. The full Reflow overlay also disables that provider. The three programs used one source lock, compiler, profile and host. No trace service ran during the test.
+
+On a four-vCPU Intel Xeon Platinum 8573C, twelve new standalone Responses tasks covered long-context text, JSON and tool requests. Every arm used identical 4B Q4_K_M weights, a 32,768-token context, one conversation, prefill of 256, greedy decoding and the same initial calibration files. Preparing that snapshot took 164.09 seconds. All six arm orders ran twice. Each trial launched a fresh worker and then repeated the same input warm. Cold budgets were 90 s from before worker launch. Warm budgets were 60 s. Memory and host limits matched the paired Codex study. There was one direct client with no application queue. A native queue duration was unavailable. First delta measures time from dispatch to the first text or tool-argument delta event. It excludes launch. An event can have an empty payload. These records cannot establish when text became visible. Whole task time includes launch in the cold phase.
+
+| Worker | Phase | Credited | p50 first delta | p95 first delta | p95 whole task | Tokens/s¹ | Peak RSS | Worst p99 wake |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Magnitude | Cold | 12/12 | 44.89 s | 55.28 s | 77.49 s | 0.18 | 3.85 GB | 1.55 ms |
+| Provider removed | Cold | 12/12 | 43.89 s | 54.43 s | 76.32 s | 0.19 | 3.85 GB | 1.65 ms |
+| Reflow | Cold | 12/12 | 43.71 s | 54.69 s | 76.55 s | 0.18 | 3.85 GB | 1.44 ms |
+| Magnitude | Warm | 12/12 | 1.054 s | 2.512 s | 6.39 s | 3.73 | 3.93 GB | 4.45 ms |
+| Provider removed | Warm | 12/12 | 0.216 s | 1.647 s | 5.46 s | 4.55 | 3.93 GB | 11.21 ms |
+| Reflow | Warm | 12/12 | 0.203 s | 1.656 s | 5.47 s | 4.57 | 3.93 GB | 5.28 ms |
+
+¹ Nearest-rank p50 of generated tokens divided by phase time. The [summary](../evidence/serving/provider-summary.json) includes distributions of inter-event gaps, throughput and the complete paired differences.
+
+**All 72 responses were correct and on time.** There were no rejections or invalid phases. Every matched pair agreed on request bytes, reported input tokens and cache counts, text and ordered parsed tool calls. The comparison excludes random call identifiers from output equality and checks their presence and uniqueness separately.
+
+On the warm first delta, the one-line removal saved 575.65 ms on average against stock, with a paired 95% interval of [349.38, 796.31] ms. Nine of twelve pairs were faster. Full Reflow saved 576.20 ms [352.83, 795.05] against stock. Relative to the one-line control, the mean difference was 0.55 ms [−10.87, 11.71]. The one-line cold interval included zero. This result is specific to the closed local endpoint, CPU, model and workload. The credit interval for every comparison was [0, 0]. Do not attribute a throughput advantage to scheduling, assume the same timing on a configured collector or GPU, or infer a tuning payback.
+
+### Repeat on a second CPU host
+
+[Replication](https://github.com/nazeeh111/Reflow/actions/runs/48989876390) · [Raw data](../evidence/serving/provider-repeat.jsonl) · [Summary](../evidence/serving/provider-repeat-summary.json) · [Regrade both trials](../tests/test_provider.py)
+
+The second run used four vCPUs on an AMD EPYC 9V74. It kept the schedule, budgets, compiler, pinned engine source, one-line change, model, context and launch settings fixed. A fresh build produced different executable hashes. None of the twelve new request bodies occurred in the first trial. Preparing its kernel files took 88.51 seconds. All 72 responses again earned credit, with zero rejects, no lost correct tasks and matching reported usage and outputs in all pairs. Compare within each host. Starting kernel snapshots matched within each run. Stock and the one-line control ended with their original digests. After each of the 24 Reflow launches the directory held one additional file with no net change in byte count. Post-run file identity therefore differs from stock. The observed hit counts matched.
+
+| Worker | Phase | Credited | p50 first delta | p95 first delta | p95 whole task | Tokens/s¹ | Peak RSS | Worst p99 wake |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Magnitude | Cold | 12/12 | 33.23 s | 41.37 s | 58.78 s | 0.17 | 3.86 GB | 1.88 ms |
+| Provider removed | Cold | 12/12 | 32.44 s | 40.97 s | 58.30 s | 0.17 | 3.86 GB | 1.93 ms |
+| Reflow | Cold | 12/12 | 32.13 s | 41.34 s | 57.54 s | 0.18 | 3.86 GB | 1.63 ms |
+| Magnitude | Warm | 12/12 | 0.965 s | 2.208 s | 5.07 s | 4.88 | 3.94 GB | 5.84 ms |
+| Provider removed | Warm | 12/12 | 0.152 s | 1.244 s | 4.13 s | 5.76 | 3.94 GB | 8.86 ms |
+| Reflow | Warm | 12/12 | 0.152 s | 1.244 s | 4.15 s | 5.85 | 3.94 GB | 3.65 ms |
+
+¹ Same whole-phase definition as the first trial. The paired 95% intervals below resample the twelve task differences per phase.
+
+The one-line change saved an average of 564.51 ms [340.19, 787.13] on the warm first delta and 435.61 ms [143.71, 699.46] cold. Eleven of twelve warm pairs were faster. Reflow saved 569.82 ms [344.09, 791.72] warm against stock. The additional 5.30 ms [0.48, 10.58] over just removing the provider did not repeat across both hosts. Every paired credit change was zero.
+
+A post hoc split of the first trial motivated a check by task type before the second run. Each cell is the mean warm first-delta time saved by removing only the provider, across four pairs.
+
+| Trial | Plain text | JSON schema | Tools |
+| --- | ---: | ---: | ---: |
+| First | −1.57 ms | 854.73 ms | 873.77 ms |
+| Repeat | 0.63 ms | 833.81 ms | 859.10 ms |
+
+Every JSON and tool pair benefited in both trials. The plain text effect was small and changed sign. This isolates a latency cost in the closed-endpoint configuration. Neither trial demonstrates more correct tasks by deadline. The release keeps the trace provider off for offline operation.

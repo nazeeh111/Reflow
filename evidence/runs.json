@@ -152,6 +152,15 @@
     "outcome": "success",
     "artifact": "paired.jsonl"
   },
+  "serving/primed.jsonl": {
+    "sha256": "d96679e07515edf8fc04adff1ff730dd01f14dff1c5d71bb15fe2052ac68c147",
+    "records": 21,
+    "revision": "fe8fb288befbff66ef6224504ab831721e38b980",
+    "run": 48971959608,
+    "job": 150624582654,
+    "outcome": "success",
+    "artifact": "slots.jsonl"
+  },
   "serving/product-08b.jsonl": {
     "sha256": "585dac72eb229ffbdc23c663dbbe6382babf522859bbd7451c3d2ae748c6f6ae",
     "records": 18,
@@ -178,6 +187,24 @@
     "job": 150560566945,
     "outcome": "success",
     "artifact": "product.jsonl"
+  },
+  "serving/provider-repeat.jsonl": {
+    "sha256": "27d6cf3cdd84f0348e4ff7fec489e9abf48c6b28b758278f3dcec8eba04fe114",
+    "records": 51,
+    "revision": "1eaaeb836b39bc4dee5bcfbf57f0a21362d2ae5b",
+    "run": 48989876390,
+    "job": 150681727343,
+    "outcome": "success",
+    "artifact": "provider.jsonl"
+  },
+  "serving/provider.jsonl": {
+    "sha256": "b9ccd88d475bbe20c36d7514d84b5c70ec1145cf5d1a5ecd8ff0f9406095194c",
+    "records": 51,
+    "revision": "9fe4c775ad335bbfdd69bbfffe08ab3d9e05865e",
+    "run": 48967599608,
+    "job": 150610849868,
+    "outcome": "success",
+    "artifact": "provider.jsonl"
   },
   "agent/qwen35-2b-attempts.jsonl": {
     "sha256": "bd0bc0eab4c15e3877b87a08632070fe4c899b5a0b0088db82a30b70dacae3ca",

@@ -38,3 +38,26 @@ The historical cancellation count was higher than the number of transport timeou
 The review called for one frozen source revision across three Codex checks, and separate treatment of missing comparison fields. The [new reliability sample](validation.md#protocol-and-repeatability-checks) keeps the first failed task. [The analyzer](../research/codex_pairs.py) now reports the number of observable pairs and returns null for unrecorded fields. The original paired study never recorded a pre-instruction hash. Its reported initial wire hashes are available.
 
 This review covered the first Codex pairs, the startup experiments, the fixed direct controls, product and queue checks and the one-versus-two active comparison. It preceded the new reliability sample, instruction intervention, four-way admission test and standalone exporter study.
+
+## Release checks
+
+An independent AI reviewer recommended holding the preview after reproducing four defects. The fixes now have regression tests. The reviewer also asked for the agent sample sizes and consecutive mixed checks to be explicit.
+
+- Linux planning could miss a memory limit on a nested service. [The planner](../reflow/plan.py) now follows membership and mount information through visible ancestors. The reviewer's 2 GiB group with 1 GiB charged now refuses the workload.
+- A second download could supply different installer bytes under the same build identifier. [The release verifier](../tools/release.py) now requires each installer's own tested digest, checks the tag before publication and verifies the public assets. [Negative tests](../tests/test_release.py) include a substituted file and a conflicting tag.
+- [Responses validation](../research/protocols.py) could accept changed IDs and [the gateway observer](../reflow/events.py) could accept absent IDs. Both now require a nonblank matching string at the start and successful end.
+- [Windows installation](../packaging/windows.py) previously ignored a modified nested file with the same name as the root manifest. [Upgrade and removal checks](../tests/test_windows.py) now preserve the tree and shortcut when they detect this change.
+
+The [installed application results](validation.md#installed-applications) distinguish package verification from model correctness. A capacity refusal is unqualified. The two real agent samples cover different runs and remain separate.
+
+## Later CPU trials
+
+A further fresh-context reviewer regraded the responses and independently resampled paired rounds for the four-permit and primed trials, the first exporter control, arithmetic instruction test and fixed-revision Codex sample. The reviewer confirmed the reported totals and intervals. The [report](validation.md) now gives losses alongside gains, preserves three unexplained counter increments and includes the [filtered Mac test transcript](../evidence/mac/recheck-tests.txt). The first exporter trial suggested a task-type difference. The [second trial](validation.md#repeat-on-a-second-cpu-host) checks that split on new inputs.
+
+The reviewer found that 36 passing stream checks coexisted with one failed disconnected agent task in three. That misses the reliability threshold. The added calculation instruction also lost one correct warm task. Neither became a default. Command counts alone cannot establish how a sum was computed. These reviews used the recorded evidence. They do not constitute a new physical replication.
+
+## Replication and installation coverage
+
+Another fresh-context reviewer regenerated the 24 standalone requests, confirmed unique inputs, regraded all 144 results and recomputed the 4,000-resample paired intervals. The reviewer also recounted the 27 installation suites at `1eaaeb83`. They found 297 of 324 checks passed, including all 81 cancellation checks. All 27 failed checks involved a missing second lookup. The reviewer used recorded measurements and code. They did not independently observe a running trace endpoint.
+
+The report now defines the first text or tool-argument delta event, which can have an empty payload. It documents post-run kernel directory differences and corrects a rounded wake delay. The reviewer also found that the rehearsal's installer receipt alone could not establish which workers had completed. The [release verification](../tools/release.py) now links `CHECKS.json` to the same source, build, verification run and installer hashes. It preserves unqualified workers separately. Use this release-specific file when assessing the downloadable packages.

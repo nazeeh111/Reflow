@@ -4,12 +4,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 
 from reflow import __version__
+from reflow.models import CATALOG
 
 TAG = "v" + __version__
 NAMES = {
@@ -47,12 +49,41 @@ def verify_artifacts(items, sha):
                 and re.fullmatch("sha256:[a-f0-9]{64}", item["digest"]), "unverified build metadata")
 
 
-def receipt(sha, build, filename, checksum):
+PROBES = {f"{api}.{kind}" for api in ("chat","messages","responses")
+          for kind in ("text","schema","tools","cancel")}
+WORKERS = {"qwen3-06b/llama","qwen35-08b/llama","qwen35-08b/magnitude"}
+
+
+def receipt(sha, build, filename, checksum, verification_run, checks):
+    """Validate both package identity and the exact scope of installed tests."""
     require(re.fullmatch("[0-9a-f]{40}",sha) and re.fullmatch("[0-9a-f]{64}",checksum)
             and type(build) is int and build > 0, "invalid verification receipt")
     require(filename in {f"Reflow-{__version__}-native-{s}" for s in NAMES.values()},
             "unexpected installer")
-    return dict(source=sha, build=build, asset=filename, sha256=checksum)
+    require(type(verification_run) is int and verification_run > 0 and
+            isinstance(checks,dict) and set(checks) == WORKERS, "missing installed checks")
+    for label, record in checks.items():
+        model, engine = label.split("/")
+        if record == "unqualified for capacity":
+            require(filename.endswith("macos.pkg") and engine == "magnitude", "unexpected capacity refusal")
+            continue
+        require(isinstance(record,dict) and set(record) ==
+                {"weights","worker","context","prefill","concurrency","rounds"}, "invalid check record")
+        require(record["weights"] == CATALOG[model]["sha256"] and
+                re.fullmatch("[0-9a-f]{64}",record["worker"]), "incorrect model or worker")
+        allowed = {(4096,256)}
+        if filename.endswith("macos.pkg"):
+            allowed.add((1024,16))
+        require((record["context"],record["prefill"]) in allowed and record["concurrency"] == 1,
+                "unexpected installed workload")
+        require(isinstance(record["rounds"],list) and len(record["rounds"]) == 3, "missing rounds")
+        for outcomes in record["rounds"]:
+            require(isinstance(outcomes,dict) and set(outcomes) == PROBES, "missing protocol check")
+            for key, outcome in outcomes.items():
+                require(outcome == "pass" or (engine == "magnitude" and key.endswith(".tools")
+                        and outcome == "second lookup missing"), "unexpected installed failure")
+    return dict(source=sha, build=build, asset=filename, sha256=checksum,
+                verification_run=verification_run, checks=checks)
 
 
 def verify_tag(refs, sha, *, allow_missing=False):
@@ -65,13 +96,13 @@ def verify_tag(refs, sha, *, allow_missing=False):
     return True
 
 
-def assemble(artifacts, dest, sha, *, checks, build):
+def assemble(artifacts, dest, sha, *, checks, build, verification_run):
     require(re.fullmatch("[0-9a-f]{40}", sha), "full commit required")
     require({p.name for p in artifacts.iterdir()} == set(NAMES), "unexpected archives")
     require({p.name for p in checks.iterdir()} == {"verified-"+name for name in NAMES},
             "a platform test receipt is missing")
     dest.mkdir()
-    hashes = {}
+    hashes, installers = {}, {}
     for name, ending in sorted(NAMES.items()):
         folder = artifacts / name
         asset = f"Reflow-{__version__}-native-{ending}"
@@ -83,12 +114,18 @@ def assemble(artifacts, dest, sha, *, checks, build):
         require(path.stat().st_size and (folder / "SHA256SUMS").read_text().splitlines() == [entry+"  "+asset],
                 "incorrect installer name or hash")
         tested = checks / ("verified-"+name) / "receipt.json"
-        require(tested.is_file() and not tested.is_symlink() and not tested.parent.is_symlink()
-                and json.loads(tested.read_bytes()) == receipt(sha,build,asset,entry),
+        require(tested.is_file() and not tested.is_symlink() and not tested.parent.is_symlink(),
+                "missing verification receipt for "+name)
+        observed = json.loads(tested.read_bytes())
+        require(observed == receipt(sha,build,asset,entry,verification_run,observed.get("checks")),
                 "installer differs from the exact bytes tested on "+name)
+        installers[asset] = dict(sha256=entry, checks=observed["checks"])
         shutil.copyfile(path, dest / asset)
         require(digest(dest / asset) == entry, "failed to stage installer bytes")
         hashes[asset] = entry
+    report = dict(source=sha,build=build,verification_run=verification_run,installers=installers)
+    (dest / "CHECKS.json").write_bytes((json.dumps(report,indent=2,sort_keys=True)+"\n").encode())
+    hashes["CHECKS.json"] = digest(dest / "CHECKS.json")
     (dest / "SOURCE.txt").write_bytes((sha+"\n").encode())
     hashes["SOURCE.txt"] = digest(dest / "SOURCE.txt")
     (dest / "SHA256SUMS").write_bytes("".join(f"{hashes[n]}  {n}\n" for n in sorted(hashes)).encode())
@@ -121,7 +158,8 @@ def main():
         verify_run(api(prefix), args.repo, args.revision)
         verify_artifacts(api(prefix+"/artifacts")["artifacts"], args.revision)
     elif args.stage_build:
-        assemble(Path("installers"),Path("deliver"),args.revision,checks=Path("checks"),build=args.stage_build)
+        assemble(Path("installers"),Path("deliver"),args.revision,checks=Path("checks"),
+                 build=args.stage_build,verification_run=int(os.environ["GITHUB_RUN_ID"]))
         verify_tag(api("git/matching-refs/tags/"+TAG),args.revision,allow_missing=True)
     elif args.release_id:
         release = api(f"releases/{args.release_id}")
