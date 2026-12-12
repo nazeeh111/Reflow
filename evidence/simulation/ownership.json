@@ -1,0 +1,92 @@
+{
+  "revision": "b337edc4a7cbbd15fea45d027ffc56bb5c0b28b4",
+  "run": 49016639998,
+  "job": 150768214321,
+  "checker": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+  "config": "0bb328a5f1c8e9eb4981f7c31ea6b697cc06bd66bc4899cc5589373f7b426a9e",
+  "model": "61d249d62425c07c8f83d928b07dee79a5672c823e5541cba806f9e4964a8d96",
+  "states": 50,
+  "witnesses": {
+    "alias": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Fence",
+        "Release"
+      ],
+      "rule": "SafeRelease"
+    },
+    "epoch": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Forget",
+        "Fence",
+        "Release",
+        "Observe",
+        "Capture",
+        "Validate",
+        "Relocate",
+        "Dispatch"
+      ],
+      "rule": "ValidReplay"
+    },
+    "fence": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Forget",
+        "Release"
+      ],
+      "rule": "SafeRelease"
+    },
+    "live": {
+      "actions": [
+        "Forget"
+      ],
+      "rule": "LiveHasBacking"
+    },
+    "logical": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Forget",
+        "Fence",
+        "Release"
+      ],
+      "rule": "ObservedReturn"
+    },
+    "numeric": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Forget",
+        "Fence",
+        "Release",
+        "Observe",
+        "Capture",
+        "Validate",
+        "Dispatch"
+      ],
+      "rule": "ValidReplay"
+    },
+    "peak": {
+      "actions": [
+        "Stop",
+        "Stop",
+        "Forget",
+        "Forget",
+        "Fence",
+        "Release",
+        "Observe",
+        "Capture"
+      ],
+      "rule": "PeakFits"
+    }
+  }
+}

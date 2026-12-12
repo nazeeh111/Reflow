@@ -1,0 +1,43 @@
+name: Offline policy simulation
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Recheck published data, or draw once on a new protocol revision
+        options: [replay, draw]
+        default: replay
+  push:
+    branches: [main]
+    paths: ['evidence/simulation/replays.jsonl', 'evidence/simulation/summary.json']
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Check controls, search the fixed grid and replay in isolation
+        env:
+          MODE: ${{ inputs.mode || 'replay' }}
+        run: |
+          mkdir -p work/simulation
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/simulation" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 bash tools/simulation.sh "$5"
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$MODE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: simulated-replay
+          path: work/simulation/*.json*
+          retention-days: 7
+          if-no-files-found: warn
