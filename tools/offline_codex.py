@@ -32,6 +32,11 @@ def isolation():
             and all(x.split()[-1] == "lo" for x in routes6 if x.strip()))
 
 
+def file_evidence(outputs, nonce, number, ticket_only):
+    """The lookup can legitimately read only the first line. Arithmetic needs both."""
+    return any(nonce in text and (ticket_only or str(number) in text) for text in outputs)
+
+
 def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False, ticket_only=False):
     binary = Path(binary).resolve(strict=True)
     if digest(binary) != trusted_sha256:
@@ -139,7 +144,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
                              (item.get("command") or ""), "failure_class": label})
             if item.get("exit_code") == 0:
                 commands.append(output)
-    file_observed = any(nonce in c and str(number) in c for c in commands)
+    file_observed = file_evidence(commands, nonce, number, ticket_only)
     unchanged = (directory / "counts.txt").read_text() == data
     after = status_at(port, token(home))
     same = all(after.get(k) == before[k] for k in ("sha256", "worker_sha256", "session", "model"))
@@ -154,7 +159,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
             "network": "Linux loopback only", "tool_executions": len(commands), **responses,
             "command_attempts": attempts, "completed_items": items, "ticket_returned": nonce in final,
             "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
-            "file_unchanged": unchanged, "answer_correct": final.strip() == secret,
+            "evidence_version": 2, "file_unchanged": unchanged, "answer_correct": final.strip() == secret,
             "expected_sha256": hashlib.sha256(secret.encode()).hexdigest(),
             "actual_sha256": hashlib.sha256(final.strip().encode()).hexdigest(), "correct": correct}
 

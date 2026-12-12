@@ -65,6 +65,14 @@ class Sampling(unittest.TestCase):
         with self.assertRaises(ValueError):
             analysis(data)
 
+    def test_file_evidence_follows_task(self):
+        from tools.offline_codex import file_evidence
+        self.assertTrue(file_evidence(["ticket=d3c420"], "d3c420", 1940, True))
+        self.assertFalse(file_evidence(["ticket=d3c420"], "d3c420", 1940, False))
+        self.assertTrue(file_evidence(["ticket=d3c420\\nred=1940"], "d3c420", 1940, False))
+        self.assertFalse(file_evidence(["red=1940"], "d3c420", 1940, True))
+        self.assertFalse(file_evidence([], "d3c420", 1940, True))
+
     def test_codex_without_inference_does_not_count(self):
         with tempfile.TemporaryDirectory() as t:
             home = Path(t)
