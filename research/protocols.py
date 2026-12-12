@@ -14,6 +14,7 @@ def decode(events, protocol):
     calls, items, parts, text = {}, {}, {}, []
     started = done = finish = False
     last_seq = -1
+    response_id = None
     if protocol not in PATHS:
         raise ValueError("unsupported protocol")
 
@@ -55,6 +56,8 @@ def decode(events, protocol):
                 continue
             if typ == "response.created":
                 require(not started, "duplicate response")
+                response_id = (event.get("response") or {}).get("id")
+                require(isinstance(response_id,str) and response_id.strip(), "missing response id")
                 started = True
                 continue
             require(started, "missing response.created")
@@ -90,6 +93,7 @@ def decode(events, protocol):
             elif typ == "response.completed":
                 require(items and all(v[2] for v in items.values()), "response has unfinished items")
                 response = event["response"]
+                require(response.get("id") == response_id, "changed response id")
                 require(response["status"] == "completed", "response did not complete")
                 terminal = response["output"]
                 require([o.get("id") for o in terminal] == [v[0] for v in items.values()], "output reordered")

@@ -12,9 +12,9 @@ MARKER = "Reflow-install.json"
 def files(tree):
     output = {}
     for p in sorted(tree.rglob("*")):
-        if p.is_symlink():
+        if p.is_symlink() or getattr(p.lstat(),"st_file_attributes",0) & 0x400:
             raise ValueError("links are not accepted in this installer")
-        if p.is_file() and p.name != MARKER:
+        if p.is_file() and p != tree / MARKER:
             with p.open("rb") as f:
                 output[p.relative_to(tree).as_posix()] = hashlib.file_digest(f, "sha256").hexdigest()
     return output

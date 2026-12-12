@@ -29,7 +29,7 @@ def stream_fixture(proto, tools):
         frame({}, "tool_calls" if tools else "stop")
         events.append("[DONE]")
     elif proto == "responses":
-        events.append({"type": "response.created"})
+        events.append({"type": "response.created", "response": {"id": "resp_fixture"}})
         final = []
         for i, value in enumerate((4, 7) if tools else (7,)):
             item = {"id": "m"+str(i), "type": "function_call" if tools else "message"}
@@ -48,7 +48,7 @@ def stream_fixture(proto, tools):
                 item.update(content=[{"type": "output_text", "text": result}])
             events.append({"type": "response.output_item.done", "output_index": i, "item": item})
             final.append(item)
-        events.append({"type": "response.completed", "response": {"status": "completed", "output": final}})
+        events.append({"type": "response.completed", "response": {"id": "resp_fixture", "status": "completed", "output": final}})
     else:
         events.append({"type": "message_start"})
         for i, value in enumerate((4, 7) if tools else (7,)):
@@ -215,6 +215,14 @@ class Transport(unittest.IsolatedAsyncioTestCase):
 
 
 class Guardrails(unittest.TestCase):
+    def test_response_id_binds_the_entire_stream(self):
+        for first,last in ((None,None),("",""),(" "," "),(12,12),("resp_a","resp_b")):
+            stream = stream_fixture("responses",False)
+            stream[0]["response"]["id"] = first
+            stream[-1]["response"]["id"] = last
+            with self.assertRaisesRegex(ValueError,"response id"):
+                decode(stream,"responses")
+
     def test_offline(self):
         for field in ("trust_remote_code", "tools_runtime", "file_url", "image_url", "chat_template"):
             with self.assertRaises(Problem):

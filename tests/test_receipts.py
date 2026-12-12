@@ -48,3 +48,9 @@ class Receipts(unittest.TestCase):
             observed = Completion(True,protocol)
             self.assertEqual(sum(observed.feed(bytes([v])) for v in chunked),1)
         self.assertFalse(Completion(False,"messages").feed(frame(type="message_stop")))
+
+    def test_missing_or_empty_ids_never_count(self):
+        for fields in ({},{"id":""},{"id":" "},{"id":5}):
+            start=frame(type="response.created",response=fields)
+            end=frame(type="response.completed",response=dict(fields,status="completed",output=[]))
+            self.assertFalse(Completion(False).feed(start+end))

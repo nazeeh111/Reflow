@@ -87,7 +87,7 @@ def workload_options(launch, name, platform):
     if platform == "darwin" and name == "qwen35-08b":
         # A seven-GB ARM runner may have less than 4 GB free. Test a smaller
         # context on this host if necessary. Never override physical readings.
-        profiles.append(["--context","2048","--concurrency","1","--prefill","64","--reserve-mib","384"])
+        profiles.append(["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"])
     for options in profiles:
         plan = json.loads(launch("plan",name,*options))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
@@ -138,6 +138,8 @@ def exercise(cmd, directory, env, name):
     require(not (home / "codex/config.toml").exists(), "profile retained")
     key = launch("key").strip()
     options = ["--tuning-seconds","2"] if engine == "magnitude" else []
+    if engine == "magnitude" and sys.platform=="darwin":
+        options += ["--threads","2"]
     worker = subprocess.Popen([*arguments, "serve", name, *workload, "--port", str(port), *options],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               env=dict(env,REFLOW_DIAGNOSTICS="1"), cwd=directory)
@@ -159,21 +161,23 @@ def exercise(cmd, directory, env, name):
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
         print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
-        report = replay(port,key,name,mixed=True,timeout=180)
-        require(report["stable"] and report["worker"]==cli_binary["sha256"], "worker changed during replay")
-        failures = []
-        for result in report["results"]:
-            if result["passed"]:
-                print("Installed pass", name, result["wire"], result["check"], flush=True)
-            else:
-                failures.append((result["wire"],result["check"],result["failure"],result["reason"]))
-        print("Installed outcomes", sys.platform, name, state["worker_sha256"], failures, flush=True)
-        # The small Qwen3.5 model failed the same two-lookup question in
-        # development. Record each wrong answer. Missing or malformed events,
-        # bad IDs or an unexpected event order must still fail the installer.
-        errors = [f for f in failures if not (name == "qwen35-08b" and
-                  f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
-        require(not errors, "installed interoperability failure")
+        for attempt in range(3):
+            print("Mixed suite",sys.platform,name,attempt+1,flush=True)
+            report = replay(port,key,name,mixed=True,timeout=180)
+            require(report["stable"] and report["worker"]==cli_binary["sha256"], "worker changed during replay")
+            failures = []
+            for result in report["results"]:
+                if result["passed"]:
+                    print("Installed pass", name, result["wire"], result["check"], flush=True)
+                else:
+                    failures.append((result["wire"],result["check"],result["failure"],result["reason"]))
+            print("Installed outcomes", sys.platform, name, state["worker_sha256"], failures, flush=True)
+            # The small Qwen3.5 model failed the same two-lookup question in
+            # development. Record each wrong answer. Missing or malformed events,
+            # bad IDs or an unexpected event order must still fail the installer.
+            errors = [f for f in failures if not (name == "qwen35-08b" and
+                      f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
+            require(not errors, "installed interoperability failure")
         if engine == "magnitude":
             check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
             require(check["worker_sha256"] == cli_binary["sha256"] and check["sha256"] == plan["sha256"]

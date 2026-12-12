@@ -62,8 +62,8 @@ class Advice(unittest.TestCase):
         with patch("sys.stdout",io.StringIO()):
             p, options = workload_options(launch,"qwen35-08b","darwin")
             self.assertEqual(p["fit"],"likely")
-            self.assertIn("2048",options)
-            self.assertEqual(p["workload"]["prefill"],64)
+            self.assertIn("1024",options)
+            self.assertEqual(p["workload"]["prefill"],16)
             self.assertEqual(p["workload"]["reserve"],384*1024*1024)
             self.assertEqual(len(calls),2)
             free = 1024

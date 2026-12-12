@@ -33,3 +33,21 @@ class WindowsSetup(unittest.TestCase):
             win.setup(app, destination, desktop, remove=True)
             self.assertFalse((destination / "Reflow").exists())
             self.assertFalse((desktop / "Reflow.cmd").exists())
+
+    def test_nested_marker_blocks_upgrade_and_removal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            app,programs,shortcuts = (base/name for name in ("app","programs","shortcuts"))
+            app.mkdir()
+            (app/"Desktop.cmd").write_text("version 1")
+            (app/win.MARKER).write_text(json.dumps(win.files(app)))
+            win.setup(app,programs,shortcuts)
+            nested = programs/"Reflow/backup"/win.MARKER
+            nested.parent.mkdir()
+            nested.write_text("keep this file")
+            for remove in (False,True):
+                with self.assertRaisesRegex(ValueError,"local changes"):
+                    win.setup(app,programs,shortcuts,remove=remove)
+                self.assertEqual(nested.read_text(),"keep this file")
+                self.assertEqual((programs/"Reflow/Desktop.cmd").read_text(),"version 1")
+                self.assertTrue((shortcuts/"Reflow.cmd").is_file())

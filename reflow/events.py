@@ -97,6 +97,8 @@ class Completion:
                         raise ValueError()
                     self.created = True
                     self.response_id = response.get("id")
+                    if not isinstance(self.response_id,str) or not self.response_id.strip():
+                        raise ValueError("missing response identity")
                 else:
                     self.done = True
                     return (self.created and response.get("id") == self.response_id
