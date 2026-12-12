@@ -65,7 +65,12 @@ def main():
                 raise AssertionError("missing worker-specific two-call evidence")
             ui.portable_box.invoke()
             wait(root, lambda: ui.plan and ui.plan["engine"]=="magnitude")
-            ui.selector.current(1)
+            ui.selector.current(ui.model_names.index("qwen35-4b"))
+            wait(root, lambda: ui.plan and ui.plan["name"] == "qwen35-4b")
+            if "0/32" not in ui.agent_note.cget("text") or list(Path(home).rglob("*.gguf")):
+                raise AssertionError("missing pre-download coding results")
+            print("Verified code diagnosis warning before download", flush=True)
+            ui.selector.current(ui.model_names.index("qwen3-06b"))
             wait(root, lambda: ui.plan and ui.plan["name"] == "qwen3-06b")
             ui.slots.set("4")
             wait(root, lambda: ui.plan and ui.plan["workload"]["concurrency"] == 4)

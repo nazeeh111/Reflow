@@ -29,6 +29,10 @@ The pilot had four correct but late results on an EPYC 7763 and different initia
 
 In a post hoc analysis, Reflow finished sooner on all eight tasks per phase. Mean paired time savings were 2.30 seconds cold and 1.73 seconds warm. Gateway observation of a text or function argument delta on the matched first call was earlier by 899 ms cold and 867 ms warm on average. This includes tool arguments that a user might never see. Stock used its trace provider pointed at a closed local endpoint. Reflow never starts that exporter. The software difference and later unmatched requests prevent attributing this pattern to the scheduler.
 
+## Disconnected coding task
+
+On [16 unseen Python fixtures](code-tasks.md), the same 4B weights produced no exact diagnosis in 32 attempts through Reflow and 32 through stock Magnitude. On 56 attempts the agent read the file and ran the reproducer successfully. Five tasks timed out and three lacked usable final evidence. All 64 count. Two earlier setup jobs with no calls remain separate. The memory planner shows the Reflow denominator alongside the file-test results.
+
 ## Prompt quality with the worker fixed
 
 [Run](https://github.com/nazeeh111/Reflow/actions/runs/48964333735) · [Raw data](../evidence/agent/codex-check.jsonl) · [Summary](../evidence/agent/codex-check-summary.json)

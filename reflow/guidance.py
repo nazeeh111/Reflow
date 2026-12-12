@@ -4,9 +4,9 @@ from .plan import Workload
 TESTED = "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
 ORDERED = "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
 PROBES = {
-    TESTED: ("qwen35-4b-v3", "CPU file tasks passed 5/6 in one trial and 2/3 in a separate check."),
+    TESTED: ("qwen35-4b-v3", "CPU file tasks 5/6 and 2/3. Exact code diagnosis 0/32."),
     ORDERED:
-        ("magnitude-unguided", "CPU test missed the ordered tool calls on all three APIs."),
+        ("magnitude-unguided", "At 32K context a CPU trial missed ordered calls on all three APIs."),
     "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031":
         ("llama-ticket-attempts", "Earlier CPU test could not verify the required file reads."),
     "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223":
@@ -18,8 +18,12 @@ def observation(sha):
     if sha not in PROBES:
         return None
     source, summary = PROBES[sha]
-    return dict(summary=summary, scope="Linux CPU sample, 32768 context, one request",
+    info = dict(summary=summary, scope="Linux CPU sample, 32768 context, one request",
                 source=f"evidence/agent/{source}.jsonl")
+    if sha == TESTED:
+        info["code_diagnosis"] = dict(correct=0, offers=32, source="docs/code-tasks.md",
+                                      scope="Reflow worker, original prompt, cold and warm, failures retained")
+    return info
 
 
 def tool_observation(spec, work, device):
@@ -48,6 +52,6 @@ def compare(plans, work: Workload, device):
                       and v["sha256"] == TESTED), None)
     return dict(device=device, workload=plans[0]["workload"], models=choices,
                 codex_candidate=candidate,
-                basis=("Fits the memory estimate and passed disconnected CPU file tasks at these settings."
+                basis=("Fits the memory estimate. Some file tasks passed. No exact answers in the original code diagnosis trial."
                        if candidate else "No tested Codex configuration matches both workload and capacity."),
                 limits="Small CPU samples used different checks. No model ranking or serving gain is established.")

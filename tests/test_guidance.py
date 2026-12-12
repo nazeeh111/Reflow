@@ -36,6 +36,24 @@ class Advice(unittest.TestCase):
             else:
                 self.assertIn(f'{sum(x["correct"] for x in attempts)} of {len(attempts)}',info["summary"])
 
+    def test_worker_advice_keeps_failed_diagnoses(self):
+        root=Path(__file__).resolve().parents[1]
+        for spec in CATALOG.values():
+            info=observation(spec["sha256"])
+            if spec["sha256"]!=CATALOG["qwen35-4b"]["sha256"]:
+                self.assertNotIn("code_diagnosis",info)
+                continue
+            actual=[]
+            for i in (1,2):
+                path=root/f"evidence/serving/code-{i}.jsonl"
+                data=list(map(json.loads,path.read_bytes().splitlines()))
+                self.assertEqual(data[0]["configuration"]["weights"],spec["sha256"])
+                actual.extend(r["correct"] for arm in data if arm.get("run")=="reflow" for r in arm["rows"])
+            result=info["code_diagnosis"]
+            self.assertEqual((result["correct"],result["offers"]),(sum(actual),len(actual)))
+            self.assertIn(f"{sum(actual)}/{len(actual)}",info["summary"])
+            self.assertTrue((root/result["source"]).is_file())
+
     def test_exclude_unknown_different_or_oversized(self):
         with tempfile.TemporaryDirectory() as d, patch("urllib.request.build_opener",side_effect=AssertionError):
             def choose(*args):

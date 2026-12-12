@@ -63,6 +63,8 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-code` | `qwen35-4b` | Can the disconnected client [diagnose a boundary bug](../research/CODE.md) by reading code and running its reproducer? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 
+The [coding exercise](code-tasks.md) includes all failed launches and incomplete responses. Use `codex-code` to compare both engines. A separate `codex-format` job with `qwen35-4b` uses the same Reflow worker for both prompt variants. Both retain the original exact answer requirement.
+
 A reproduction on another CPU is a new study. Keep the Git revision, binary hashes, processor, exact model, request settings, arrival schedule, sampling bounds, current cache state and unmodified result log. The generator draws new values after configuration freeze. The [protocol](../research/SERVING.md) explains why a seed alone is insufficient to establish equal effective state. The [NVIDIA matrix](../research/NVIDIA.md) needs separate hardware.
 
 ## Numerical CPU probe
