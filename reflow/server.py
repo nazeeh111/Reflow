@@ -63,12 +63,16 @@ def validate(body, model):
             raise Problem(400, "background work and server storage are disabled")
         if "previous_response_id" in obj and obj["previous_response_id"] is not None:
             raise Problem(400, "send the full conversation for stateless inference")
-        if any(not isinstance(t, dict) or t.get("type", "function") not in ("function", "custom")
-               for t in obj.get("tools", [])):
-            raise Problem(400, "hosted tools are unavailable")
+        for declaration in obj.get("tools", []):
+            kind = declaration.get("type", "function") if isinstance(declaration, dict) else None
+            if kind not in ("function", "custom"):
+                # Never echo a user-supplied description, name or arbitrary type.
+                label = kind if kind in ("web_search", "image_generation", "namespace", "tool_search",
+                                         "computer", "local_shell", "shell", "mcp") else "unknown"
+                raise Problem(400, f"unsupported local tool type ({label})")
         banned = {"trust_remote_code", "auto_map", "remote_code", "model_path", "chat_template",
                   "image_url", "input_audio", "file_url", "video_url", "mcp_servers",
-                  "adapter", "lora", "mmproj", "tools_runtime", "file_id", "model_url"}
+                  "adapter", "lora", "mmproj", "tools_runtime", "file_id", "model_url", "extra_params"}
         def visit(node, depth, schema=False):
             if depth > 64:
                 raise ValueError()

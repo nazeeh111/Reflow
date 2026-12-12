@@ -63,7 +63,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
     command, env = agent.command(profile, question, binary, json_events=True)
     env["HOME"] = str(case)
     env["USERPROFILE"] = str(case)
-    env["TMPDIR"] = str(case)
+    env["TMPDIR"] = str(private_dir(case / "temp"))
     start = time.monotonic()
     transcript, status = "", "unknown"
     diagnostics = []

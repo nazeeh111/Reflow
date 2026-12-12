@@ -104,7 +104,13 @@ def command(home, task, executable=None, json_events=False):
             "-m", data["model"], "-c", 'model_provider="reflow"',
             "-c", f'model_providers.reflow.base_url="http://127.0.0.1:{data["port"]}/v1"',
             "-c", 'model_providers.reflow.env_key="REFLOW_AGENT_TOKEN"',
-            "-c", 'web_search="disabled"', "-c", "analytics.enabled=false"]
+            "-c", 'web_search="disabled"', "-c", "analytics.enabled=false",
+            "-c", 'model_reasoning_effort="none"']
+    # Keep the local provider within the available text and function API.
+    # Apply these overrides at execution even for an earlier saved profile.
+    for feature in ("image_generation", "apps", "tool_search", "multi_agent", "view_image",
+                    "responses_websockets", "responses_websockets_v2"):
+        args.extend(("-c", f"features.{feature}=false"))
     if json_events:
         args.append("--json")
     return args + ["--", task], env
