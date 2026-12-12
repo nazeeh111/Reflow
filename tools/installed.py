@@ -291,6 +291,21 @@ def main():
                 # startup, authentication, replay and reversible setup.
                 print("Checking explicit same-model portable CPU route",flush=True)
                 check(model, portable=True)
+        # Exercise the installed data-only importer with the verified file
+        # already downloaded by the portable probe. No extra network access.
+        raw = root / "data-qwen3-06b" / "models" / "qwen3-06b" / "model.gguf"
+        model = CATALOG["qwen3-06b"]
+        target = root / "imported-home"
+        local = [str(cmd), "--home", str(target)]
+        imported = json.loads(run([*local, "import", "checked", str(raw), "--sha256", model["sha256"],
+                                  "--accept-license", model["license"]],
+                                  env=env, cwd=root, capture_output=True, text=True).stdout)
+        reread = json.loads(run([*local,"list"],env=env,cwd=root,capture_output=True,text=True).stdout)
+        require(imported["sha256"]==model["sha256"] and len(reread)==1
+                and reread[0]["sha256"]==digest(raw) and reread[0]["name"]=="checked",
+                "installed offline import identity mismatch")
+        homes.append(target)
+        print("Verified local GGUF import",sys.platform,model["sha256"],flush=True)
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")

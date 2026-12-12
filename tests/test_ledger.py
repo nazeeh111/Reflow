@@ -55,3 +55,27 @@ class PublicLedger(unittest.TestCase):
         self.assertEqual(control["prefix_tokens"],3)
         self.assertTrue(rows[-1]["identities_stable"])
         self.assertEqual(sum(row["summary"]["credited"] for row in rows if "summary" in row),0)
+
+    def test_candidate_three_real_checks_and_all_late_outcomes(self):
+        folder = Path(__file__).resolve().parents[1] / "evidence/mac"
+        self.assertEqual((folder/"candidate-commit").read_text().strip(),
+                         "482caec6b7310d007214d2b7ccad0651b5c0aaaf")
+        transcript = (folder/"candidate-tests.txt").read_text().splitlines()
+        self.assertEqual(transcript[-3:], ["","Ran 141 tests in 166.448s","OK"])
+        self.assertEqual(len(set(transcript[:-3])),141)
+        rows = list(map(json.loads,(folder/"candidate.jsonl").read_bytes().splitlines()))
+        self.assertEqual(analyze(rows),json.loads((folder/"candidate-summary.json").read_bytes()))
+        checks=[r for r in rows if "integrity" in r]
+        self.assertEqual([r["repeat"] for r in checks],[0,1,2])
+        for r in checks:
+            self.assertTrue(r["integrity"] and r["greedy_equal"] and r["fingerprint_equal"])
+            self.assertEqual(r["post_cancel_hits"],[0,0])
+            self.assertEqual(r["prefix_tokens"],3)
+            self.assertEqual(r["cancel"],dict(kv_before=7,retained=0))
+            self.assertEqual(r["partial"],dict(kv_before=2,retained=0))
+            for pair in r["checks"].values():
+                self.assertEqual(*pair)
+        parts=[r["summary"] for r in rows if "phase" in r]
+        self.assertEqual([(p["arrivals"],p["correct"],p["credited"],p["rejected"],p["late"])
+                          for p in parts],[(5,3,0,0,5)]*2)
+        self.assertTrue(rows[-1]["identities_stable"])

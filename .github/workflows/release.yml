@@ -138,3 +138,19 @@ jobs:
           gh release edit "$tag" --draft=false --prerelease
           python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+      - name: Download the public preview anonymously and compare with installed artifacts
+        if: inputs.publish
+        run: |
+          set -euo pipefail
+          tag=$(python3 -c 'from tools.release import TAG; print(TAG)')
+          mkdir downloads
+          for file in deliver/*; do
+            name=$(basename "$file")
+            curl -qfsSL --proto '=https' --proto-redir '=https' --retry 5 --retry-all-errors --max-time 180 \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$name" -o "downloads/$name"
+            cmp "$file" "downloads/$name"
+          done
+          cd downloads
+          test "$(cat SOURCE.txt)" = "$GITHUB_SHA"
+          sha256sum -c SHA256SUMS
+          sha256sum SHA256SUMS

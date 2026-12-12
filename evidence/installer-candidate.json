@@ -1,0 +1,481 @@
+{
+  "build": 49014697507,
+  "installers": {
+    "Reflow-0.1.0-native-linux-amd64.deb": {
+      "checks": {
+        "qwen3-06b/llama": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+          "worker": "8b51ab300d8da265f9bf6c19f388330a7d965873b411f01bef21f07890e2139a"
+        },
+        "qwen35-08b/llama": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "8b51ab300d8da265f9bf6c19f388330a7d965873b411f01bef21f07890e2139a"
+        },
+        "qwen35-08b/magnitude": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "baf0ad6b1e149d443d02f2a91cdcc9f167f3326f8ef33d5d309d3cb4eea80128"
+        }
+      },
+      "sha256": "31ff296b76b02064c7f2af60d8c9799a05b7ca64a5bd8f89205d60f970d5e79f"
+    },
+    "Reflow-0.1.0-native-macos.pkg": {
+      "checks": {
+        "qwen3-06b/llama": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+          "worker": "f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435"
+        },
+        "qwen35-08b/llama": {
+          "concurrency": 1,
+          "context": 1024,
+          "prefill": 16,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435"
+        },
+        "qwen35-08b/magnitude": {
+          "concurrency": 1,
+          "context": 1024,
+          "prefill": 16,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "3918ca891b909a7f7a3e490020b6b7261c5a5757f3bc8acc06bb81d02d69aca7"
+        }
+      },
+      "sha256": "21c8cccc716717bc9b63d544597b720b82e1fa13151e3ceefde08b7b0fd32712"
+    },
+    "Reflow-0.1.0-native-windows.zip": {
+      "checks": {
+        "qwen3-06b/llama": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+          "worker": "a1c4aacea47e670ce6ae7c81cc24113ccb2af9b718f1d2b9b904783aa8c7da4d"
+        },
+        "qwen35-08b/llama": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "pass",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "pass",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "pass"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "a1c4aacea47e670ce6ae7c81cc24113ccb2af9b718f1d2b9b904783aa8c7da4d"
+        },
+        "qwen35-08b/magnitude": {
+          "concurrency": 1,
+          "context": 4096,
+          "prefill": 256,
+          "rounds": [
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            },
+            {
+              "chat.cancel": "pass",
+              "chat.schema": "pass",
+              "chat.text": "pass",
+              "chat.tools": "second lookup missing",
+              "messages.cancel": "pass",
+              "messages.schema": "pass",
+              "messages.text": "pass",
+              "messages.tools": "second lookup missing",
+              "responses.cancel": "pass",
+              "responses.schema": "pass",
+              "responses.text": "pass",
+              "responses.tools": "second lookup missing"
+            }
+          ],
+          "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "worker": "873adce7434fb7127c4f99e869e35234b136148c81d63e5a65c48efb804f6593"
+        }
+      },
+      "sha256": "bce92dc1508f82bc012739b13ed035af14ae566def09480353a87dc738859495"
+    }
+  },
+  "source": "482caec6b7310d007214d2b7ccad0651b5c0aaaf",
+  "verification_run": 49014848186
+}

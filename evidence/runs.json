@@ -233,6 +233,33 @@
     "outcome": "failure",
     "artifact": "observations.jsonl"
   },
+  "agent/qwen35-4b-candidate-1.jsonl": {
+    "sha256": "17339decdf1b510d84cf0fa2c466e16c2831dbc977edbca704d4115fcd02619d",
+    "records": 19,
+    "revision": "482caec6b7310d007214d2b7ccad0651b5c0aaaf",
+    "run": 49014693054,
+    "job": 150761923770,
+    "outcome": "failure",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-candidate-2.jsonl": {
+    "sha256": "5248cdd4231177ea1b6c1fb183205c620086fa0f40c40e30ba5d20264582ada9",
+    "records": 19,
+    "revision": "482caec6b7310d007214d2b7ccad0651b5c0aaaf",
+    "run": 49014697288,
+    "job": 150761936588,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
+  "agent/qwen35-4b-candidate-3.jsonl": {
+    "sha256": "62f3bb13890531fa211fb0a433f30121eba41a968f6ff0a6b3d52dfea149e58b",
+    "records": 19,
+    "revision": "482caec6b7310d007214d2b7ccad0651b5c0aaaf",
+    "run": 49014700816,
+    "job": 150761948210,
+    "outcome": "success",
+    "artifact": "observations.jsonl"
+  },
   "agent/qwen35-4b-confirm-1.jsonl": {
     "sha256": "4cb85a94ead233b928af593e9764144d6527245d5656061b6379dc7c22ce7d54",
     "records": 19,

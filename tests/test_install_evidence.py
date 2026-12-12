@@ -79,3 +79,22 @@ class InstalledChecks(unittest.TestCase):
                     checks.extend(t for r in v["rounds"] for t in r.values())
         self.assertEqual((checks.count("pass"), checks.count("second lookup missing"), len(checks)),
                          (270,18,288))
+
+    def test_candidate_installed_workload_both_workers_per_platform(self):
+        import hashlib
+        from tools.release import receipt
+        raw = (Path(__file__).resolve().parents[1]/"evidence/installer-candidate.json").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "c2adcd9af1c3c1b0a5247cda985fbfb8d4acb1f17f74b24843d30ae0558fc56a")
+        report=json.loads(raw)
+        self.assertEqual((report["build"],report["verification_run"]),(49014697507,49014848186))
+        self.assertEqual(len(report["installers"]),3)
+        for name,item in report["installers"].items():
+            receipt(report["source"],report["build"],name,item["sha256"],
+                    report["verification_run"],item["checks"])
+            rows=item["checks"]
+            self.assertEqual(rows["qwen35-08b/llama"]["weights"],rows["qwen35-08b/magnitude"]["weights"])
+            self.assertEqual(rows["qwen35-08b/llama"]["context"],rows["qwen35-08b/magnitude"]["context"])
+            for worker,record in rows.items():
+                outcomes=[value for wave in record["rounds"] for value in wave.values()]
+                self.assertEqual(outcomes.count("pass"),27 if worker.endswith("magnitude") else 36)
