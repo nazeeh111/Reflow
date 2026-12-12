@@ -44,3 +44,25 @@ class AgentComparison(unittest.TestCase):
         self.assertFalse(completion(result, [query]))
         self.assertFalse(completion(result, [query,dict(query,hits=6)]))
         self.assertFalse(completion(result, [query,dict(query,status=429)]))
+
+    def test_matching_freezes_only_initial_messages(self):
+        from research.codex_pairs import FrozenStart
+        start = FrozenStart("real question")
+        def request(v):
+            return dict(model="test", input=[dict(role="developer", content=v),
+                                             dict(role="user", content="real question")])
+        first = request("A")
+        second = request("B")
+        self.assertEqual(start.apply(first, True), first)
+        self.assertEqual(start.apply(second, True), first)
+        call = dict(type="function_call_output", call_id="live", output="real result")
+        second["input"].append(call)
+        self.assertEqual(start.apply(second, False)["input"], first["input"]+[call])
+        with self.assertRaises(ValueError):
+            start.apply(second, True)
+        changed = request("A")
+        changed["input"][1]["content"] = "different question"
+        with self.assertRaises(ValueError):
+            start.apply(changed, True)
+        with self.assertRaises(ValueError):
+            start.apply(dict(first, tools=[{"type":"different"}]), True)

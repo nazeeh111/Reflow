@@ -20,7 +20,7 @@ from reflow.events import Completion
 from reflow.models import CATALOG, Library, digest, private_dir, token
 from reflow.server import Gateway, MAX_HEADER, headers
 from tools.live import cpu_name, server
-from tools.offline_codex import exercise, isolation
+from tools.offline_codex import exercise, isolation, prompt
 from .application import CODEX
 from .audit import require
 from .frozen import snapshot, copy_snapshot
@@ -142,6 +142,37 @@ class Examine:
         await self.writer.drain()
 
 
+class FrozenStart:
+    """Freeze one genuine, tool-free CLI prompt per file. Never replay a reply."""
+
+    def __init__(self, question):
+        self.question = question
+        self.template = None
+
+    def apply(self, message, first):
+        items = message["input"]
+        require(isinstance(items, list) and items and not message.get("previous_response_id"),
+                "stateless CLI messages required")
+        if self.template is None:
+            require(first, "no first turn")
+            self.template = message
+        template = self.template
+        length = len(template["input"])
+        prefix, suffix = items[:length], items[length:]
+        require(len(prefix) == length and all(
+            x.get("type", "message") == "message" and x.get("role") in ("user","system","developer")
+            and x.get("role") == y.get("role") for x,y in zip(prefix, template["input"])),
+            "refuse a changed role or pre-existing tool result")
+        require(self.question in json.dumps(prefix) and message["model"] == template["model"]
+                and message.get("tools") == template.get("tools")
+                and message.get("instructions") == template.get("instructions"),
+                "changed question, model, instructions or tools")
+        require(first == (not suffix), "missing tool history or unexpected prefix")
+        # Codex adds per-process metadata to its prompt. Send the exact first
+        # request to both workers. Keep all live calls, IDs and results intact.
+        return dict(template, input=template["input"] + suffix)
+
+
 class PairedGateway(Gateway):
     """Benchmark only. Hold all sampling settings fixed for both binaries."""
 
@@ -149,9 +180,12 @@ class PairedGateway(Gateway):
         if method != "POST" or path != "/v1/responses":
             raise ValueError("unexpected agent endpoint")
         message = json.loads(body)
+        original = identity(message)
         message.update(SETTINGS)
+        message = self.frozen.apply(message, self.first)
+        self.first = False
         body = json.dumps(message, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
-        row = dict(request=identity(message), inputs_hash=identity(message.get("input")),
+        row = dict(client_hash=original, request=identity(message), wire_sha256=hashlib.sha256(body).hexdigest(), inputs_hash=identity(message.get("input")),
                    instructions_hash=identity(message.get("instructions")), tools_hash=identity(message.get("tools")))
         self.observations.append(row)
         try:
@@ -174,7 +208,7 @@ def completion(answer, queries):
                         and 0 <= q.get("queue_ms", -1) <= q["elapsed_ms"] for q in queries))
 
 
-async def run_trial(home, binary, client, fixed, cache, index, mode, worker_digest):
+async def run_trial(home, binary, client, fixed, cache, index, mode, worker_digest, frozen):
     observations = []
     rows, failure, ready = [], None, None
     state = None
@@ -190,6 +224,7 @@ async def run_trial(home, binary, client, fixed, cache, index, mode, worker_dige
             info = dict(sha256=WEIGHTS, worker_sha256=worker_digest, model=MODEL, session=secrets.token_hex(16))
             gateway = PairedGateway(MODEL, "magnitude", token(client), key, worker_port, 1, identity=info)
             gateway.observations = observations
+            gateway.frozen = frozen
             async with await asyncio.start_server(gateway.handle, "127.0.0.1", 0, limit=MAX_HEADER) as service:
                 port = service.sockets[0].getsockname()[1]
                 for label, budget in BUDGET.items():
@@ -198,6 +233,7 @@ async def run_trial(home, binary, client, fixed, cache, index, mode, worker_dige
                         start = CLOCK()
                         memory, pulse = measure()
                         memory.worker = pid
+                    gateway.first = True
                     before = len(observations)
                     try:
                         answer = await asyncio.to_thread(
@@ -298,6 +334,7 @@ def review(records):
         summary["comparison"][phase] = dict(
             delta=delta, interval=paired_interval(delta), lost_correct=sum(a["correct"] and not b["correct"]
                                                                          for a,b in pairs),
+            same_first_wire=equal("wire_sha256", True), same_first_cli=equal("client_hash", True),
             same_first_body=equal("request", True), same_first_input=equal("inputs_hash", True),
             same_first_tools=equal("tools_hash", True), same_first_instructions=equal("instructions_hash", True),
             same_input_counts=equal("inputs"), same_hit_counts=equal("hits"), same_all_bodies=equal("request"),
@@ -318,7 +355,7 @@ def experiment(home, binary, output, pilot):
     cache = private_dir(workspace / "snapshot")
     count = 1 if pilot else ROUNDS
     config = dict(revision=os.environ.get("REFLOW_REVISION"), rounds=count, engine=ENGINE_SHA,
-                  model=MODEL, weights=WEIGHTS, codex=CODEX, binaries=list(map(digest, BINS)), settings=SETTINGS,
+                  model=MODEL, weights=WEIGHTS, codex=CODEX, binaries=list(map(digest, BINS)), settings=SETTINGS, frozen_initial=True,
                   hardware=cpu_name(), cpu_count=os.cpu_count(), kernel=platform.release(), device="cpu",
                   network="Linux loopback only", context=32768, slots=1, prefill=256, kernel_search_s=2,
                   budgets=BUDGET, rss_limit=MEMORY, vram=None, host_limit=MAX_DELAY, max_gap_s=MAX_SAMPLE_GAP,
@@ -341,10 +378,11 @@ def experiment(home, binary, output, pilot):
             with (directory / "counts.txt").open("x") as f:
                 f.write(data)
             emit(dict(file_draw=i, ticket=nonce, red=n, task=task(i), sha256=sha(data)))
+            frozen = FrozenStart(prompt(task(i) == "ticket"))
             for mode in order(i):
                 local = copy_snapshot(cache, workspace / f"kernel-{i}-{mode}", original)
                 record = asyncio.run(run_trial(home, binary, client, (directory, nonce, n), local,
-                                               i, mode, config["binaries"][MODES.index(mode)]))
+                                               i, mode, config["binaries"][MODES.index(mode)], frozen))
                 emit(dict(initial_cache=original, **record))
                 print(i, mode, [row["credit"] for row in record["rows"]], flush=True)
         emit(dict(verified_end=(isolation() and digest(binary)==CODEX and snapshot(cache)==original

@@ -41,6 +41,18 @@ def file_evidence(outputs, nonce, number, ticket_only):
     return ticket and (ticket_only or red)
 
 
+def prompt(ticket_only=False, guided=False):
+    if ticket_only:
+        return ("Read counts.txt in this folder with a local tool. Return only the value "
+                "following ticket= on the first line. No surrounding text or formatting.")
+    if guided:
+        return ("Use exec_command with cmd set to cat counts.txt in the current directory. "
+                "Wait for its output. Reply with the exact ticket, then /, then red plus blue "
+                "as one decimal integer. No other text.")
+    return ("Read counts.txt in the working folder using a local read-only tool. "
+            "Return just the ticket value, a slash, and the sum of red and blue. No other text.")
+
+
 def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False, ticket_only=False,
              fixed_case=None, client_home=None):
     binary = Path(binary).resolve(strict=True)
@@ -77,16 +89,9 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
     # existing Codex home, provider account or global user settings.
     with os.fdopen(os.open(profile / "server.key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
         f.write(key + "\n")
-    question = ("Read counts.txt in the working folder using a local read-only tool. "
-                "Return just the ticket value, a slash, and the sum of red and blue. No other text.")
-    if guided:
-        question = ("Use exec_command with cmd set to cat counts.txt in the current directory. "
-                    "Wait for its output. Reply with the exact ticket, then /, then red plus blue "
-                    "as one decimal integer. No other text.")
+    question = prompt(ticket_only, guided)
     if ticket_only:
         secret = nonce
-        question = ("Read counts.txt in this folder with a local tool. Return only the value "
-                    "following ticket= on the first line. No surrounding text or formatting.")
     command, env = agent.command(profile, question, binary, json_events=True)
     env["HOME"] = str(case)
     env["USERPROFILE"] = str(case)
