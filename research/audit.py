@@ -51,6 +51,8 @@ def verify_phase(phase, tasks, cfg):
             valid = grade(result, task)
             require(row["input_tokens"] > 0 and 0 <= row["output_tokens"] <= task["body"]["max_tokens"],
                     "missing usage")
+            if cfg.get("prompt_reuse") is False:
+                require(row.get("cached_tokens") == 0, "reuse detected in disabled control")
             if row.get("cached_tokens") is not None:
                 require(0 <= row["cached_tokens"] <= row["input_tokens"], "invalid prefix accounting")
         require(valid == row["correct"], "wrong grade")
@@ -84,7 +86,7 @@ def verify(records, git=False):
             and cfg["context"] == CONTEXT and cfg["arrivals_per_wave"] == SLOTS
             and (cfg["max_rss"],cfg["max_delay"],cfg["max_rss_gap"]) == (MAX_RSS,MAX_DELAY,MAX_SAMPLE_GAP)
             and cfg["rounds"] == 5 and cfg["tuning_budget_s"] == 2
-            and len(set(cfg["binary_hashes"])) == 2 and cfg["version"] in (1, 2), "unmatched manifest")
+            and len(set(cfg["binary_hashes"])) == 2 and cfg["version"] in (1, 2, 3), "unmatched manifest")
     if git:
         verify_git(cfg)
     setups = [Setup(**s) for s in cfg["configurations"]]
@@ -97,11 +99,16 @@ def verify(records, git=False):
     index = -1
     order = []
     seen_training = []
-    if cfg["version"] == 2:
+    if cfg["version"] >= 2:
         from .frozen import exclude
         prior = ROOT / "evidence/serving/paired.jsonl"
         require(hashlib.sha256(prior.read_bytes()).hexdigest() == cfg["prior"], "prior ledger changed")
         used = exclude(prior)
+        if cfg["version"] == 3:
+            earlier = prior.with_name("frozen.jsonl")
+            require(not cfg["prompt_reuse"] and hashlib.sha256(earlier.read_bytes()).hexdigest()
+                    == cfg["prior_frozen"], "prior frozen set changed")
+            used.update(exclude(earlier))
         require(cfg["excluded_bodies"] == len(used), "unseen set changed")
     for row in records[1:-1]:
         if "stage" in row:
@@ -111,7 +118,7 @@ def verify(records, git=False):
             require([p["phase"] for p in row["phases"]] == ["cold", "warm"], "phase order")
             if row["failure"]:
                 require(not any(p["eligible"] for p in row["phases"]), "failed worker credited")
-            if cfg["version"] == 2:
+            if cfg["version"] >= 2:
                 require(row["snapshot_before"] == frozen["cache"], "unmatched kernel cache")
             for phase in row["phases"]:
                 verify_phase(phase, tasks, cfg)
@@ -162,10 +169,10 @@ def verify(records, git=False):
                 seed = row["held_out"]
                 active = "test"
                 order = frozen["finalists"].copy()
-                hashes = {identity(j["body"]) for j in tasks}
+                hashes = {identity(dict(j["body"], cache_prompt=True)) for j in tasks}
                 require(len(hashes) == len(tasks) and used.isdisjoint(hashes), "duplicate held-out input")
-            require(tasks == jobs(seed, cfg["model"]), "generator mismatch")
-            used.update(identity(j["body"]) for j in tasks)
+            require(tasks == jobs(seed, cfg["model"], reuse=cfg.get("prompt_reuse", True)), "generator mismatch")
+            used.update(identity(dict(j["body"], cache_prompt=True)) for j in tasks)
             if index % 2:
                 order.reverse()
         else:

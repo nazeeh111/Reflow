@@ -33,3 +33,12 @@ class FrozenCache(unittest.TestCase):
         old = used.copy()
         _, tasks = new_workload("qwen35-08b", used)
         self.assertFalse(old.intersection(identity(t["body"]) for t in tasks))
+
+    def test_disabling_reuse_does_not_change_the_work(self):
+        from research.paired import jobs
+        a = jobs(42, "qwen35-08b")
+        b = jobs(42, "qwen35-08b", reuse=False)
+        for task in b:
+            self.assertFalse(task["body"]["cache_prompt"])
+            task["body"]["cache_prompt"] = True
+        self.assertEqual(a, b)

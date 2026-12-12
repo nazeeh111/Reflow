@@ -41,11 +41,11 @@ class Setup:
         return f"{self.mode}-{self.prefill}-c{self.slots}-t{self.threads or 'auto'}"
 
 
-def jobs(seed, name):
+def jobs(seed, name, *, reuse=True):
     batch = trace(seed, SLOTS)
     for job in batch:
         job["body"]["model"] = name
-        job["body"]["cache_prompt"] = True
+        job["body"]["cache_prompt"] = reuse
         job["body"]["enable_thinking"] = False
         job["budget_ms"] = 18000 if job["mode"] == "tools" else 12000
     return batch
@@ -203,7 +203,8 @@ def analysis(data):
         seen.update(bodies)
     for row in tests:
         tasks = work[row["index"]]["jobs"]
-        if identity(tasks) != row["workload_id"] or tasks != jobs(work[row["index"]]["held_out"], config["model"]):
+        if identity(tasks) != row["workload_id"] or tasks != jobs(
+                work[row["index"]]["held_out"], config["model"], reuse=config.get("prompt_reuse", True)):
             raise ValueError("unmatched requests")
         if [p["phase"] for p in row["phases"]] != ["cold", "warm"]:
             raise ValueError("missing state")

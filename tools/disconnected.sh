@@ -23,6 +23,9 @@ python -m unittest discover
 if [ "$EXPERIMENT" = "agent" ]; then
     exec python -m tools.agent_suite "$MODEL" --home work/profile --codex work/codex/codex --output evidence/live/observations.jsonl
 fi
+if [ "$EXPERIMENT" = "no-reuse" ]; then
+    exec python -m research.frozen "$MODEL" --home work/profile --output evidence/live/paired.jsonl --no-reuse
+fi
 if [ "$EXPERIMENT" = "frozen" ]; then
     exec python -m research.frozen "$MODEL" --home work/profile --output evidence/live/paired.jsonl
 fi

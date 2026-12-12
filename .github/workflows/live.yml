@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse]
         default: smoke
 permissions:
   contents: read
