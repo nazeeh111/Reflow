@@ -9,7 +9,12 @@ on:
         default: replay
   push:
     branches: [main]
-    paths: ['evidence/simulation/replays.jsonl', 'evidence/simulation/summary.json']
+    paths:
+      - 'evidence/simulation/replays.jsonl'
+      - 'evidence/simulation/summary.json'
+      - 'evidence/simulation/sensitivity.json'
+      - 'research/sensitivity.py'
+      - 'tools/simulation.sh'
 permissions:
   contents: read
 jobs:

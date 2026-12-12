@@ -14,6 +14,8 @@ fi
 python3 -m research.sim_summary "$dir/replays.jsonl" > "$dir/summary.json"
 if [[ "$1" == replay ]]; then
     cmp evidence/simulation/summary.json "$dir/summary.json"
+    python3 -m unittest tests.test_sensitivity
+    python3 -m research.sensitivity --check
 fi
 python3 - <<'PY'
 import json,subprocess

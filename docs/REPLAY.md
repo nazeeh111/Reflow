@@ -89,8 +89,9 @@ Run the following from a full checkout for exact re-execution. The summary rebui
 
 ```sh
 python3 -m research.sim_check
-python3 -m unittest tests.test_simulation tests.test_sim_results tests.test_ownership
+python3 -m unittest tests.test_simulation tests.test_sim_results tests.test_ownership tests.test_sensitivity
 python3 -m research.sim_summary evidence/simulation/replays.jsonl
+python3 -m research.sensitivity --check
 python3 -m tools.result_view --check
 ```
 
@@ -101,5 +102,7 @@ mkdir -p work
 python3 -m research.sim_study --write work/new-simulation.jsonl
 python3 -m research.sim_summary work/new-simulation.jsonl
 ```
+
+The [timing sensitivity check](../research/SENSITIVITY.md) verifies the original traces and reproduces four variations without retuning. It needs no hardware or network service.
 
 Keep generated trials separate from the frozen publication. The [workflow](../.github/workflows/simulation.yml) replays the published data offline. Only an explicitly selected initial draw on a revision without a published ledger creates new inputs.

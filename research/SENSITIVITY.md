@@ -1,0 +1,15 @@
+# Testing the limits of the timing assumptions
+
+A retrospective sensitivity check. The [original experiment](SCENARIOS.md) stays frozen. This exercise changes no source file covered by its receipt and cannot qualify a runtime change.
+
+In the [published online tests](https://github.com/GuyOnWifi/vllm-ladder/blob/94621b348442bbf46ed738a544de6bb1a280d1e2/README.md#results--benchmarking), successive output tokens are timed [within a request](https://github.com/GuyOnWifi/vllm-ladder/blob/94621b348442bbf46ed738a544de6bb1a280d1e2/bench/types.py). The RTX 3060 results for random traffic at 1.8 requests/s and traffic with a common 384-token prefix at 8 requests/s were separate from the closed-batch timing inputs. Only the reported median inter-token gaps enter this check. No inference or timing was conducted by Reflow on that GPU.
+
+Once a simulated request emits its first token, all its later tokens require a decode step. A mixed step takes at least the eager decode duration. A pure decode takes the eager or graph duration. Waiting and fallback can only add time. Thus every inter-token gap must be at least the eager duration without graphs and at least the lesser of the two durations when graphs are available. The bound applies to medians too. Allow 0.05 ms for rounding the external numbers to one decimal. A median below the floor disproves exact agreement with the reported timing distribution. A median above the floor does not establish agreement.
+
+## Check without refitting
+
+Keep all 32 input streams, both directions of the crossovers, the priming protocol, budgets, reservations, prefill function, capture and release cost, tie order and tuning selections fixed. First reconstruct every phase of six original arms at 9.4 ms eager and 6.7 ms graph cost. Require equality with the original observations. Then cross the lowest and highest online medians for the two eager stages (8.7 and 9.9 ms) and the graph stage (6.5 and 6.9 ms). These are perturbations. An online inter-token gap can include competing prompts and host delay. It is not an isolated kernel measurement.
+
+Check the three reference arms with their original development selections. Compare fixed graphs to fixed graphs plus prefix reuse, and that combination to adaptive capture. In the constrained conditions compare the pinned and returned large adaptive probes, then compare large and small adaptive probes when the allocator can return space. Count all changes, including formerly valid completions that disappear, physical returns, capture cost and rejections. Preserve both phases. Require no change in workload identities. Reuse the original paired uncertainty calculation. Keep the base and alternative results separate, with no choice of a winner across timing conditions.
+
+This is a sensitivity analysis after inspecting results. The four corner checks reuse the same data. They add no independent statistical evidence. The full arrival traces and realized lengths of the external serving experiments are unavailable. No attempt is made to match them by adjusting parameters until the numbers agree.

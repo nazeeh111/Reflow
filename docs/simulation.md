@@ -75,3 +75,21 @@ The [frozen summary](../research/sim_summary.py) computes payback only for that 
 On [384 actual CPU arrivals](../evidence/serving/four.jsonl), a FIFO reconstruction kept each observed residual service time. Client dispatch order gave 70 aggregate credits versus 71 observed and changed 15 individual outcomes. Absolute p95 queue error was 27.63 seconds. With order inferred retrospectively from observed service starts, all individual outcomes agreed and p95 error was 6.82 ms. That reconstruction uses the answers to part of the timing question. It shows why scheduling order matters and cannot validate a forward performance prediction.
 
 The [ownership model](../research/ownership/README.md) checks live references, device completion, physical return, capture peaks, address changes and numerical fallback separately. The simulated numerical fault is injected. [The actual CPU checks](validation.md#clean-checkout-replay-on-apple-silicon) compare greedy output and logit fingerprints after real interrupted work. Neither substitutes for a device-level GPU test.
+
+## Does the result depend on the timing model?
+
+**Four of six published median token gaps are faster than this model permits.** In the [Ladder online trials](https://github.com/GuyOnWifi/vllm-ladder/blob/94621b348442bbf46ed738a544de6bb1a280d1e2/README.md#results--benchmarking), paged, prefix and graph workers reported 9.0, 9.2 and 6.5 ms with random arrivals. With a shared prefix they reported 9.9, 8.7 and 6.9 ms. In our reference simulation, every successive output token must take at least 9.4 ms without graphs, or 6.7 ms with graphs. Even allowing for rounding, all three random medians and one shared median violate those floors. Agreement on closed batches cannot establish that the model predicts online performance.
+
+We [checked sensitivity](../research/SENSITIVITY.md) by varying the eager and graph costs across the range of those medians. All six policies reproduced their original records before any costs changed. We then replayed the same 32 streams under each of four timing pairs without retuning. These 49,152 additional simulated offers include the interruption checks and add **zero independent streams**. The online medians include serving overhead, so substituting them is a stress test.
+
+Each cell below gives **cold / warm** credits out of 992 for that phase. The first three policies use the reference budget. The last three use the constrained probes. The two large probes differ only in the allocator's ability to return the slab.
+
+| Eager / graph ms | Fixed graphs | Fixed plus reuse | Adaptive plus reuse | Large pinned | Large returned | Small, no return needed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9.4 / 6.7 original | 697 / 723 | 744 / 832 | 563 / 815 | 563 / 670 | 563 / 325 | 495 / 744 |
+| 8.7 / 6.5 | 715 / 739 | 763 / 841 | 629 / 827 | 629 / 719 | 629 / 329 | 542 / 758 |
+| 8.7 / 6.9 | 683 / 710 | 734 / 820 | 629 / 797 | 629 / 719 | 629 / 310 | 542 / 738 |
+| 9.9 / 6.5 | 714 / 739 | 762 / 840 | 531 / 827 | 531 / 646 | 531 / 337 | 459 / 743 |
+| 9.9 / 6.9 | 681 / 710 | 734 / 819 | 531 / 799 | 531 / 646 | 531 / 313 | 459 / 724 |
+
+Across the four perturbations, adding reuse to fixed graphs gained 48–53 cold and 101–110 warm credits. Adaptive capture fell short of that combination by 105–231 cold and 13–23 warm. Returning the slab and capturing cost 309–409 net warm credits relative to keeping it pinned. Smaller chunks helped warm service but lost 72–87 cold credits against the large return policy. The [counts and paired intervals](../evidence/simulation/sensitivity.json) include gains, losses, lost valid completions, rejected offers, capture costs and returns. These ranges describe the four chosen timing pairs. Other shapes, batch costs and arrival orders may change the ranking.
