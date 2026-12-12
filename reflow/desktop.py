@@ -62,7 +62,8 @@ class Desktop:
         self.plan = None
         self.model_names = []
         self.changed = None
-        self.last = None
+        self.dividers = []
+        self.compact = None
         self.keys = {}
         family = "Helvetica" if root.tk.call("tk", "windowingsystem") == "aqua" else "TkDefaultFont"
         if family == "TkDefaultFont":
@@ -82,6 +83,7 @@ class Desktop:
         style.map("TCombobox", fieldbackground=[("readonly", PAPER)], foreground=[("readonly", INK)])
         style.configure("TSpinbox", padding=7, fieldbackground=PAPER, background=PAPER, bordercolor="#c8ccd2")
         body = tk.Frame(root, bg=PAPER)
+        self.body = body
         body.pack(fill="both", expand=True, padx=32, pady=23)
         top = self.row(body)
         mark = tk.Canvas(top, bg=PAPER, width=32, height=28, highlightthickness=0)
@@ -103,6 +105,7 @@ class Desktop:
         for i, widget in enumerate((self.selector, self.ctx, self.parallel)):
             widget.grid(row=1, column=i, sticky="ew", padx=(0,14 if i < 2 else 0))
         middle = self.row(body, (25,0))
+        self.middle = middle
         self.verdict = self.label(middle, "Reading available memory…", 18, bold=True)
         self.verdict.pack(side="left")
         self.total = self.label(middle, "", 14, mono=True)
@@ -143,6 +146,8 @@ class Desktop:
         self.note = self.label(body, "", 11, MUTED)
         self.note.configure(wraplength=650, justify="left", anchor="w")
         self.note.pack(fill="x", pady=(15,0))
+        root.bind("<Configure>", self.layout)
+        self.layout()
         self.refresh_names()
         for variable in (self.model, self.context, self.slots):
             variable.trace_add("write", self.schedule)
@@ -156,7 +161,24 @@ class Desktop:
         return widget
 
     def rule(self, parent, margin):
-        tk.Frame(parent, height=1, bg=HAIR).pack(fill="x", pady=margin)
+        line = tk.Frame(parent, height=1, bg=HAIR)
+        self.dividers.append((line, margin))
+        line.pack(fill="x", pady=margin)
+
+    def layout(self, event=None):
+        if event is not None and event.widget != self.root:
+            return
+        width = max(self.root.winfo_width(), 710)
+        self.note.configure(wraplength=width-72)
+        compact = self.root.winfo_height() < 760
+        if self.compact == compact:
+            return
+        self.compact = compact
+        self.body.pack_configure(padx=24 if compact else 32, pady=12 if compact else 23)
+        self.middle.pack_configure(pady=(12 if compact else 25, 0))
+        self.note.pack_configure(pady=(8 if compact else 15, 0))
+        for line, margin in self.dividers:
+            line.pack_configure(pady=8 if compact else margin)
 
     def label(self, parent, title, size, color=INK, bold=False, mono=False):
         return tk.Label(parent, text=title, padx=0, pady=0, bg=PAPER, fg=color,

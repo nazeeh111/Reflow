@@ -47,6 +47,8 @@ def main():
             for w, h in ((710,650), (876,728), (1120,810)):
                 root.geometry(f"{w}x{h}+0+0")
                 wait(root, lambda: root.winfo_width() == w and root.winfo_height() == h)
+                print("Content request", ui.body.winfo_reqwidth(), ui.body.winfo_reqheight(),
+                      "allocated", ui.body.winfo_width(), ui.body.winfo_height(), flush=True)
                 bounds = []
                 def inspect(parent):
                     for child in parent.winfo_children():
