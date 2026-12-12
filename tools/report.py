@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "tool-order.jsonl": {"configuration", "draw", "worker", "verified_end"},
     "provider.jsonl": {"configuration", "calibrated", "seed", "arm", "verified_end"},
     "slots.jsonl": {"configuration", "calibrated", "slot_draw", "trial", "verified_end"},
     "codex-pairs.jsonl": {"configuration", "calibrated", "file_draw", "run", "verified_end"},

@@ -1,0 +1,17 @@
+# Do the repeated tool checks predict other requests?
+
+The 0.8B installer suite asks twice for the same tool with different arguments. Magnitude returned only the first call. The portable worker returned both. Before using that observation to guide setup, repeat the test with new values and include single-call and longer requests. No benchmark answer or missing call may be supplied by the gateway.
+
+## Frozen comparison
+
+Run two independent jobs on the same commit. Each draws six sets of six distinct positive two-digit integers after recording the configuration, using fresh randomness. Keep every first attempt. Each round offers one, two and three ordered lookups on each of the three APIs, under both mandatory and automatic choice. Both choices have the same user request. Mandatory means required on Chat Completions and Responses, named on Messages. Automatic means the client leaves out the choice. A single function is available. An omitted call still fails the task.
+
+Each worker starts a new process for the round. Alternate worker order. Both workers receive the same seeded shuffle of the 18 bodies in sequence, followed by an identical second pass. No additional client prompt or retry is allowed. Both workers load Qwen3.5 0.8B Q4_K_M from the same verified file on CPU with a 4,096-token context, 256-token prefill, one slot, disabled reasoning, temperature zero and a 128-token output cap. No tool is executed. Startup is recorded separately. The first pass includes earlier requests in that process. It is not a cold start for each individual call.
+
+Credit requires a complete stream, valid distinct call identifiers, the requested number of lookups in order and exactly one integer argument per lookup. Reject reordered calls, type coercion, changed arguments, missing calls, extra calls and malformed streams. Keep every failure. Use 60 seconds per offer starting immediately before dispatch, including gateway queueing. Report gateway-reported wait, total elapsed time, peak tree RSS and host wake delay. Apply the existing 10 GiB RSS, 250 ms maximum sample gap and 50 ms p99 wake gates to each pass. Missing measurements cannot earn credit. No VRAM reading is available.
+
+## Interpretation
+
+Compare portable minus Magnitude for the mandatory two-call task as the primary outcome. Resample each entire paired round 4,000 times, grouping all three protocols within that round. Require both panels and passes to have strictly positive lower limits, no lost correct answer on that task and no incomplete passes before recommending a worker for this specific task. Show other lengths, optional choice and individual losses regardless of direction. Do not pool repeated calls as independent trials. Retain any failed jobs.
+
+This tests setup quality. It cannot isolate a serving gain. Rendered templates, constraints, cache implementations, startup and closed-loop dispatch times can differ. In particular, [Magnitude's template layer](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/chat/src/templates.rs#L207-L234) adds a selection instruction for required and named calls. [The preparation code](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/chat/src/preparation.rs#L66-L99) can also fall back to a single-call grammar. These are hypotheses. No internal cause can be established from a stream alone. Keep explicit choices and the default engine unchanged.

@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, tool-order]
         default: smoke
 permissions:
   contents: read
@@ -67,6 +67,7 @@ jobs:
             context=32768
             count=2
             case "$EXPERIMENT" in
+              tool-order) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
@@ -85,6 +86,10 @@ jobs:
               exit 0
             fi
             test -x reflow/bin/llama-server
+            if [[ "$EXPERIMENT" == "tool-order" ]]; then
+              git rev-parse HEAD > evidence/live/revision.txt
+              exit 0
+            fi
           fi
           curl -fLSs --retry 2 'https://github.com/openai/codex/releases/download/rust-v0.177.1/codex-x86_64-unknown-linux-musl.tar.gz' -o work/codex.tar.gz
           echo "0304e5c3ff83b47a2aa6ba64799b9c5fcbb94ade19c6129afa10b64900e154d5  work/codex.tar.gz" | sha256sum -c
