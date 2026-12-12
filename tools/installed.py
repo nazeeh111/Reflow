@@ -15,7 +15,7 @@ import zipfile
 from reflow import __version__
 from reflow.client import status_at, post
 from reflow.models import CATALOG, digest
-from research.conformance import check
+from research.conformance import check as check_protocol
 from research.protocols import PATHS
 from tools.live import get
 
@@ -77,11 +77,11 @@ def exercise(cmd, directory, env):
     if sys.platform != "linux":
         # Use the installed modules from a new working directory with no
         # checkout on sys.path. The Linux job opens its window via Xvfb.
-        check = Path(__file__).with_name("desktop_check.py").resolve()
+        desktop_probe = Path(__file__).with_name("desktop_check.py").resolve()
         run([sys.executable, "-I", "-B", "-c",
              "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
              "sys.argv=[sys.argv[2]]; runpy.run_path(sys.argv[0],run_name='__main__')",
-             app, check], env=env, cwd=directory)
+             app, desktop_probe], env=env, cwd=directory)
     plan = json.loads(launch("plan", name, "--context", "4096", "--concurrency", "1"))
     require(plan["fit"] == "likely" and plan["sha256"] == CATALOG[name]["sha256"], "preflight refused")
     print("Installed plan", sys.platform, plan["ram_needed"], plan["sha256"], flush=True)
@@ -125,7 +125,7 @@ def exercise(cmd, directory, env):
             for kind in ("text", "schema", "tools", "cancel"):
                 try:
                     before = status_at(port, key)["counters"]["cancelled"]
-                    check(lambda body: post(port, key, path, body, timeout=90), proto, name, kind)
+                    check_protocol(lambda body: post(port, key, path, body, timeout=90), proto, name, kind)
                     if kind == "cancel":
                         require(status_at(port, key)["counters"]["cancelled"] > before, "unobserved disconnect")
                     print("Installed pass", proto, kind, flush=True)

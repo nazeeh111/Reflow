@@ -96,6 +96,7 @@ def verify(records, git=False):
     observed = []
     used = set()
     active = None
+    tasks = []
     index = -1
     order = []
     seen_training = []

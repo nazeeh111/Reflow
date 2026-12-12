@@ -44,9 +44,19 @@ def main():
             wait(root, lambda: ui.plan and ui.plan["workload"]["concurrency"] == 4)
             if ui.plan["kv"] != 7 * GiB // 4:
                 raise AssertionError("incorrect slot update")
-            for w, h in ((710,650), (876,728), (1120,810)):
+            # A hosted desktop may have less usable space than the design
+            # canvas. Keep title bar and OS taskbar space outside every probe.
+            max_w, max_h = root.maxsize()
+            max_w = max(710, min(max_w, root.winfo_screenwidth()-28))
+            max_h = max(650, min(max_h, root.winfo_screenheight()-128))
+            print("Test display", root.winfo_screenwidth(), root.winfo_screenheight(),
+                  "usable", max_w, max_h, flush=True)
+            checked = set()
+            for target_w, target_h in ((710,650), (876,728), (1120,810)):
+                w, h = min(target_w, max_w), min(target_h, max_h)
                 root.geometry(f"{w}x{h}+0+0")
                 wait(root, lambda: root.winfo_width() == w and root.winfo_height() == h)
+                checked.add((w,h))
                 print("Content request", ui.body.winfo_reqwidth(), ui.body.winfo_reqheight(),
                       "allocated", ui.body.winfo_width(), ui.body.winfo_height(), flush=True)
                 bounds = []
@@ -70,6 +80,8 @@ def main():
                 print(f"{w}x{h} checked {len(bounds)} widgets")
                 if args.capture and w == 876 and shutil.which("import"):
                     subprocess.run(["import", "-window", str(root.winfo_id()), str(args.capture)], check=True)
+            if len(checked) < 2:
+                raise AssertionError("display too small for a resize test")
             ui.slots.set("0")
             wait(root, lambda: ui.plan is None and ui.changed is None)
             if not ui.keys["fetch"].instate(["disabled"]):
