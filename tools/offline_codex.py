@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -65,6 +66,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
     env["TMPDIR"] = str(case)
     start = time.monotonic()
     transcript, status = "", "unknown"
+    diagnostics = []
     try:
         result = subprocess.run(command, cwd=directory, env=env, stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, timeout=timeout)
@@ -73,6 +75,21 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         if result.returncode:
             # Avoid recording user data, credentials, full logs or absolute paths.
             lines = (result.stderr + result.stdout).lower()
+            if os.environ.get("REFLOW_PUBLIC_TEST") == "1":
+                # Only the synthetic test in the empty CI namespace opts in.
+                # Never publish outputs of tool executions or model text.
+                errors = result.stderr.splitlines()
+                for raw in result.stdout.splitlines():
+                    try:
+                        event = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if event.get("type") in ("error", "turn.failed"):
+                        errors.append(str(event.get("message") or event.get("error", {}).get("message", "")))
+                for line in errors[-5:]:
+                    line = line.replace(env["REFLOW_AGENT_TOKEN"], "[redacted]")
+                    line = re.sub(r"(?i)(?:https?://|/|[a-z]:\\)\S+|[\w-]{24,}", "[redacted]", line)
+                    diagnostics.append(line[:280])
             if "operation not permitted" in lines or "permission denied" in lines:
                 status = "permission denied"
             elif "connection refused" in lines or "error sending request" in lines:
@@ -85,6 +102,8 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         agent.undo(profile)
         # Remove only generated test input and the temporary copy of the key.
         (profile / "server.key").unlink(missing_ok=True)
+    if diagnostics:
+        print("Disconnected CLI diagnostic", json.dumps(diagnostics), file=sys.stderr)
     final, commands = "", []
     for line in transcript.splitlines():
         try:

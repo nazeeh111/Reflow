@@ -181,10 +181,19 @@ def main():
                         for kind in ("text", "schema", "tools", "cancel"):
                             before = status_at(port, key)["counters"]
                             error = None
+                            seen = []
+                            def probe(body):
+                                with closing(post(port, key, path, body, timeout=180)) as response:
+                                    for event in response:
+                                        seen.append(event)
+                                        yield event
                             try:
-                                check(lambda b: post(port, key, path, b, timeout=180), proto, args.model, kind)
+                                check(probe, proto, args.model, kind)
                             except Exception as e:
                                 error = type(e).__name__ + " " + str(e)[:180]
+                                if os.environ.get("REFLOW_PUBLIC_TEST") == "1":
+                                    # Synthetic protocol probes only. Do not collect agent traffic.
+                                    print("Probe", proto, kind, json.dumps(seen, ensure_ascii=True)[:9000], flush=True)
                             after = status_at(port, key)["counters"]
                             delta = after["cancelled"]-before["cancelled"]
                             if kind == "cancel" and delta < 1 and not error:
