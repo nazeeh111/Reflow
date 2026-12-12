@@ -71,6 +71,9 @@ jobs:
             cd "$1"
             exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/profile" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" MODEL="$6" EXPERIMENT="$7" bash tools/disconnected.sh
           ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$MODEL" "$EXPERIMENT"
+      - name: Report synthetic task outcomes for independent review
+        if: always() && inputs.experiment != 'inputs'
+        run: python -m tools.report evidence/live
       - name: Preserve checks and failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
