@@ -66,3 +66,32 @@ class AgentComparison(unittest.TestCase):
             start.apply(changed, True)
         with self.assertRaises(ValueError):
             start.apply(dict(first, tools=[{"type":"different"}]), True)
+
+    def test_instruction_comparison_keeps_workers_and_tool_outputs_fixed(self):
+        from research.codex_pairs import QUALITY, implementation, with_check, CHECK
+        self.assertEqual({implementation(x) for x in QUALITY},{"reflow"})
+        original = "Read and add."
+        example = {"input":[{"text":original},{"type":"function_call_output","output":"live data"}]}
+        changed = with_check(example, original)
+        self.assertEqual(changed["input"][0]["text"],original+" "+CHECK)
+        self.assertEqual(changed["input"][1],example["input"][1])
+        with self.assertRaises(ValueError):
+            with_check(example,"unmatched")
+
+    def test_observed_numerators_and_changed_followups(self):
+        from pathlib import Path
+        from research.codex_pairs import review
+        folder = Path(__file__).resolve().parents[1]/"evidence"/"agent"
+        for name in ("codex-pilot","codex-pairs"):
+            data = list(map(json.loads,(folder/(name+".jsonl")).read_bytes().splitlines()))
+            report = review(data)
+            self.assertEqual(report,json.loads((folder/(name+"-summary.json")).read_text()))
+            self.assertFalse(report["gain_claim"])
+        self.assertEqual(report["results"]["reflow"]["warm"]["credits"],6)
+        self.assertEqual(report["results"]["stock"]["warm"]["credits"],5)
+        for phase in ("cold","warm"):
+            self.assertEqual(report["comparison"][phase]["same_first_wire"],8)
+            self.assertEqual(report["comparison"][phase]["same_all_bodies"],0)
+        data[3]["rows"][0]["calls"][0]["hits"] = 9999999
+        with self.assertRaises(ValueError):
+            review(data)

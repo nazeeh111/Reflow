@@ -23,8 +23,9 @@ python -m unittest discover
 if [ "$EXPERIMENT" = "slots" ]; then
     exec python -m research.slots --home work/profile --output evidence/live/slots.jsonl
 fi
-if [ "$EXPERIMENT" = "codex-pairs" ] || [ "$EXPERIMENT" = "codex-pilot" ]; then
+if [ "$EXPERIMENT" = "codex-pairs" ] || [ "$EXPERIMENT" = "codex-pilot" ] || [ "$EXPERIMENT" = "codex-check" ]; then
     flags=()
+    if [ "$EXPERIMENT" = "codex-check" ]; then flags+=(--instruction); fi
     if [ "$EXPERIMENT" = "codex-pilot" ]; then flags+=(--pilot); fi
     exec python -m research.codex_pairs --home work/profile --codex work/codex/codex --output evidence/live/codex-pairs.jsonl "${flags[@]}"
 fi
