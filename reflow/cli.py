@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import __version__, agent, client, guidance
-from .engine import worker, executable, check_tuning
+from .engine import worker, executable, check_tuning, select_backend
 from .models import CATALOG, MiB, Library, private_dir, token, digest
 from .plan import Workload, available_ram, gpu_info, local_plan
 from .server import Gateway, endpoint, serve
@@ -28,7 +28,7 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
 
 
-def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo"):
+def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo", portable=False):
     library = Library(home)
     if download and name not in CATALOG:
         raise ValueError("download requires a catalog entry")
@@ -39,6 +39,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
         spec = CATALOG[name]
     else:
         spec = library.load(name)
+    spec = select_backend(spec,device,portable)
     check_tuning(spec["engine"], tuning_seconds)
     result = local_plan(spec, work, device, home, ram, vram, download,
                         partial_bytes=library.staged(name) if download else 0)
@@ -59,14 +60,15 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
             result["calibration"] = previous.get("timing")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
             "license": spec["license"], "tuning_seconds": tuning_seconds,
-            "agent_observation": guidance.observation(spec["sha256"]), **result}
+            "agent_observation": None if spec.get("portable") else guidance.observation(spec["sha256"]), **result}
 
 
 async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,
                      cert=None, tls_key=None, queue=8, bin_dir=None, threads=None, batch_threads=None,
-                     stop=None, ready=emit, allow_unknown=False, tuning_seconds=None, queue_order="fifo"):
+                     stop=None, ready=emit, allow_unknown=False, tuning_seconds=None, queue_order="fifo", portable=False):
     tls = endpoint(host, port, cert, tls_key)
     info = await asyncio.to_thread(Library(home).load, name)
+    info = select_backend(info,device,portable)
     check_tuning(info["engine"], tuning_seconds)
     plan = local_plan(info, work, device, home)
     if plan["fit"] == "over-budget" or (plan["fit"] == "unknown" and not allow_unknown):
@@ -112,6 +114,9 @@ def parser():
             cmd.add_argument("--prefill", type=int, default=256)
             cmd.add_argument("--reserve-mib", type=int, default=1024)
             cmd.add_argument("--device", choices=("cpu", "metal", "cuda"), default="cpu")
+        if verb in ("plan","serve","fetch"):
+            cmd.add_argument("--portable",action="store_true",
+                             help="explicitly use the bundled llama.cpp CPU worker on the same weights")
         if verb in ("compare","plan"):
             cmd.add_argument("--ram-mib", type=int)
             cmd.add_argument("--vram-mib", type=int)
@@ -175,9 +180,9 @@ def dispatch(a):
                              None if a.ram_mib is None else a.ram_mib * MiB,
                              None if a.vram_mib is None else a.vram_mib * MiB,
                              threads=a.threads, batch_threads=a.batch_threads, bin_dir=a.bin_dir,
-                             tuning_seconds=a.tuning_seconds, queue=a.queue, queue_order=a.queue_order))
+                             tuning_seconds=a.tuning_seconds, queue=a.queue, queue_order=a.queue_order, portable=a.portable))
     if a.cmd == "fetch":
-        result = describe(home, a.name, work, a.device, download=True)
+        result = describe(home, a.name, work, a.device, download=True,portable=a.portable)
         emit(result)
         if result["fit"] == "over-budget" or result["fit"] == "unknown" and not a.allow_unknown:
             raise ValueError("download stopped by preflight")
@@ -189,7 +194,7 @@ def dispatch(a):
         return asyncio.run(run_server(home, a.name, work, a.device, a.host, a.port, a.cert,
                                       a.tls_key, a.queue, a.bin_dir, a.threads, a.batch_threads,
                                       stop=stop, allow_unknown=a.allow_unknown, tuning_seconds=a.tuning_seconds,
-                                      queue_order=a.queue_order))
+                                      queue_order=a.queue_order, portable=a.portable))
     if a.cmd == "calibrate":
         return emit(client.calibrate(home, a.port, lib.load(a.name), work, a.device, a.rounds))
     if a.cmd == "chat":

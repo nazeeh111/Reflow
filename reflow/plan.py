@@ -162,6 +162,10 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
     # Round up to 1.5 GiB and budget at least a second mapped weight file.
     # This is a planning allowance, never a measurement of exclusive pages.
     startup = max(1536 * MiB, weights) if device == "cpu" and spec.get("engine") == "magnitude" else 0
+    if spec.get("portable"):
+        # The alternate worker has no Magnitude kernel search. Keep an
+        # uncalibrated allowance for its hybrid-state initialization.
+        startup = max(512 * MiB, weights // 4)
     required = weights + kv + recurrent + workspace + startup
     need_ram = required if device != "cuda" else weights + 512 * MiB
     need_vram = required if device == "cuda" else 0
@@ -192,7 +196,8 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
             "disk_needed": additional if disk is not None else 0, "partial_bytes": partial_bytes,
             "calibration": None, "speed_prediction": None,
             "assumptions": ("Dense 16-bit KV, 256-token rounding, no reuse or paging. Scratch is estimated."
-                            + (" CPU startup allowance included in workspace, based on one Linux study."
+                            + (" Portable CPU startup allowance is uncalibrated." if spec.get("portable")
+                               else " CPU startup allowance included in workspace, based on one Linux study."
                                if startup else ""))}
 
 

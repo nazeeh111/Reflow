@@ -136,6 +136,11 @@ class Desktop:
         self.rule(body, 15)
         serve = self.row(body)
         self.label(serve, "Local server", 13, bold=True).pack(side="left")
+        self.portable = tk.BooleanVar(value=False)
+        style.configure("CPU.TCheckbutton",background=PAPER,foreground=INK,font=(family,11))
+        self.portable_box = ttk.Checkbutton(serve,text="Portable CPU",variable=self.portable,
+                                             command=self.schedule,style="CPU.TCheckbutton")
+        self.portable_box.pack(side="left",padx=(14,0))
         self.button(serve, "Start server", self.toggle, "server", True).pack(side="right")
         self.button(serve, "Calibrate", self.calibrate, "calibrate").pack(side="right", padx=8)
         self.label(body, "127.0.0.1:9527  ·  CPU  ·  Authentication required", 11, MUTED).pack(anchor="w")
@@ -220,6 +225,7 @@ class Desktop:
         fits = bool(self.plan and self.plan["fit"] == "likely")
         linked = (self.home / "codex" / "reflow.json").is_file()
         lock = running or self.busy
+        self.portable_box.configure(state="disabled" if lock else "normal")
         self.selector.configure(state="disabled" if lock else "readonly")
         self.ctx.configure(state="disabled" if lock else "readonly")
         self.parallel.configure(state="disabled" if lock else "normal")
@@ -249,7 +255,8 @@ class Desktop:
                 k.configure(text="")
                 v.configure(text="")
             return
-        self.job(lambda: describe(self.home, name, w, "cpu"), self.show_plan, "Checking workload and file integrity…")
+        portable = self.portable.get()
+        self.job(lambda: describe(self.home, name, w, "cpu",portable=portable), self.show_plan, "Checking workload and file integrity…")
 
     def show_plan(self, plan):
         self.plan = plan
@@ -348,8 +355,9 @@ class Desktop:
                                     f'{spec["url"]}\n\nPublisher SHA-256\n{spec["sha256"]}\n\n'
                                     "Confirm you may use these weights under this license and download them?"):
             return
+        portable = self.portable.get()
         def download():
-            if describe(self.home, name, w, "cpu", download=True)["fit"] != "likely":
+            if describe(self.home, name, w, "cpu", download=True,portable=portable)["fit"] != "likely":
                 raise ValueError("Available memory or disk space changed. Check fit again.")
             return self.library.install(name, spec["license"], spec["sha256"])
         self.job(download, lambda _: self.schedule(), "Downloading and verifying. Interrupted transfers can resume.")
@@ -376,13 +384,16 @@ class Desktop:
             return
         name, w = self.current()
         self.stop.clear()
+        portable = self.portable.get()
         def run():
             error = None
             try:
-                asyncio.run(run_server(self.home, name, w, stop=self.stop,
+                asyncio.run(run_server(self.home, name, w, stop=self.stop,portable=portable,
                                        ready=lambda _: self.events.put(("server-ready", None, None))))
             except Exception as exc:
                 error = str(exc)
+                if not portable and "engine exited during startup" in error:
+                    error += " Try Portable CPU with the same model."
             self.events.put(("server-exit", None, error))
         self.status.configure(text="Starting…")
         self.server_thread = threading.Thread(target=run, daemon=False)

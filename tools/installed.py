@@ -82,7 +82,11 @@ def startup_reason(home):
     return selected[-20:]
 
 
-def workload_options(launch, name, platform):
+class CapacityRefusal(RuntimeError):
+    """A measured refusal before inference, never a protocol failure."""
+
+
+def workload_options(launch, name, platform, portable=False):
     options = ["--context","4096","--concurrency","1"]
     profiles = [options]
     if platform == "darwin" and name == "qwen35-08b":
@@ -90,16 +94,16 @@ def workload_options(launch, name, platform):
         # context on this host if necessary. Never override physical readings.
         profiles.append(["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"])
     for options in profiles:
-        plan = json.loads(launch("plan",name,*options))
+        plan = json.loads(launch("plan",name,*options,*(["--portable"] if portable else [])))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
               "available",plan["ram_available"],"reasons",plan["reasons"],flush=True)
         if plan["fit"] == "likely":
             return plan,options
-    raise RuntimeError("insufficient measured memory or disk on this runner")
+    raise CapacityRefusal("insufficient measured memory or disk on this runner")
 
 
-def exercise(cmd, directory, env, name):
-    engine = CATALOG[name]["engine"]
+def exercise(cmd, directory, env, name, portable=False):
+    engine = "llama" if portable else CATALOG[name]["engine"]
     home = directory / ("data-" + name)
     arguments = [str(cmd), "--home", str(home)]
     def launch(*args):
@@ -109,7 +113,7 @@ def exercise(cmd, directory, env, name):
            if sys.platform == "darwin" else Path("/usr/lib/reflow"))
     cli_binary = json.loads((app / "reflow/bin" / (engine+".json")).read_text())
     require(digest(app / "reflow/bin" / cli_binary["binary"]) == cli_binary["sha256"], "changed CPU binary")
-    if sys.platform != "linux" and engine == "llama":
+    if sys.platform != "linux" and name == "qwen3-06b":
         # Use the installed modules from a new working directory with no
         # checkout on sys.path. The Linux job opens its window via Xvfb.
         desktop_probe = Path(__file__).with_name("desktop_check.py").resolve()
@@ -117,12 +121,14 @@ def exercise(cmd, directory, env, name):
              "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
              "sys.argv=[sys.argv[2]]; runpy.run_path(sys.argv[0],run_name='__main__')",
              app, desktop_probe], env=env, cwd=directory)
-    plan, workload = workload_options(launch, name, sys.platform)
+    plan, workload = workload_options(launch, name, sys.platform, portable)
+    require(plan["engine"] == engine, "installer selected wrong worker")
+    route = ["--portable"] if portable else []
     require(plan["fit"] == "likely" and plan["sha256"] == CATALOG[name]["sha256"], "preflight refused")
     print("Installed plan", sys.platform, name, plan["ram_needed"], plan["sha256"], flush=True)
     for attempt in range(3):
         try:
-            launch("fetch", name, *workload, "--accept-license", "Apache-2.0")
+            launch("fetch", name, *workload, *route, "--accept-license", "Apache-2.0")
             break
         except subprocess.CalledProcessError as exc:
             print("Fetch exit", exc.returncode, "attempt", attempt+1, flush=True)
@@ -138,7 +144,7 @@ def exercise(cmd, directory, env, name):
     launch("disconnect")
     require(not (home / "codex/config.toml").exists(), "profile retained")
     key = launch("key").strip()
-    options = ["--tuning-seconds","2"] if engine == "magnitude" else []
+    options = ["--tuning-seconds","2"] if engine == "magnitude" else route
     if engine == "magnitude" and sys.platform=="darwin":
         options += ["--threads","2"]
     worker = subprocess.Popen([*arguments, "serve", name, *workload, "--port", str(port), *options],
@@ -154,8 +160,11 @@ def exercise(cmd, directory, env, name):
                 time.sleep(.3)
         else:
             print("Startup exit",worker.poll(),name,flush=True)
-            for line in startup_reason(home):
+            reasons = startup_reason(home)
+            for line in reasons:
                 print("Worker failure context",line,flush=True)
+            if worker.poll()==1 and any("execution planning in host-ram:" in line for line in reasons):
+                raise CapacityRefusal("native planner refused host memory")
             raise RuntimeError("installed service failed readiness")
         require(state["sha256"] == info[0]["sha256"] and state["device"] == "cpu"
                 and state["worker_sha256"] == cli_binary["sha256"],
@@ -179,7 +188,7 @@ def exercise(cmd, directory, env, name):
             errors = [f for f in failures if not (name == "qwen35-08b" and
                       f[1:] == ("tools","ValueError","wrong tool order or arguments"))]
             require(not errors, "installed interoperability failure")
-        if engine == "magnitude":
+        if engine == "magnitude" or portable:
             check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
             require(check["worker_sha256"] == cli_binary["sha256"] and check["sha256"] == plan["sha256"]
                     and check["timing"]["attempts"] == 2, "missing local calibration")
@@ -215,7 +224,19 @@ def main():
             "PATHEXT", "LC_ALL", "SYSTEMDRIVE", "LD_LIBRARY_PATH")}
         cmd, uninstall = install(pkg, root, env)
         order = ("qwen35-08b","qwen3-06b") if sys.platform == "darwin" else ("qwen3-06b","qwen35-08b")
-        homes = [exercise(cmd, root, env, m) for m in order]
+        homes = []
+        for model in order:
+            try:
+                homes.append(exercise(cmd, root, env, model))
+            except CapacityRefusal as exc:
+                if sys.platform != "darwin" or model != "qwen35-08b":
+                    raise
+                print("UNQUALIFIED Magnitude on this host",str(exc),flush=True)
+            if sys.platform=="darwin" and model=="qwen35-08b":
+                # Independent CPU path. Use identical weights and require
+                # startup, authentication, replay and reversible setup.
+                print("Checking explicit same-model portable CPU route",flush=True)
+                homes.append(exercise(cmd,root,env,model,portable=True))
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")

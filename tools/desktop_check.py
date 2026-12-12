@@ -38,6 +38,13 @@ def main():
                 raise AssertionError("bad starting model or running state")
             if not ui.keys["server"].instate(["disabled"]):
                 raise AssertionError("start enabled without local weights")
+            original = ui.plan["sha256"]
+            ui.portable_box.invoke()
+            wait(root, lambda: ui.plan and ui.plan["engine"]=="llama")
+            if ui.plan["sha256"] != original or ui.plan["agent_observation"] is not None:
+                raise AssertionError("portable CPU route changed identity or borrowed another benchmark")
+            ui.portable_box.invoke()
+            wait(root, lambda: ui.plan and ui.plan["engine"]=="magnitude")
             ui.selector.current(1)
             wait(root, lambda: ui.plan and ui.plan["name"] == "qwen3-06b")
             ui.slots.set("4")

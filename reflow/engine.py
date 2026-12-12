@@ -24,6 +24,19 @@ def executable(engine, directory=None):
     return path.resolve(strict=True)
 
 
+def select_backend(info, device, portable):
+    """Override execution only on request. Keep the model and geometry intact."""
+    if not portable:
+        return info
+    if device != "cpu":
+        raise ValueError("the portable worker is CPU only")
+    if info["engine"] == "llama":
+        return info
+    if info["engine"] != "magnitude" or info["architecture"] != "qwen35":
+        raise ValueError("no validated portable path for this architecture")
+    return dict(info,engine="llama",portable=True)
+
+
 def check_tuning(engine, seconds):
     if seconds is not None:
         if engine != "magnitude":
