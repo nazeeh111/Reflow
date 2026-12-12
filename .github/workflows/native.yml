@@ -1,0 +1,94 @@
+name: Native packages
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Platform
+        options: [all, linux, macos, windows]
+        default: all
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native.yml', 'runtime/reflow.patch', 'runtime/lock.json', 'tools/build.py']
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, platform: linux}
+          - {os: macos-15, platform: macos}
+          - {os: windows-2025, platform: windows}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 145
+    env:
+      PYTHONUTF8: '1'
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Select target
+        id: enabled
+        if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == matrix.platform
+        run: echo "build=true" >> "$GITHUB_OUTPUT"
+      - name: Restore native workers
+        if: steps.enabled.outputs.build == 'true'
+        id: workers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            reflow/bin
+            build/stock-magnitude-engine
+          key: workers-v1-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/lock.json', 'tools/build.py') }}
+      - name: Build pinned workers
+        if: steps.enabled.outputs.build == 'true' && steps.workers.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            python tools/build.py --baseline --jobs 3
+          else
+            python tools/build.py --jobs 2
+          fi
+      - name: Verify worker startup flags
+        if: steps.enabled.outputs.build == 'true'
+        run: |
+          reflow/bin/reflow-engine --help
+          reflow/bin/llama-server --version
+      - name: Test client and stream contracts
+        if: steps.enabled.outputs.build == 'true'
+        run: python -m unittest discover -v
+      - name: Build and inspect package
+        if: steps.enabled.outputs.build == 'true'
+        run: |
+          python packaging/package.py --target ${{ matrix.platform }} --with-workers
+          python packaging/verify.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.enabled.outputs.build == 'true'
+        with:
+          name: reflow-${{ matrix.platform }}-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            dist/SHA256SUMS
+            dist/Reflow-*.pkg
+            dist/Reflow-*.zip
+            dist/Reflow-*.deb
+          retention-days: 7
+      - name: Test upstream serving and scheduling contracts
+        if: steps.enabled.outputs.build == 'true' && runner.os == 'Linux' && steps.workers.outputs.cache-hit != 'true'
+        run: |
+          cd build/magnitude
+          git apply ../../runtime/reflow.patch
+          cd inference
+          cargo test --release --locked --target-dir ../../magnitude-target -j 3 -p magnitude-serving -p magnitude-scheduler --lib

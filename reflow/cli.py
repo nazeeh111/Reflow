@@ -58,7 +58,7 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
     if stop is None:
         stop = threading.Event()
     key = token(home)
-    async with worker(home, info, work, device, bin_dir, threads, batch_threads) as state:
+    async with worker(home, info, work, device, bin_dir, threads, batch_threads, stop=stop) as state:
         process, worker_port, worker_key, startup = state
         identity = dict(model=name, engine=info["engine"], sha256=info["sha256"], device=device,
                         workload=asdict(work), startup_seconds=startup, threads=threads,

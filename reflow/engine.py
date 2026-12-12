@@ -15,11 +15,12 @@ from .models import Library, private_dir
 
 
 def executable(engine, directory=None):
-    root = Path(directory) if directory else Path(__file__).resolve().parent / "bin"
+    directory = directory or os.environ.get("REFLOW_BIN")
+    root = Path(directory).expanduser() if directory else Path(__file__).resolve().parent / "bin"
     name = {"magnitude": "reflow-engine", "llama": "llama-server"}[engine]
     path = root / (name + (".exe" if os.name == "nt" else ""))
     if not path.is_file():
-        raise FileNotFoundError(f"{path.name} missing. Install a Reflow build or run tools/build.py.")
+        raise FileNotFoundError(f"{path.name} missing. Build workers and set REFLOW_BIN to the trusted bin directory.")
     return path.resolve(strict=True)
 
 
@@ -91,7 +92,7 @@ async def readiness(port, key, name):
 
 @asynccontextmanager
 async def worker(home, info, work, device, bin_dir=None, threads=None, batch_threads=None,
-                 startup_timeout=600):
+                 startup_timeout=600, stop=None):
     home = private_dir(home)
     # The operating system selects a loopback port. A stolen port must fail
     # authenticated readiness and must not receive the public client key.
@@ -110,6 +111,8 @@ async def worker(home, info, work, device, bin_dir=None, threads=None, batch_thr
                                                         stderr=asyncio.subprocess.DEVNULL)
         try:
             while process.returncode is None:
+                if stop is not None and stop.is_set():
+                    raise InterruptedError("startup stopped")
                 try:
                     ready = await asyncio.wait_for(readiness(port, secret, info["name"]), 2)
                 except (OSError, EOFError, TimeoutError, ValueError, KeyError, IndexError):
