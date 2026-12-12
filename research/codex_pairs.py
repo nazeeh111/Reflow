@@ -349,6 +349,20 @@ def review(records):
                                       for r in rows if r["elapsed"] and r["calls"]
                                       and all("outputs" in q for q in r["calls"])),
                 credited_s=distribution(r["credit"]/r["elapsed"] for r in rows if r["elapsed"]))
+            if cfg.get("observe_later_sum"):
+                observations = []
+                for row in rows:
+                    result = row["result"]
+                    if "error" not in result and result["task"] == "ticket-and-sum":
+                        flag = result.get("later_sum_observed")
+                        require(type(flag) is bool, "missing tool output evidence")
+                        require(not flag or result["file_observed"] and result["tool_executions"] >= 2,
+                                "sum observed without a previous read")
+                        observations.append((flag, row["correct"]))
+                summary["results"][mode][phase]["later_sum"] = dict(
+                    observed=len(observations), returned=sum(flag for flag, _ in observations),
+                    correct_with_sum=sum(flag and ok for flag, ok in observations),
+                    correct_without_sum=sum(not flag and ok for flag, ok in observations))
     for phase in BUDGET:
         pairs = list(zip(*(history[mode][phase] for mode in modes)))
         delta = [b["credit"]-a["credit"] for a,b in pairs]
@@ -395,7 +409,7 @@ def experiment(home, binary, output, pilot, study=False):
     count = 1 if pilot else ROUNDS
     config = dict(revision=os.environ.get("REFLOW_REVISION"), rounds=count, engine=ENGINE_SHA,
                   model=MODEL, weights=WEIGHTS, codex=CODEX, binaries=list(map(digest, BINS)), settings=SETTINGS, frozen_initial=True,
-                  instruction=CHECK if study else None,
+                  instruction=CHECK if study else None, observe_later_sum=True,
                   hardware=cpu_name(), cpu_count=os.cpu_count(), kernel=platform.release(), device="cpu",
                   network="Linux loopback only", context=32768, slots=1, prefill=256, kernel_search_s=2,
                   budgets=BUDGET, rss_limit=MEMORY, vram=None, host_limit=MAX_DELAY, max_gap_s=MAX_SAMPLE_GAP,

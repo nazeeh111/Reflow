@@ -65,6 +65,15 @@ class Sampling(unittest.TestCase):
         with self.assertRaises(ValueError):
             analysis(data)
 
+    def test_sum_must_follow_the_file_read_in_a_separate_command(self):
+        from tools.offline_codex import sum_after_read
+        first = "ticket=abc123\nred=1940\nblue=5\n"
+        self.assertTrue(sum_after_read([first, "1945\n"], "abc123", 1940))
+        self.assertTrue(sum_after_read(["ticket=abc123", "1940", "1945"], "abc123", 1940))
+        for outputs in (["1945", first], [first+"1945"], [first, "19450"],
+                        [first, "1945 1946"], ["ticket=abc123", "1945"], [first, "1944"]):
+            self.assertFalse(sum_after_read(outputs, "abc123", 1940))
+
     def test_file_evidence_follows_task(self):
         from tools.offline_codex import file_evidence
         self.assertTrue(file_evidence(["ticket=d3c420"], "d3c420", 1940, True))

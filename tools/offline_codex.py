@@ -41,6 +41,18 @@ def file_evidence(outputs, nonce, number, ticket_only):
     return ticket and (ticket_only or red)
 
 
+def sum_after_read(outputs, nonce, number):
+    """Did a later successful command return just the expected decimal sum?
+
+    Do not infer a particular calculation or retain command text. Exclude an
+    echoed number in the input read itself or a substring of another number.
+    """
+    for i, output in enumerate(outputs):
+        if output.strip() == str(number + 5) and file_evidence(outputs[:i], nonce, number, False):
+            return True
+    return False
+
+
 def prompt(ticket_only=False, guided=False):
     if ticket_only:
         return ("Read counts.txt in this folder with a local tool. Return only the value "
@@ -182,6 +194,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, gui
             "network": "Linux loopback only", "tool_executions": len(commands), **responses,
             "command_attempts": attempts, "completed_items": items, "ticket_returned": nonce in final,
             "exit": status, "elapsed_seconds": time.monotonic()-start, "file_observed": file_observed,
+            "later_sum_observed": None if ticket_only else sum_after_read(commands, nonce, number),
             "evidence_version": 3, "file_unchanged": unchanged, "answer_correct": final.strip() == secret,
             "expected_sha256": hashlib.sha256(secret.encode()).hexdigest(),
             "actual_sha256": hashlib.sha256(final.strip().encode()).hexdigest(), "correct": correct}
