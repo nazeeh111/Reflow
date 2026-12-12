@@ -1,0 +1,115 @@
+name: Verify and publish installers
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Passing Native packages run for this exact commit
+        required: true
+        type: string
+      publish:
+        description: Publish the verified preview
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reflow-publication
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact revision, platform set and evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --run-id "$BUILD"
+          python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence/serving/summary.json
+          python3 -m unittest discover
+  install:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, artifact: reflow-linux-X64}
+          - {os: macos-15, artifact: reflow-macos-ARM64}
+          - {os: windows-2025, artifact: reflow-windows-X64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: dist
+          digest-mismatch: error
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_source[@]}" update -qq
+          sudo apt-get "${apt_source[@]}" install -y -qq python3-tk xvfb xauth
+      - name: Check packaged bytes and run the actual installer and CPU server
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+        run: |
+          python packaging/verify.py
+          python -m tools.installed dist
+      - name: Check the installed Linux desktop
+        if: runner.os == 'Linux'
+        run: |
+          cd "$RUNNER_TEMP"
+          PYTHONPATH=/usr/lib/reflow xvfb-run -a -s '-screen 0 1280x960x24' /usr/bin/python3 -B "$GITHUB_WORKSPACE/tools/desktop_check.py"
+  release:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: install
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: reflow-*
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: installers
+          digest-mismatch: error
+      - name: Verify the draft, publish and recheck all asset hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --run-id "$BUILD"
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          tag=$(python3 -c 'from tools.release import TAG; print(TAG)')
+          gh release create "$tag" deliver/* --target "$GITHUB_SHA" --draft --prerelease --title "Reflow $tag preview" --notes-file docs/RELEASE.md
+          release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id"
+          gh release edit "$tag" --draft=false --prerelease
+          python3 -m tools.release "$GITHUB_REPOSITORY" "$GITHUB_SHA" --release-id "$release_id"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"

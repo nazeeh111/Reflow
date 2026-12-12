@@ -1,0 +1,171 @@
+"""Exercise a native package on its own OS in an ephemeral CI account."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+from reflow import __version__
+from reflow.client import status_at, post
+from reflow.models import CATALOG, digest
+from research.conformance import check
+from research.protocols import PATHS
+from tools.live import get
+
+
+def require(value, reason):
+    if not value:
+        raise RuntimeError(reason)
+
+
+def run(argv, **kwargs):
+    return subprocess.run([str(x) for x in argv], check=True, stdin=subprocess.DEVNULL, timeout=240, **kwargs)
+
+
+def windows(pkg, directory, env):
+    dest = directory / "unpacked"
+    with zipfile.ZipFile(pkg) as f:
+        require(all(not Path(path).is_absolute() and ".." not in Path(path).parts for path in f.namelist()),
+                "unexpected archive member")
+        f.extractall(dest)
+    env.update(APPDATA=str(directory / "roaming"), LOCALAPPDATA=str(directory / "local"))
+    installer = dest / "Install.cmd"
+    run([installer], env=env)
+    app = directory / "local/Programs/Reflow"
+    require((directory / "roaming/Microsoft/Windows/Start Menu/Programs/Reflow.cmd").is_file(),
+            "Windows shortcut missing")
+    run([installer], env=env)
+    return app / "reflow.cmd", dest / "Uninstall.cmd"
+
+
+def install(pkg, directory, env):
+    if sys.platform == "win32":
+        return windows(pkg, directory, env)
+    if sys.platform == "darwin":
+        cmd = Path("/usr/local/bin/reflow")
+        require(not cmd.exists() and not Path("/Applications/Reflow.app").exists(),
+                "refusing to replace an existing app")
+        run(["sudo", "installer", "-pkg", pkg, "-target", "/"])
+        require(Path("/Applications/Reflow.app/Contents/MacOS/Reflow").is_file(), "missing installed app")
+    elif sys.platform == "linux":
+        cmd = Path("/usr/bin/reflow")
+        require(not cmd.exists() and not Path("/usr/lib/reflow").exists(), "refusing to replace an existing app")
+        run(["sudo", "dpkg", "-i", pkg])
+    else:
+        raise ValueError("unsupported OS")
+    return cmd, None
+
+
+def exercise(cmd, directory, env):
+    name = "qwen3-06b"
+    home = directory / "data"
+    arguments = [str(cmd), "--home", str(home)]
+    def launch(*args):
+        return run([*arguments, *args], env=env, cwd=directory, capture_output=True, text=True).stdout
+    require(__version__ in launch("--version"), "wrong installed version")
+    app = (cmd.parent if os.name == "nt" else Path("/Applications/Reflow.app/Contents/Resources")
+           if sys.platform == "darwin" else Path("/usr/lib/reflow"))
+    cli_binary = json.loads((app / "reflow/bin/llama.json").read_text())
+    require(digest(app / "reflow/bin" / cli_binary["binary"]) == cli_binary["sha256"], "changed CPU binary")
+    if sys.platform != "linux":
+        # Use the installed modules from a new working directory with no
+        # checkout on sys.path. The Linux job opens its window via Xvfb.
+        check = Path(__file__).with_name("desktop_check.py").resolve()
+        run([sys.executable, "-I", "-B", "-c",
+             "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
+             "sys.argv=[sys.argv[2]]; runpy.run_path(sys.argv[0],run_name='__main__')",
+             app, check], env=env, cwd=directory)
+    plan = json.loads(launch("plan", name, "--context", "4096", "--concurrency", "1"))
+    require(plan["fit"] == "likely" and plan["sha256"] == CATALOG[name]["sha256"], "preflight refused")
+    print("Installed plan", sys.platform, plan["ram_needed"], plan["sha256"], flush=True)
+    for attempt in range(3):
+        try:
+            launch("fetch", name, "--accept-license", "Apache-2.0")
+            break
+        except subprocess.CalledProcessError as exc:
+            print("Fetch exit", exc.returncode, "attempt", attempt+1, flush=True)
+            if attempt == 2:
+                raise
+    info = json.loads(launch("list"))
+    require(len(info) == 1 and info[0]["sha256"] == plan["sha256"], "download mismatch")
+    with socket.socket() as finder:
+        finder.bind(("127.0.0.1", 0))
+        port = finder.getsockname()[1]
+    launch("connect", name, "--port", str(port))
+    require((home / "codex/config.toml").is_file(), "missing isolated profile")
+    launch("disconnect")
+    require(not (home / "codex/config.toml").exists(), "profile retained")
+    key = launch("key").strip()
+    worker = subprocess.Popen([*arguments, "serve", name, "--port", str(port)],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              env=env, cwd=directory)
+    try:
+        due = time.monotonic() + 180
+        while worker.poll() is None and time.monotonic() < due:
+            try:
+                state = status_at(port, key)
+                break
+            except OSError:
+                time.sleep(.3)
+        else:
+            raise RuntimeError("installed service failed readiness")
+        require(state["sha256"] == info[0]["sha256"] and state["device"] == "cpu"
+                and state["worker_sha256"] == cli_binary["sha256"],
+                "served model or CPU mismatch")
+        require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
+        failures = []
+        for proto, path in PATHS.items():
+            for kind in ("text", "schema", "tools", "cancel"):
+                try:
+                    before = status_at(port, key)["counters"]["cancelled"]
+                    check(lambda body: post(port, key, path, body, timeout=90), proto, name, kind)
+                    if kind == "cancel":
+                        require(status_at(port, key)["counters"]["cancelled"] > before, "unobserved disconnect")
+                    print("Installed pass", proto, kind, flush=True)
+                except Exception as exc:
+                    failures.append((proto, kind, type(exc).__name__, str(exc)[:120]))
+        print("Installed outcomes", sys.platform, state["worker_sha256"], failures, flush=True)
+        require(not failures, "installed interoperability failure")
+    finally:
+        if worker.poll() is None:
+            if os.name == "nt":
+                run(["taskkill", "/pid", str(worker.pid), "/t", "/f"])
+            else:
+                worker.terminate()
+            worker.wait(timeout=30)
+    return home
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("artifact", type=Path)
+    args = parser.parse_args()
+    require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("REFLOW_RUNNER_TYPE") == "github-hosted",
+            "installation smoke test requires disposable hosted runner")
+    directory = args.artifact.resolve()
+    expected, name = (directory / "SHA256SUMS").read_text().strip().split("  ")
+    pkg = directory / name
+    require(name == pkg.name and digest(pkg) == expected and "-native-" in name, "artifact mismatch")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        env = {k: v for k,v in os.environ.items() if k.upper() in (
+            "PATH", "HOME", "USERPROFILE", "TMPDIR", "TEMP", "TMP", "USER", "LANG", "LOCALAPPDATA",
+            "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "SYSTEMROOT", "WINDIR", "COMSPEC",
+            "PATHEXT", "LC_ALL", "SYSTEMDRIVE", "LD_LIBRARY_PATH")}
+        cmd, uninstall = install(pkg, root, env)
+        home = exercise(cmd, root, env)
+        if uninstall:
+            run([uninstall], env=env)
+            require(not cmd.exists() and (home / "models").exists(), "uninstall was not reversible")
+        print("Verified", name, expected, flush=True)
+
+
+if __name__ == "__main__":
+    main()

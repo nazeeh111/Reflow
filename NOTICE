@@ -14,3 +14,29 @@ supporting third-party notices under runtime/licenses. The compiled
 Rust dependency inventory is in reflow/bin/magnitude-THIRD-PARTY.txt.
 
 Model weights are not included. Each model remains subject to its own license.
+
+Additional upstream license files for dependency packages that publish
+an SPDX identifier without the license text in their crates.io archive
+are included under runtime/licenses. The following projects supply them.
+
+objc2, block2, dispatch2 and objc2 framework crates (MIT)
+https://github.com/madsmtm/objc2
+Cranelift and Wasmtime internal math (Apache-2.0 with LLVM exception)
+https://github.com/bytecodealliance/wasmtime/tree/v38.0.4
+jsonschema-regex and jsonschema-value (MIT)
+https://github.com/Stranger6667/jsonschema/tree/rust-v0.58.3
+Opentelemetry instrument types in upstream dependencies (Apache-2.0)
+https://github.com/open-telemetry/opentelemetry-rust
+uuid-simd and vsimd (MIT)
+https://github.com/Nugine/simd
+zune-core and zune-jpeg (MIT)
+https://github.com/etemesi254/zune-image
+glslang, SPIR-V Tools and SPIR-V Headers
+https://github.com/KhronosGroup/glslang/tree/275822a6261ee689aadb1da5f09a0ec2f058685c
+https://github.com/KhronosGroup/SPIRV-Tools
+https://github.com/KhronosGroup/SPIRV-Headers
+
+Rebuilds and source for the dependencies listed in the Cargo inventory
+are available from the exact upstream package URLs, versions and digests
+in the bundled inventory and in Magnitude's pinned inference/Cargo.lock.
+Reflow applies no patches to registry dependency sources.

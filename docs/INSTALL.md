@@ -1,0 +1,98 @@
+# Install and verify Reflow
+
+The preview includes two native workers. The app needs Python 3.11 or newer. The desktop also needs Tk. The command line and server can run without a display. Model weights and Codex are separate. Use your own licensed GGUF or choose a catalog download during online preparation.
+
+[Preview downloads](https://github.com/nazeeh111/Reflow/releases/tag/v0.1.0) · [Source](https://github.com/nazeeh111/Reflow) · [Security boundaries](../SECURITY.md)
+
+## Before installing
+
+Download the installer, `SHA256SUMS` and `SOURCE.txt` from the same release. Compare the source revision to the GitHub tag. Compare the entire file hash below with the entry in `SHA256SUMS`. The installers are unsigned and the macOS package is not notarized. A matching hash detects an altered download. It does not replace platform signing or verification of the release publisher. Respect device policy. Build from the [locked sources](../runtime/README.md) if you cannot run unsigned software.
+
+### macOS on Apple Silicon
+
+Use a current Python with Tk, such as the universal installer from [Python.org](https://www.python.org/downloads/macos/). Confirm that `python3 -m tkinter` opens a window. Then verify the package.
+
+```sh
+shasum -a 256 Reflow-0.1.0-native-macos.pkg
+```
+
+Open the package in Installer, review the destinations and install. Open Reflow from Applications. The CLI is `/usr/local/bin/reflow`. The package uses those paths, so preserve any unrelated files there before installing. Remove the matching application bundle and CLI launcher to uninstall. The private data directory is separate.
+
+### Windows x64
+
+Install Python with Tk and the `py` launcher. Check that `py -3 -m tkinter` opens a window. Verify in PowerShell.
+
+```powershell
+Get-FileHash .\Reflow-0.1.0-native-windows.zip -Algorithm SHA256
+```
+
+Extract the whole archive, then open `Install.cmd`. It installs under the current user's LocalAppData, creates a Start menu entry and leaves PATH unchanged. The command below uses the installed CLI.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Reflow\reflow.cmd" plan qwen35-08b --concurrency 2
+```
+
+Keep the extracted directory for `Uninstall.cmd`. Setup checks the existing installation manifest before replacement and stops if it detects edits or an interrupted upgrade.
+
+### Linux x86-64
+
+The native Debian package targets Ubuntu 24.04 x86-64. Check the hash, then install locally with APT.
+
+```sh
+sha256sum Reflow-0.1.0-native-linux-amd64.deb
+sudo apt install ./Reflow-0.1.0-native-linux-amd64.deb
+reflow --version
+```
+
+Open Reflow from the application menu, or use `reflow desktop`. Remove the package with `sudo apt remove reflow-local`. For other distributions use the source CLI and build native workers on the target system.
+
+## First session
+
+Use the same context and concurrency throughout. The context includes output. The default listener is authenticated IPv4 loopback on port 9527. CPU is the default device on every platform.
+
+```sh
+reflow plan qwen35-08b --context 4096 --concurrency 2
+reflow catalog
+```
+
+Review license terms on the publisher's model page before accepting them. [0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF), [2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and [4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) use Qwen3.5 Q4_K_M in Magnitude. [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) uses Q8_0 on the portable worker. Selecting a different model changes both quality and cost. It cannot establish a serving gain.
+
+```sh
+reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-license Apache-2.0
+reflow serve qwen35-08b --context 4096 --concurrency 2
+```
+
+An over-budget plan stops before transfer. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
+
+```sh
+reflow chat qwen35-08b "Return only the digit 6."
+reflow calibrate qwen35-08b --context 4096 --concurrency 2
+reflow plan qwen35-08b --context 4096 --concurrency 2
+```
+
+Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
+
+## Offline import and agents
+
+On a disconnected machine, use the installed binary and verified local weights. Import requires a single regular GGUF v3 file, its publisher's SHA-256 and the license ID. No repository code is loaded.
+
+```sh
+reflow import local /path/to/model.gguf --sha256 PUBLISHER_SHA256 --accept-license LICENSE_ID
+reflow serve local --device cpu --context 32768 --concurrency 1
+```
+
+An optional, separately installed Codex CLI can use the local provider. Linux also needs a functional read-only sandbox. Follow the [Codex sandbox setup](https://developers.openai.com/docs/sandboxing) for your distribution. Run the following in a disposable task folder with trusted test inputs while the local server is listening.
+
+```sh
+reflow connect local
+reflow codex "Read the project README and return the name of the package."
+reflow disconnect
+```
+
+The profile lives inside Reflow's private home. It selects text tools, read-only execution and the local provider. It never imports a user's normal Codex credentials. Disconnect removes unchanged generated settings and preserves edits. An agent is separate executable software. Disconnect networking at OS level when you require an independently verifiable air gap.
+
+For a non-loopback listener specify a numeric address, `--cert` and `--tls-key` for TLS. Use a certificate trusted by the client. Every request needs a bearer token or Anthropic API key header even on loopback. Copy the output of `reflow key` only into a trusted private client. The worker itself stays private.
+
+## Data and removal
+
+The default data location is `~/.reflow` or the selected `--home`. It contains local weights, resumable partials, kernel caches, the access key and managed settings. Stop the service before moving this directory. Uninstalling the program leaves it intact. Use `reflow disconnect` before uninstalling if you want to undo the managed agent setup. Never publish this directory.

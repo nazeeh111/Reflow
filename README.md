@@ -4,7 +4,11 @@
 
 Reflow combines a desktop, a headless CLI and an authenticated server around [Magnitude’s inference engine](runtime/README.md). Its research tools measure which requests finish correctly by their deadlines. Both interfaces use the same local model store. A compatible llama.cpp worker covers Qwen3, which the pinned Magnitude engine does not register. Runtime selection follows the GGUF architecture and never substitutes another model.
 
-**0.1.0 preview** · Apache-2.0 · Python 3.11+ · No hosted inference, accounts or usage reporting. Model licenses are separate. This source preview has no validated NVIDIA result. See the [evidence and limits](docs/evidence.md) before comparing speed or hardware.
+**0.1.0 preview** · Apache-2.0 · Python 3.11+ · No hosted inference, accounts or usage reporting. Model licenses are separate.
+
+[Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Measurements](docs/evidence.md) · [Independent review](docs/review.md)
+
+The CPU study found no repeatable increase in correct tasks completed by their deadlines. The first selected comparison lost a correct answer. Consumer NVIDIA results are unverified.
 
 ## Check fit offline
 
@@ -18,12 +22,12 @@ That plan reserves 1.75 GiB for dense KV alone. Change the number of parallel re
 
 ## Use a local model
 
-[Build the native workers](runtime/README.md) before serving. The desktop uses Tk. The commands below use the same backend without a GUI. Review the [Qwen3.5 model license and publisher](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) before choosing to fetch.
+Use a [native installer](docs/INSTALL.md) or [build the workers](runtime/README.md) before serving. In an installed copy, use `reflow` in place of `python3 -m reflow`. The desktop uses Tk. The commands below use the same backend without a GUI. Review the [Qwen3.5 model license and publisher](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) before choosing to fetch.
 
 ```sh
 python3 -m reflow desktop
 python3 -m reflow catalog
-python3 -m reflow fetch qwen35-08b --accept-license Apache-2.0
+python3 -m reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-license Apache-2.0
 python3 -m reflow serve qwen35-08b --context 4096 --concurrency 2
 ```
 
@@ -39,9 +43,23 @@ In a second terminal, try a prompt, calibrate the exact active workload or run a
 ```sh
 python3 -m reflow chat qwen35-08b "Return the number of days in a week."
 python3 -m reflow calibrate qwen35-08b --context 4096 --concurrency 2
-python3 -m reflow connect qwen35-08b
-python3 -m reflow codex "Read README.md and list the commands in its first example."
-python3 -m reflow disconnect
+python3 -m reflow plan qwen35-08b --context 4096 --concurrency 2
+```
+
+For a separate Codex exercise, stop the first server. The tested 4B agent configuration requires more RAM and its own licensed download. [Check its license](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) before proceeding.
+
+```sh
+python3 -m reflow plan qwen35-4b --context 32768 --concurrency 1
+python3 -m reflow fetch qwen35-4b --context 32768 --concurrency 1 --accept-license Apache-2.0
+python3 -m reflow serve qwen35-4b --context 32768 --concurrency 1
+```
+
+In your task directory, run the following using the installed CLI and an independently installed Codex CLI.
+
+```sh
+reflow connect qwen35-4b
+reflow codex "Read README.md and list the commands in its first example."
+reflow disconnect
 ```
 
 Connection setup operates inside Reflow’s private directory. It leaves the normal Codex home untouched. Disconnect refuses to delete changed files. Calibration records the success rate and timing for that local configuration. It is separate from the serving experiment.
