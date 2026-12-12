@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "product.jsonl": {"configuration", "calibration", "queue_seed", "queue", "verified_end"},
     "startup.jsonl": {"configuration", "startup_seed", "stage", "verified_end"},
     "observations.jsonl": {"backend", "mode", "test", "failures", "counters"},
     "paired.jsonl": {"configuration", "tune_seed", "stage", "direct_integrity", "finalists",
