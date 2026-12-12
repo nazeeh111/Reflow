@@ -37,9 +37,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("--deadlines", action="store_true")
+    parser.add_argument("--confirm", choices=("reuse", "disabled"))
     for param in ("home", "output"):
         parser.add_argument("--"+param, required=True, type=Path)
     args = parser.parse_args()
+    if args.confirm:
+        args.deadlines = True
     if not isolation():
         raise RuntimeError("isolated test only")
     home = args.home.resolve()
@@ -53,7 +56,8 @@ def main():
     metadata = dict(model=args.name, hardware=cpu_name(), cpus=os.cpu_count(), kernel=platform.release(),
                     weight=info["sha256"], preflight=predicted, revision=os.environ.get("REFLOW_REVISION"),
                     device="cpu", vram=None, tuning_seconds=tuning, kernel_cache="shared across launches",
-                    queues=[8] if args.deadlines else [1,8], rounds=5 if args.deadlines else 3,
+                    queues=[8] if args.deadlines else [1,8], rounds=10 if args.confirm else 5 if args.deadlines else 3,
+                    confirmation=args.confirm,
                     orders=["fifo", "deadline"] if args.deadlines else ["fifo"])
     with args.output.open("x") as log:
         def emit(record):
@@ -88,7 +92,11 @@ def main():
                 if args.deadlines:
                     task["send_target"] = True
                 text = task["body"]["messages"][0]
-                text["content"] = f"Queue check {seed}. " + text["content"]
+                if args.confirm:
+                    task["body"]["cache_prompt"] = args.confirm == "reuse"
+                    text["content"] = f"Work order {seed}. " + text["content"]
+                else:
+                    text["content"] = f"Queue check {seed}. " + text["content"]
             emit(dict(queue_seed=seed, jobs=work, index=i))
             candidates = [(n, order) for n in metadata["queues"] for order in metadata["orders"]]
             for queue, order in candidates[::(-1 if i%2 else 1)]:

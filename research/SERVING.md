@@ -22,6 +22,12 @@ The first trial used independent kernel directories. To separate their effects, 
 
 The startup experiment reserves 120 additional seconds in each cold deadline, measured from before the model is verified. The process starts with an empty kernel cache. Each of five new rounds compares stock and Reflow at two and sixty seconds of kernel search. The same eight inputs repeat with the worker already ready. Native calibration, process startup, filesystem warming, serving and sampling affect this result. A small search budget is optional. The default remains the upstream setting.
 
+## Gateway deadline experiment
+
+The development replay identified long waits behind tool and JSON requests. The optional earliest-deadline-first queue orders pending work by the soft latency target. Live work keeps its slot. A disconnect releases a pending reservation, including a cancellation that races a grant. FIFO is the default and processes equal targets in order. The HTTP target is measured from ingress. The external scorer uses the original arrival time, including client delay, and never resets the task budget at dispatch.
+
+The first five-round comparison used Qwen3.5 4B, two slots, an eight-place queue, 4,096 tokens, identical four-request waves and the direct-study budgets. The two confirmation runs each have ten new paired rounds with alternate order and new workload prefixes. One allows normal prompt reuse on both arms. The other disables reuse and checks reported cache hits are zero. Calibration time, startup, effective cache hits, rejected work, failures, resource eligibility and warm state remain visible. The queue policy is the only change within each pair. No positive or general serving claim is permitted from the development trace, an interval touching zero, a missed quality gate or an unmeasured device.
+
 ## Consumer NVIDIA track
 
 The separate Linux GeForce matrix in [nvidia.py](nvidia.py) requires the same GGUF, a trusted local tokenizer directory, the locked Magnitude builds and vLLM 0.20.1. No remote code is allowed. It runs without external interfaces and records per-run GPU memory sampled through nvidia-smi. The applicable comparator must successfully load the exact quantization. An unsupported GGUF configuration is a failed trial. Do not substitute a different weight file. Verify effective tokenizer IDs, cache dtype, graph activity and actual allocated peaks separately before making a claim. The launch matrix alone cannot verify these.
