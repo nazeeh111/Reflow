@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface]
+        options: [smoke, paired, inputs, trace, surface, guided, startup]
         default: smoke
 permissions:
   contents: read
@@ -39,6 +39,13 @@ jobs:
             build/stock-magnitude-engine
           key: workers-v2-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py') }}
           fail-on-cache-miss: false
+      - name: Check for a portable worker built without Magnitude
+        if: inputs.model == 'qwen3-06b' && inputs.experiment != 'inputs' && inputs.experiment != 'surface' && steps.restore.outputs.cache-hit != 'true'
+        id: portable
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: reflow/bin
+          key: portable-v2-${{ runner.arch }}-${{ hashFiles('runtime/llama.patch', 'runtime/lock.json', 'tools/build.py') }}
       - name: Prepare verified inputs
         run: |
           mkdir -p evidence/live
@@ -66,6 +73,12 @@ jobs:
             sha256sum build/stock-magnitude-engine reflow/bin/reflow-engine >> evidence/live/binaries.sha256
           fi
           git rev-parse HEAD > evidence/live/revision.txt
+      - name: Save the verified portable build
+        if: steps.portable.outcome == 'success' && steps.portable.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: reflow/bin
+          key: ${{ steps.portable.outputs.cache-primary-key }}
       - name: Exercise servers without external network interfaces
         if: inputs.experiment != 'inputs'
         run: |

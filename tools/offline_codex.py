@@ -32,7 +32,7 @@ def isolation():
             and all(x.split()[-1] == "lo" for x in routes6 if x.strip()))
 
 
-def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
+def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256, guided=False):
     binary = Path(binary).resolve(strict=True)
     if digest(binary) != trusted_sha256:
         raise ValueError("Codex CLI differs from the trusted artifact")
@@ -60,6 +60,10 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         f.write(token(home) + "\n")
     question = ("Read counts.txt in the working folder using a local read-only tool. "
                 "Return just the ticket value, a slash, and the sum of red and blue. No other text.")
+    if guided:
+        question = ("Use exec_command with cmd set to cat counts.txt in the current directory. "
+                    "Wait for its output. Reply with the exact ticket, then /, then red plus blue "
+                    "as one decimal integer. No other text.")
     command, env = agent.command(profile, question, binary, json_events=True)
     env["HOME"] = str(case)
     env["USERPROFILE"] = str(case)
@@ -116,6 +120,10 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
         kind = item.get("type", "")
         if re.fullmatch("[a-z_]{1,45}", kind):
             items.append(kind)
+        if kind == "error" and os.environ.get("REFLOW_PUBLIC_TEST") == "1":
+            detail = str(item.get("message") or "").replace(env["REFLOW_AGENT_TOKEN"], "[redacted]")
+            detail = re.sub(r"(?i)(?:https?://|/|[a-z]:\\)\S+|[\w-]{24,}", "[redacted]", detail)
+            print("Disconnected CLI tool diagnostic", json.dumps(detail[:360]), file=sys.stderr)
         if kind == "agent_message":
             final = item.get("text", "")
         if kind == "command_execution":
@@ -136,7 +144,7 @@ def exercise(home, name, port, binary, root, timeout=240, *, trusted_sha256):
     served = responses["responses_started"] >= responses["responses_completed"] >= 2
     correct = (final.strip() == secret and file_observed and unchanged and status == 0
                and same and served and isolation() and digest(binary) == trusted_sha256)
-    return {"model": name, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
+    return {"model": name, "guided_command": guided, "input_sha256": hashlib.sha256(data.encode()).hexdigest(),
             "weights_sha256": before["sha256"], "worker_sha256": before["worker_sha256"],
             "codex_sha256": digest(Path(binary).resolve()), "worker_unchanged": same,
             "network": "Linux loopback only", "tool_executions": len(commands), **responses,

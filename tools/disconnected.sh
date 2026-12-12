@@ -9,9 +9,17 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
-if [ "$EXPERIMENT" = "smoke" ]; then
+if [ "$EXPERIMENT" = "startup" ]; then
+    exec python -m research.startup "$MODEL" --home work/profile --output evidence/live/startup.jsonl
+fi
+if [ "$EXPERIMENT" = "smoke" ] || [ "$EXPERIMENT" = "guided" ]; then
     flags=()
-    if [ "$MODEL" = qwen35-08b ]; then flags+=(--baseline); fi
+    if [ "$EXPERIMENT" = "guided" ]; then
+        flags+=(--guided)
+        if [ "$MODEL" != qwen3-06b ]; then flags+=(--product-tuning 2); fi
+    elif [ "$MODEL" = qwen35-08b ]; then
+        flags+=(--baseline)
+    fi
     python -m tools.live "$MODEL" --home work/profile --output evidence/live/observations.jsonl --codex work/codex/codex "${flags[@]}"
 elif [ "$EXPERIMENT" = "trace" ]; then
     python -m tools.live "$MODEL" --home work/profile --output evidence/live/observations.jsonl --direct

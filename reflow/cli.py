@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import __version__, agent, client
-from .engine import worker, executable
+from .engine import worker, executable, check_tuning
 from .models import CATALOG, MiB, Library, private_dir, token, digest
 from .plan import Workload, local_plan
 from .server import Gateway, endpoint, serve
@@ -28,7 +28,7 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
 
 
-def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None):
+def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None):
     library = Library(home)
     if download or not library.path(name).exists():
         if name not in CATALOG:
@@ -37,6 +37,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
         download = True
     else:
         spec = library.load(name)
+    check_tuning(spec["engine"], tuning_seconds)
     result = local_plan(spec, work, device, home, ram, vram, download)
     calibration = home / "calibration.json"
     if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
@@ -48,17 +49,19 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
         if (previous.get("sha256") == spec["sha256"] and previous.get("workload") == asdict(work)
                 and previous.get("device") == device and previous.get("engine") == spec["engine"]
                 and previous.get("threads") == threads and previous.get("batch_threads") == batch_threads
+                and previous.get("tuning_seconds") == tuning_seconds
                 and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
-            "license": spec["license"], **result}
+            "license": spec["license"], "tuning_seconds": tuning_seconds, **result}
 
 
 async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,
                      cert=None, tls_key=None, queue=8, bin_dir=None, threads=None, batch_threads=None,
-                     stop=None, ready=emit, allow_unknown=False):
+                     stop=None, ready=emit, allow_unknown=False, tuning_seconds=None):
     tls = endpoint(host, port, cert, tls_key)
     info = await asyncio.to_thread(Library(home).load, name)
+    check_tuning(info["engine"], tuning_seconds)
     plan = local_plan(info, work, device, home)
     if plan["fit"] == "over-budget" or (plan["fit"] == "unknown" and not allow_unknown):
         raise ValueError("cannot admit workload: " + ", ".join(plan["reasons"]))
@@ -66,11 +69,12 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
         stop = threading.Event()
     key = token(home)
     worker_sha = await asyncio.to_thread(digest, executable(info["engine"], bin_dir))
-    async with worker(home, info, work, device, bin_dir, threads, batch_threads, stop=stop) as state:
+    async with worker(home, info, work, device, bin_dir, threads, batch_threads, stop=stop,
+                      tuning_seconds=tuning_seconds) as state:
         process, worker_port, worker_key, startup = state
         identity = dict(worker_sha256=worker_sha, session=secrets.token_hex(10), model=name, engine=info["engine"], sha256=info["sha256"], device=device,
                         workload=asdict(work), startup_seconds=startup, threads=threads,
-                        batch_threads=batch_threads)
+                        batch_threads=batch_threads, tuning_seconds=tuning_seconds)
         gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,
                           queue, identity=identity)
         await serve(gateway, process, host, port, tls, stop,
@@ -117,6 +121,7 @@ def parser():
         if verb in ("plan", "serve"):
             cmd.add_argument("--bin-dir", type=Path, help="trusted directory of built engines")
             cmd.add_argument("--threads", type=int)
+            cmd.add_argument("--tuning-seconds", type=int, help="Magnitude kernel search budget, 1..300 s")
             cmd.add_argument("--batch-threads", type=int, help="llama.cpp prefill threads")
         if verb == "calibrate":
             cmd.add_argument("--rounds", type=int, default=3)
@@ -151,7 +156,8 @@ def dispatch(a):
         return emit(describe(home, a.name, work, a.device,
                              None if a.ram_mib is None else a.ram_mib * MiB,
                              None if a.vram_mib is None else a.vram_mib * MiB,
-                             threads=a.threads, batch_threads=a.batch_threads, bin_dir=a.bin_dir))
+                             threads=a.threads, batch_threads=a.batch_threads, bin_dir=a.bin_dir,
+                             tuning_seconds=a.tuning_seconds))
     if a.cmd == "fetch":
         result = describe(home, a.name, work, a.device, download=True)
         emit(result)
@@ -164,7 +170,7 @@ def dispatch(a):
             signal.signal(signal.SIGTERM, lambda *_: stop.set())
         return asyncio.run(run_server(home, a.name, work, a.device, a.host, a.port, a.cert,
                                       a.tls_key, a.queue, a.bin_dir, a.threads, a.batch_threads,
-                                      stop=stop, allow_unknown=a.allow_unknown))
+                                      stop=stop, allow_unknown=a.allow_unknown, tuning_seconds=a.tuning_seconds))
     if a.cmd == "calibrate":
         return emit(client.calibrate(home, a.port, lib.load(a.name), work, a.device, a.rounds))
     if a.cmd == "chat":

@@ -110,9 +110,9 @@ class RSS:
                 "sampler_error": self.error, "rss_complete": complete}
 
 
-def phase(label, work, pid, port, key):
+def phase(label, work, pid, port, key, arrival=None):
     with Pulse() as pulse, RSS(pid) as rss:
-        origin = CLOCK()
+        origin = arrival if arrival is not None else CLOCK()
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(work)) as pool:
             rows = list(pool.map(lambda w: request(port, key, w, origin, origin), work))
         elapsed = CLOCK()-origin

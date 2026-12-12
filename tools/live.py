@@ -45,7 +45,8 @@ def get(port, key, path):
 
 
 @contextmanager
-def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None):
+def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
+           cache_root=None, on_started=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -60,14 +61,15 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
                "--context", str(context), "--concurrency", str(slots), "--prefill", str(prefill)]
         if threads is not None:
             cmd += ["--threads", str(threads)]
+        if tuning is not None:
+            cmd += ["--tuning-seconds", str(tuning)]
         env = dict(os.environ, REFLOW_DIAGNOSTICS="1", PYTHONUNBUFFERED="1")
     else:
         if info["engine"] != "magnitude" or mode not in ("stock", "reflow"):
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")
-        cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads)
-        if tuning is not None:
-            cmd.extend(("--tuning-budget", str(tuning)))
-        cache = private_dir(home / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}")
+        cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads,
+                          tuning_seconds=tuning)
+        cache = private_dir((cache_root or home) / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}")
         cmd[cmd.index("--cache-dir")+1] = str(cache)
         if mode == "stock":
             cmd[0] = str(Path("build/stock-magnitude-engine").resolve(strict=True))
@@ -79,6 +81,8 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
                                 start_new_session=True)
     try:
+        if on_started:
+            on_started(proc.pid)
         while proc.poll() is None and clock()-started < timeout:
             try:
                 status, body = get(port, secret, "/v1/models")
@@ -146,6 +150,8 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--codex", type=Path)
     ap.add_argument("--baseline", action="store_true")
+    ap.add_argument("--guided", action="store_true", help="separate test naming the read command")
+    ap.add_argument("--product-tuning", type=int, help="kernel budget for a product-only check")
     ap.add_argument("--direct", action="store_true", help="trace both direct engines at the short tuning budget")
     ap.add_argument("--context", type=int, default=32768)
     args = ap.parse_args()
@@ -167,7 +173,7 @@ def main():
                   model=args.model, runner_commit=os.environ.get("REFLOW_REVISION")))
         for mode in modes:
             try:
-                tuning = DIRECT_TUNING_SECONDS if args.direct else None
+                tuning = DIRECT_TUNING_SECONDS if args.direct else args.product_tuning
                 with server(home, args.model, mode, args.context, 1, tuning=tuning) as (port, key, pid, startup):
                     emit(dict(mode=mode, startup_seconds=startup, authenticated=mode != "stock",
                               tuning_seconds=tuning, memory=snapshot(get, port, key) if mode != "product" else None))
@@ -215,7 +221,7 @@ def main():
                     if args.codex:
                         expected = (args.codex.parent/"verified.sha256").read_text().strip()
                         agent = exercise(home, args.model, port, args.codex.resolve(), private_dir(home/"agent"), 420,
-                                         trusted_sha256=expected)
+                                         trusted_sha256=expected, guided=args.guided)
                         emit(dict(test="disconnected-codex", **agent))
                         if not agent["correct"]:
                             failed.append("disconnected-codex")

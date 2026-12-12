@@ -24,8 +24,18 @@ def executable(engine, directory=None):
     return path.resolve(strict=True)
 
 
-def launch(home, info, work, device, key_path, port, bin_dir=None, threads=None, batch_threads=None):
+def check_tuning(engine, seconds):
+    if seconds is not None:
+        if engine != "magnitude":
+            raise ValueError("startup tuning is only available on the Magnitude engine")
+        if type(seconds) is not int or not 1 <= seconds <= 300:
+            raise ValueError("choose a tuning budget between 1 and 300 seconds")
+
+
+def launch(home, info, work, device, key_path, port, bin_dir=None, threads=None, batch_threads=None,
+           tuning_seconds=None):
     engine = info["engine"]
+    check_tuning(engine, tuning_seconds)
     model_path = Library(home).path(info["name"])
     if device not in ("cpu", "cuda", "metal") or not 1 <= port <= 65535:
         raise ValueError("invalid local worker options")
@@ -47,7 +57,11 @@ def launch(home, info, work, device, key_path, port, bin_dir=None, threads=None,
         if threads:
             env["REFLOW_CPU_WORKERS"] = str(threads)
         cache = private_dir(home / "kernels")
-        cache = private_dir(cache / f"{device}-{threads or 'auto'}")
+        tag = f"{device}-{threads or 'auto'}"
+        if tuning_seconds is not None:
+            cmd += ["--tuning-budget", str(tuning_seconds)]
+            tag += f"-tune-{tuning_seconds}"
+        cache = private_dir(cache / tag)
         cmd.extend(["--no-projector", "--served-model", info["name"], "--device", device,
                     "--context-tokens", str(work.context), "--prefill-tokens", str(work.prefill),
                     "--method", "plain", "--kv-codec", "dense", "--cache-dir", str(cache)])
@@ -92,7 +106,7 @@ async def readiness(port, key, name):
 
 @asynccontextmanager
 async def worker(home, info, work, device, bin_dir=None, threads=None, batch_threads=None,
-                 startup_timeout=600, stop=None):
+                 startup_timeout=600, stop=None, tuning_seconds=None):
     home = private_dir(home)
     # The operating system selects a loopback port. A stolen port must fail
     # authenticated readiness and must not receive the public client key.
@@ -103,7 +117,7 @@ async def worker(home, info, work, device, bin_dir=None, threads=None, batch_thr
     with tempfile.TemporaryDirectory(dir=home) as tmp:
         key_file = Path(tmp) / "worker.key"
         key_file.write_text(secret + "\n", encoding="ascii")
-        cmd, env = launch(home, info, work, device, key_file, port, bin_dir, threads, batch_threads)
+        cmd, env = launch(home, info, work, device, key_file, port, bin_dir, threads, batch_threads, tuning_seconds)
         started = time.monotonic()
         # Explicit local diagnostics for native startup failures. The default
         # discards worker output. Never send logs to another service.
