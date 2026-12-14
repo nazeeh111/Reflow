@@ -32,6 +32,10 @@ if [ "$EXPERIMENT" = "hint-a" ] || [ "$EXPERIMENT" = "hint-b" ]; then
     test "$MODEL" = qwen35-08b
     exec python -m research.hint_check evidence/live/hint-check.jsonl --home work/profile --panel "${EXPERIMENT#hint-}"
 fi
+if [ "$EXPERIMENT" = "guidance-a" ] || [ "$EXPERIMENT" = "guidance-b" ]; then
+    test "$MODEL" = qwen35-08b
+    exec python -m research.hint_check evidence/live/guidance.jsonl --home work/profile --panel "${EXPERIMENT#guidance-}" --extension
+fi
 if [ "$EXPERIMENT" = "hint-pilot" ]; then
     test "$MODEL" = qwen35-08b
     exec python -m research.hint_pilot evidence/live/hint-pilot.jsonl --home work/profile

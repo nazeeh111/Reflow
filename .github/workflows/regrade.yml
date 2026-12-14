@@ -5,8 +5,12 @@ on:
       report:
         description: Regrade formatting or reconcile fixed synthetic files with their GitHub receipts
         type: choice
-        options: [format, linux, limits]
+        options: [format, linux, limits, qualification]
         default: format
+      trials:
+        description: Comma-separated run IDs at this revision for qualification
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -98,3 +102,29 @@ jobs:
               matched.append(pair)
           assert matched==[[("1024","512")]]*2
           PY
+  qualification:
+    if: inputs.report == 'qualification' && github.repository == 'nazeeh111/Reflow' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/sampling-control')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Recheck only supported results from the selected commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIALS: ${{ inputs.trials }}
+        run: |
+          python -m unittest tests.test_public_trials tests.test_qualification
+          python -m tools.qualification evidence/reconciled
+      - name: Preserve sanitized observations in a separate branch for this review
+        run: |
+          set -euo pipefail
+          git add -- evidence/reconciled
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain public installer checks and verified synthetic task receipts'
+          git push origin "HEAD:refs/heads/codex/observations-$GITHUB_RUN_ID"

@@ -35,8 +35,11 @@ SPEC=dict(study="hint-check",worker=pilot.SPEC["worker"],weights=pilot.SPEC["wei
           max_gap=.25,max_wake_ms=50,hints={k:pilot.HINTS[k] for k in ARMS})
 
 
-@lru_cache(maxsize=1)
-def excluded():
+GUIDANCE=dict(SPEC,study="guidance",offers=540)
+
+
+@lru_cache(maxsize=2)
+def excluded(extension=False):
     used=set(pilot.host_calls.exclusions())
     receipts=strict_json((repeat.ROOT/"runs.json").read_bytes())
     for letter in "abcdef":
@@ -50,6 +53,16 @@ def excluded():
     require(len(used)==713,"missing prior question")
     for task,_ in pilot.development():
         used.add((task["function"],tuple(task["expected"])))
+    if extension:
+        for letter in "ab":
+            name="serving/hint-check-"+letter+".jsonl"
+            data=(repeat.ROOT/name).read_bytes()
+            require(hashlib.sha256(data).hexdigest()==receipts[name]["sha256"],"earlier job changed")
+            for line in data.splitlines():
+                task=strict_json(line).get("offer")
+                if task:
+                    used.add((task["function"],tuple(task["expected"])))
+        require(len(used)==817,"missing earlier instruction example")
     return frozenset(used)
 
 
@@ -88,6 +101,37 @@ def questions(seed,panel):
     yield "transfer",[(r,b) for r,b in transfer if r["variant"]=="isolated"]
 
 
+def edge_questions(seed,panel):
+    """Cover every remaining one-digit pair, with two extra probes per panel."""
+    require(type(seed) is int and 0<=seed<2**63 and panel in ("a","b"),"invalid panel or draw")
+    rng=random.Random(seed)
+    digits=range(1,5) if panel=="a" else range(5,9)
+    short=[pair for d in digits for pair in ((0,d),(d,0),(d,d))]
+    rng.shuffle(short)
+    small=rng.choices(digits,k=12)
+    medium=rng.sample(range(10,100),12)
+    large=rng.sample(range(100,200) if panel=="a" else range(200,300),48)
+    def item(a,b):
+        return "read_item",[a,b],f"Call read_item twice in order, first n={a} then n={b}."
+    def cases(tasks,i):
+        pairs=first.paired_jobs(tasks,panel,i,rng,12,repeat.POLICIES)
+        return [(r,b) for r,b in pairs if r["variant"]=="isolated"]
+    for i in range(12):
+        x,y=small[i],medium[i]
+        if i%2:
+            x,y=y,x
+        v,n,m,k=large[4*i:4*i+4]
+        tasks=[item(*short[i]),
+               ("fetch_entry",[x,y],f"Call fetch_entry twice in order, first n={x} then n={y}."),
+               ("read_number_by_id",[v],f"Call read_number_by_id once with n={v}."),
+               ("lookup",[n,m,k],f"Call lookup three times in order, first n={n}, then n={m}, then n={k}.")]
+        yield i,cases(tasks,i)
+    transfer=repeat.transfer(rng,panel,700 if panel=="a" else 800)
+    yield "transfer",[(r,b) for r,b in transfer if r["variant"]=="isolated"]
+    d=0 if panel=="a" else 9
+    yield "extra",cases([item(d,d),item(d,9-d)],12)
+
+
 def schedules(rng):
     """Rotate each API and task slot through all six orders per half."""
     matrix=[{} for _ in range(12)]
@@ -110,19 +154,23 @@ def schedules(rng):
     return matrix
 
 
-def blocks(seed,panel):
+def blocks(seed,panel,extension=False):
     guards=[(r,b) for r,b in pilot.development() if (r["function"],r["expected"]) in (
             ("lookup",[4,7]),("fetch_entry",[80,10]),("read_item",[2,5]))]
     require(len(guards)==9,"missing regressions")
     rng=random.Random(seed^(1<<63))
     matrix=schedules(rng)
-    for stage,examples in [("start",guards),*questions(seed,panel),("end",guards)]:
+    draw=edge_questions if extension else questions
+    for stage,examples in [("start",guards),*draw(seed,panel),("end",guards)]:
         # Balance all six orders within each scored round.
         if type(stage) is int:
-            orders=[matrix[stage][r["api"],"two_digit" if r["function"] in ("read_item","fetch_entry")
-                                  else r["function"]] for r,_ in examples]
+            def slot(name):
+                if extension and name=="read_item":
+                    return "load_item"
+                return "two_digit" if name in ("read_item","fetch_entry") else name
+            orders=[matrix[stage][r["api"],slot(r["function"])] for r,_ in examples]
         else:
-            orders=ORDER*2
+            orders=ORDER*(1 if stage=="extra" else 2)
             rng.shuffle(orders)
         entries=[]
         for pair,(r,body) in enumerate(examples):
@@ -137,13 +185,14 @@ def blocks(seed,panel):
         yield stage,entries
 
 
-def run(home,path,panel):
+def run(home,path,panel,extension=False):
+    spec=GUIDANCE if extension else SPEC
     def verified():
         return (isolation() and os.geteuid()!=0 and digest(WORKER)==SPEC["worker"]
                 and Library(home).load(pilot.MODEL)["sha256"]==SPEC["weights"])
     require(verified(),"unverified comparison")
-    cfg=dict(SPEC,revision=os.environ["REFLOW_REVISION"],cpu=cpu_name(),logical=os.cpu_count(),
-             available=len(os.sched_getaffinity(0)),panel=panel,exclusions=identity(sorted(excluded())),
+    cfg=dict(spec,revision=os.environ["REFLOW_REVISION"],cpu=cpu_name(),logical=os.cpu_count(),
+             available=len(os.sched_getaffinity(0)),panel=panel,exclusions=identity(sorted(excluded(extension))),
              run=int(os.environ["REFLOW_RUN"]),attempt=int(os.environ["REFLOW_ATTEMPT"]))
     require(cfg["attempt"]==1 and cfg["run"]>0,"first dispatch required")
     with path.open("x",encoding="ascii",newline="\n") as out:
@@ -161,7 +210,7 @@ def run(home,path,panel):
                     "changed application or workload")
             seed=secrets.randbits(63)
             emit(dict(seed=seed,ready_s=ready,session_hash=identity(state["session"])))
-            for stage,items in blocks(seed,panel):
+            for stage,items in blocks(seed,panel,extension):
                 if stage==6:
                     t=time.perf_counter()
                     control=interruption_checks(port,key,pilot.MODEL)
@@ -223,13 +272,15 @@ def positive(t):
 
 
 def grade(data):
-    require(len(data)==541 and data[-1]["verified_end"] is True,"incomplete instruction study")
+    extension=data[0]["configuration"]["study"]==GUIDANCE["study"]
+    spec=GUIDANCE if extension else SPEC
+    require(len(data)==(560 if extension else 541) and data[-1]["verified_end"] is True,"incomplete instruction study")
     cfg=data[0]["configuration"]
     require(set(cfg)==set(SPEC)|{"revision","cpu","logical","available","panel","exclusions","run","attempt"}
-            and identity(cfg)==data[0]["id"] and identity({k:cfg[k] for k in SPEC})==identity(SPEC)
+            and identity(cfg)==data[0]["id"] and identity({k:cfg[k] for k in spec})==identity(spec)
             and type(cfg["run"]) is int and cfg["run"]>0 and type(cfg["attempt"]) is int and cfg["attempt"]==1
             and re.fullmatch("[0-9a-f]{40}",cfg["revision"]) and cfg["logical"]==cfg["available"]==4
-            and cfg["exclusions"]==identity(sorted(excluded())) and cfg["cpu"] and cfg["cpu"]!="unknown"
+            and cfg["exclusions"]==identity(sorted(excluded(extension))) and cfg["cpu"] and cfg["cpu"]!="unknown"
             and re.fullmatch("[0-9a-f]{64}",data[1]["session_hash"]) and positive(data[1]["ready_s"]),
             "unmatched comparison")
     stream=iter(data[2:-1])
@@ -237,7 +288,7 @@ def grade(data):
     monitors=[]
     refs=set()
     times=[]
-    for stage,items in blocks(data[1]["seed"],cfg["panel"]):
+    for stage,items in blocks(data[1]["seed"],cfg["panel"],extension):
         if stage==6:
             control=next(stream)
             verify_integrity(control["integrity"])
@@ -275,7 +326,7 @@ def grade(data):
                                                        and r["elapsed_s"]<=SPEC["deadline_s"])))
     wall=data[-1]["elapsed_s"]
     require(not list(stream) and positive(wall) and wall>=sum(times)+integrity_s+data[1]["ready_s"]
-            and len(refs)==52 and not refs.intersection(excluded()),"changed draw or impossible duration")
+            and len(refs)==(54 if extension else 52) and not refs.intersection(excluded(extension)),"changed draw or impossible duration")
     def stats(rows):
         return dict(offers=len(rows),correct=sum(r["right"] for r in rows),credits=sum(r["credit"] for r in rows),
                     late=sum(r["elapsed_s"]>SPEC["deadline_s"] for r in rows),
@@ -294,9 +345,14 @@ def grade(data):
     groups={"all":lambda r:True,"guards":lambda r:r["stage"] in ("start","end"),
             "transfer":lambda r:r["stage"]=="transfer","main":lambda r:type(r["stage"]) is int,
             "double":lambda r:type(r["stage"]) is int and len(r["expected"])==2}
+    if extension:
+        groups.update(extra=lambda r:r["stage"]=="extra",
+                      digit_pairs=lambda r:r["function"]=="read_item" and type(r["stage"]) is int,
+                      repeated=lambda r:r["function"]=="read_item" and len(set(r["expected"]))==1,
+                      zero=lambda r:r["function"]=="read_item" and 0 in r["expected"])
     scores={k:{a:stats([r for r in group if filt(r)]) for a,group in responses.items()}
             for k,filt in groups.items()}
-    require(all(v["offers"]==174 for v in scores["all"].values()),"unmatched arms")
+    require(all(v["offers"]==spec["offers"]//3 for v in scores["all"].values()),"unmatched arms")
     comparisons={}
     for arm in ARMS[:2]:
         lost=lost_credit=changed=unsafe=0
@@ -322,8 +378,10 @@ def grade(data):
         "late","incomplete","rejected","invalid_ids")) for v in scores["all"].values())
     passed=(valid and all(not(c["lost"] or c["lost_credit"] or c["changed_errors"] or c["unsafe_errors"])
             and min(c[k][0] for k in ("paired_95","credit_97_5","correct_97_5"))>0
-            for c in comparisons.values()) and scores["guards"]["separate"]["credits"]==18)
-    return dict(cpu=cfg["cpu"],panel=cfg["panel"],valid=valid,passed=passed,offers=SPEC["offers"],
+            for c in comparisons.values()) and scores["guards"]["separate"]["credits"]==18
+            and (not extension or (scores["digit_pairs"]["separate"]["credits"]==36
+                                   and scores["extra"]["separate"]["credits"]==6)))
+    return dict(cpu=cfg["cpu"],panel=cfg["panel"],valid=valid,passed=passed,offers=spec["offers"],
                 scores=scores,comparisons=comparisons,reference=reference,elapsed_s=wall,windows_s=sum(times),
                 integrity_s=integrity_s,ready_s=data[1]["ready_s"],peak_rss=max(r["rss"] for r in monitors),
                 worst_wake_ms=distribution(r["wake"] for r in monitors)["max"],
@@ -331,10 +389,42 @@ def grade(data):
                 serving_gain=False,gpu_measured=False)
 
 
-def compare(sets,manifest,*,index=None):
+def verify_archives(sets,raw,dispatch,reconciled):
+    """An advisory score never substitutes for original job and byte evidence."""
+    require(raw is not None and len(raw)==2 and dispatch and reconciled,"missing original bytes or receipts")
+    revision=sets[0][0]["configuration"]["revision"]
+    require(dispatch["revision"]==reconciled["revision"]==revision and len(reconciled["receipts"])==2
+            and len({r["id"] for r in reconciled["receipts"]})==2
+            and type(reconciled["review"]) is int and reconciled["review"]>0
+            and re.fullmatch("[0-9a-f]{40}",reconciled["source"]),"wrong verification source")
+    assignment={d[0]["configuration"]["panel"]:d[0]["configuration"]["run"] for d in sets}
+    require(identity(dispatch["assignments"])==identity(assignment) and assignment["a"]<assignment["b"],
+            "different first assignments")
+    index={}
+    for rows,body in zip(sets,raw,strict=True):
+        cfg=rows[0]["configuration"]
+        letter=cfg["panel"]
+        [proof]=[r for r in reconciled["receipts"] if r["run"]==assignment[letter]]
+        require(type(body) is bytes and hashlib.sha256(body).hexdigest()==proof["sha256"]
+                and proof["sha256"]==pilot.host_calls.record_digest(rows)
+                and proof["file"]=="guidance.jsonl" and proof["archive"]==f"disconnected-qwen35-08b-guidance-{letter}"
+                and proof["outcome"]=="success" and proof["revision"]==revision and proof["records"]==len(rows)
+                and type(proof["attempt"]) is int and proof["attempt"]==1 and identity(proof["assignments"])==identity(assignment)
+                and type(proof["id"]) is int and proof["id"]>0 and type(proof["bytes"]) is int and proof["bytes"]>0
+                and re.fullmatch("sha256:[0-9a-f]{64}",proof["digest"]),"wrong archive or changed bytes")
+        index[letter]=proof["job"]
+    return index
+
+
+def compare(sets,manifest,*,index=None,raw=None,dispatch=None,reconciled=None):
     require(len(sets)==2 and {d[0]["configuration"]["panel"] for d in sets}=={"a","b"} and
             len({d[0]["configuration"]["revision"] for d in sets})==1 and
             all(len({d[1][k] for d in sets})==2 for k in ("seed","session_hash")),"two fresh jobs required")
+    study=sets[0][0]["configuration"]["study"]
+    require(all(d[0]["configuration"]["study"]==study for d in sets),"different studies")
+    if study==GUIDANCE["study"]:
+        verified=verify_archives(sets,raw,dispatch,reconciled)
+        require(all(verified[r["panel"]]==r["job"] for r in manifest["jobs"]),"wrong archive job")
     if index is None:
         index=strict_json((repeat.ROOT/"runs.json").read_bytes())
     require(len(manifest["jobs"])==2 and len({r["job"] for r in manifest["jobs"]})==2
@@ -343,9 +433,9 @@ def compare(sets,manifest,*,index=None):
         cfg=rows[0]["configuration"]
         [receipt]=[r for r in manifest["jobs"] if r["panel"]==cfg["panel"]]
         expected=dict(panel=cfg["panel"],revision=cfg["revision"],attempt=1,run=cfg["run"],job=receipt["job"],
-                      records=len(rows),outcome="success",artifact="hint-check.jsonl",
+                      records=len(rows),outcome="success",artifact=study+".jsonl",
                       sha256=pilot.host_calls.record_digest(rows))
-        recorded=index.get("serving/hint-check-"+cfg["panel"]+".jsonl")
+        recorded=index.get("serving/"+study+"-"+cfg["panel"]+".jsonl")
         require(type(receipt["job"]) is int and receipt["job"]>0 and identity(receipt)==identity(expected)
                 and manifest["revision"]==cfg["revision"] and
                 identity(recorded)==identity({k:v for k,v in expected.items() if k not in ("attempt","panel")}),
@@ -353,8 +443,13 @@ def compare(sets,manifest,*,index=None):
     reports=list(map(grade,sets))
     questions={(r["function"],tuple(r["expected"])) for d in sets for x in d
                if (r:=x.get("offer")) and r["stage"] not in ("start","end")}
-    require(len(questions)==104,"shared questions")
-    return dict(offers=1044,questions=len(questions),serving_gain=False,gpu_measured=False,
+    if study==GUIDANCE["study"]:
+        remaining={(a,b) for a in range(10) for b in range(10) if ("read_item",(a,b)) not in excluded(True)}
+        require(len(questions)==108 and {args for name,args in questions if name=="read_item"}==remaining
+                and len(remaining)==28,"missing or shared edge cases")
+    else:
+        require(len(questions)==104,"shared questions")
+    return dict(offers=sum(r["offers"] for r in reports),questions=len(questions),serving_gain=False,gpu_measured=False,
                 eligible_for_installed_test=all(r["passed"] for r in reports) and
                                            reports[0]["reference"]==reports[1]["reference"])
 
@@ -365,14 +460,20 @@ if __name__=="__main__":
     p.add_argument("--home",type=Path)
     p.add_argument("--panel",choices=("a","b"))
     p.add_argument("--manifest",type=Path)
+    p.add_argument("--extension",action="store_true",help="collect the fixed follow-up on digits and repeated values")
     args=p.parse_args()
     if args.home:
         require(len(args.ledger)==1 and args.panel,"one new panel required")
-        run(args.home.resolve(),args.ledger[0],args.panel)
-    datasets=[list(map(strict_json,path.read_bytes().splitlines())) for path in args.ledger]
+        run(args.home.resolve(),args.ledger[0],args.panel,args.extension)
+    raw=[path.read_bytes() for path in args.ledger]
+    datasets=[list(map(strict_json,body.splitlines())) for body in raw]
     if len(datasets)==1:
         report=grade(datasets[0])
     else:
         require(args.manifest,"two-job comparison needs the original job manifest")
-        report=compare(datasets,strict_json(args.manifest.read_bytes()))
+        def evidence(name):
+            return strict_json((repeat.ROOT/("qualification/guidance-"+name+".json")).read_bytes())
+        verification=(dict(raw=raw,dispatch=evidence("dispatch"),reconciled=evidence("records"))
+                      if datasets[0][0]["configuration"]["study"]==GUIDANCE["study"] else {})
+        report=compare(datasets,strict_json(args.manifest.read_bytes()),**verification)
     print(json.dumps(report,indent=2,sort_keys=True))

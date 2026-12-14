@@ -217,3 +217,11 @@ A fresh AI reviewer reconstructed the [576 queue arrivals](backlog.md), [1,044 t
 The review identified a misleading description of the second queue job. FIFO and the candidate tied there. The two changes coincided with reversed arrivals. The instruction study tested new one-digit pairs on a different function. Its gains over the earlier hint came from just one question per host. Neither study supports a default change. The planner now refuses unsupported prefill sizes before downloading.
 
 Review packet `8699eaac09e32bbd6d4a8024a2d8626d774a19f6979e573d17f3f2c7f68e9b3a` and checked revision `ff509ca7359fb2ba7f57764a6997f60ff0d9d29db44c2ae53e1c9e8749bf4747`.
+
+## Last one-digit argument pairs
+
+A fresh AI reviewer checked the [proposed Linux follow-up](../research/HOST_CALLS.md#follow-up-on-zero-and-duplicate-arguments) before dispatch. The reconstructed test covered all 28 pairs. Replacing line endings in a fixture exposed a gap. A grader that rebuilt sorted JSON could accept different file bytes. A later job could also have attempt number one. The new comparison now requires original line bytes, the recorded run IDs and the two reconciled archive receipts. The separate workflow checks every live assignment at that revision. Fixtures cover extra dispatches, changed bytes and missing receipts.
+
+The primary score combines two families. A gain on one function may drive the total even if all three variants answer every question on the other correctly. Separate counts and a mandatory perfect digit-pair check preserve this distinction.
+
+Review packet `09f8a56365d22af6c46cc2d29ccf4f8169c936a9c7e8edb03b1deabd405a9e02` and checked revision `52f133531510c10c873fbbebfdddfab00e3d3f8c87598a86f3f0b77990f99009`.
