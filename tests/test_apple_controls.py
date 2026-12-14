@@ -63,3 +63,54 @@ class AppleCPU(unittest.TestCase):
             change(altered)
             with self.assertRaises(ValueError):
                 controls.grade(altered)
+
+    def test_native_panels_match_the_development_libraries_and_retain_errors(self):
+        from research import cpu_replication as rep
+        base=read("plain-library")[0]["configuration"]
+        folder=rep.ROOT/"evidence/mac/native/replication"
+        report=rep.verify(folder)
+        self.assertEqual(report,controls.strict_json((folder/"report.json").read_bytes()))
+        draw=controls.public_rows((folder/"draw.jsonl").read_bytes())
+        self.assertEqual((len(draw),len(draw[0]["plan"]["settings"]["exclusions"])),(1430,22))
+        self.assertEqual(sum(not r["accepted"] for r in draw[1:]),1427)
+        seen=set()
+        for i,panel in enumerate(report["panels"],1):
+            rows=controls.public_rows((folder/f"panel-{i}.jsonl").read_bytes())
+            config=rows[0]["configuration"]
+            for field in ("images","binary","weights","runtime_source","harness","probe_source"):
+                self.assertEqual(config[field],base[field])
+            self.assertEqual((panel["compared"],panel["differences"]),(480,0))
+            self.assertEqual(sum(controls.recount(r)["identical"] for r in rows if "integrity" in r),33)
+            seen.update(t["prompt"] for row in rows for t in row.get("workload",[]))
+            for row in rows:
+                for t in row.get("rows",[]):
+                    self.assertTrue(row["summary"]["eligible"])
+                    self.assertEqual(t["status"],"complete")
+                    self.assertLessEqual(t["latency_ms"],t["budget_ms"])
+                    missed=i==2 and row["round"]==7 and t["name"]=="sum"
+                    if missed:
+                        self.assertEqual(t["output"],"6")
+                    self.assertEqual(t["correct"],t["name"] not in ("json","code") and not missed)
+            for group in panel["results"]["phases"].values():
+                for policy in rep.POLICIES:
+                    arm=group["split/"+policy]
+                    self.assertEqual((arm["correct"],arm["credited"],arm["late"],arm["rejected"]),
+                                     (25-i,25-i,0,0))
+                    self.assertEqual(arm["paired_bootstrap_95"],[0,0])
+                    self.assertEqual(arm["prefix_exercised"],8 if policy in ("prefix","chunked") else 0)
+        self.assertEqual(len(seen),31)
+        self.assertFalse(report["runtime_gain"])
+
+    def test_configuration_change_also_changes_a_greedy_token(self):
+        default=read("default")[1]["checks"]
+        modified=read("no-repack")[1]["checks"]
+        for branch in (0,1):
+            a,b=[d["survivor"][branch][2] for d in (default,modified)]
+            self.assertEqual([(v["token"],bytes.fromhex(v["bytes"])) for v in (a,b)],
+                             [(26243,b"Rightarrow"),(1318,b"text")])
+        pairs=[(a,b) for label in default
+               for a,b in zip(default[label][1],modified[label][1],strict=True)]
+        self.assertEqual(sum(a["token"]!=b["token"] for a,b in pairs),1)
+        self.assertEqual(sum(a["fingerprint"]!=b["fingerprint"] for a,b in pairs),11)
+        for r in read("plain-library")[1:4]:
+            self.assertEqual(r["checks"],modified)

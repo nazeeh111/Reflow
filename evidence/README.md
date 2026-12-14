@@ -1,6 +1,6 @@
 # Reflow observations
 
-[Read the results](../docs/validation.md) · [Reproduce a check](../docs/REPLAY.md) · [Source and digest index](runs.json) · [Mac controls](mac/summary.json)
+[Read the results](../docs/validation.md) · [Reproduce a check](../docs/REPLAY.md) · [Source and digest index](runs.json) · [Mac controls](mac/summary.json) · [Native ARM64 study](../docs/native-arm.md)
 
 [Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available. The [second wording](../docs/repeat.md) uses a [shared draw and four separate installer controls](qualification/repeat-draw.json).
 

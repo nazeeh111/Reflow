@@ -225,3 +225,9 @@ A fresh AI reviewer checked the [proposed Linux follow-up](../research/HOST_CALL
 The primary score combines two families. A gain on one function may drive the total even if all three variants answer every question on the other correctly. Separate counts and a mandatory perfect digit-pair check preserve this distinction.
 
 Review packet `09f8a56365d22af6c46cc2d29ccf4f8169c936a9c7e8edb03b1deabd405a9e02` and checked revision `52f133531510c10c873fbbebfdddfab00e3d3f8c87598a86f3f0b77990f99009`.
+
+## Native Apple CPU panels
+
+A fresh AI reader reconstructed the 1,429 candidate draws, 376 timely successes in 640 attempts, all 960 numerical comparisons and every table row in [the native report](native-arm.md). Comparing different builds uncovered a greedy-token change on the surviving request. The report now distinguishes within-build interruption agreement from a changed prediction across CPU settings. It also identifies nearest-rank rates, decoded text, the round number and the alternating policy order. The checks support keeping the current scheduling and fallback defaults.
+
+Review packet `56a75ff8457c4885030f66ed3619595d0f54d4ba24bead66eae9d6053d861336` and checked revision `4ace99b31718bd8823d2bd665cb1abbdb0718e3c068354013f5fcb1369f41bfd`.
