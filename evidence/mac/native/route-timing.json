@@ -1,0 +1,473 @@
+{
+  "observations": [
+    {
+      "index": 0,
+      "tuple_sha256": "e75d8fc2c028269a34d40c884dcd231a319a377685d419d2e1975d34584bc7db",
+      "worker": [
+        {
+          "decode_ms": 2889.22,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 10939.4,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 13828.63
+        },
+        {
+          "decode_ms": 5723.19,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 114.15,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 5837.35
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "tuple_sha256": "36a352fe57082c32aa77e6de4ca3ae43d0a6234a220e4320e1874a29d1a498bc",
+      "worker": [
+        {
+          "decode_ms": 4756.14,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 8057.44,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 12813.58
+        },
+        {
+          "decode_ms": 5462.25,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 212.74,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 5674.99
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "tuple_sha256": "25bfa58a3a61f733b16910d2b8ee0880426dc689fb338228b3d562c60663befd",
+      "worker": [
+        {
+          "decode_ms": 4983.1,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 3576.44,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 8559.54
+        },
+        {
+          "decode_ms": 5759.35,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 123.31,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 5882.66
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "tuple_sha256": "d5f8f265a777b9a7e8c317c8f50cdd34d37eebdd8557b05fd8517d82a7d7a6fd",
+      "worker": [
+        {
+          "decode_ms": 2975.86,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 10346.96,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 13322.82
+        },
+        {
+          "decode_ms": 3680.68,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 74.37,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 3755.05
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "tuple_sha256": "061f592076d8947248a9bcc9f9bb791482838ad9cd9d8d2111905fc2b3eb56e1",
+      "worker": [
+        {
+          "decode_ms": 2183.48,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 12430.89,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 14614.37
+        },
+        {
+          "decode_ms": 3746.6,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 74.84,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 3821.44
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "tuple_sha256": "1ac9a65a2e9c5b89cf45c00ba423b79c7e880b840ec9e3cfc1fed5f29deec4f5",
+      "worker": [
+        {
+          "decode_ms": 5101.12,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 5909.56,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 11010.67
+        },
+        {
+          "decode_ms": 6391.48,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 101.95,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 6493.43
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "tuple_sha256": "35a24764e0fa250a5c9fc0dab01c842db2a0e3b835d50bfd9eca21f3caa85507",
+      "worker": [
+        {
+          "decode_ms": 7650.59,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 5426.43,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 13077.02
+        },
+        {
+          "decode_ms": 5216.85,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 100.91,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 5317.77
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "tuple_sha256": "cf9fc15b202c65ab434b53c646f537b63d4e18737d25dc34ddd2b86be4ce6c62",
+      "worker": [
+        {
+          "decode_ms": 2116.49,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 9471.91,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 11588.4
+        },
+        {
+          "decode_ms": 4357.66,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 160.02,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 4517.69
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "tuple_sha256": "84d22da1c66df833666902e627e161f78a1b69a0c791032da4be869c8d5be67e",
+      "worker": [
+        {
+          "decode_ms": 1655.05,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 5854.71,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 7509.77
+        },
+        {
+          "decode_ms": 3823.73,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 96.28,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 3920.01
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "tuple_sha256": "bef713594461d40cad25d8b68dfce18e7d32f2282d97c2247098d4a3a65baaed",
+      "worker": [
+        {
+          "decode_ms": 4831.68,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 4903.95,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 9735.63
+        },
+        {
+          "decode_ms": 4483.87,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 130.66,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 4614.54
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "tuple_sha256": "0494e9c48b41d5c4e65ed62d157f42f9e137fa349fb69cd12b5e9bf648b46c14",
+      "worker": [
+        {
+          "decode_ms": 4008.36,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 4468.34,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 8476.7
+        },
+        {
+          "decode_ms": 4491.86,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 112.55,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 4604.41
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "tuple_sha256": "f8c2ec4fd69654b9feeed47a995a69b4443ec63f20b6c33352649288c0c10707",
+      "worker": [
+        {
+          "decode_ms": 1348.74,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 3523.32,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 4872.06
+        },
+        {
+          "decode_ms": 2769.71,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 75.74,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 2845.45
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "tuple_sha256": "04dee58e487e74c506131f925e3ef77f4449f71d6be1c2cb124a4bf0ced32b06",
+      "worker": [
+        {
+          "decode_ms": 1366.85,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 6412.03,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 7778.88
+        },
+        {
+          "decode_ms": 3073.04,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 69.89,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 3142.92
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "tuple_sha256": "82963b88243d93da2a9d373addb4adbe2ee30b5460cfab847455f7ad6c9944eb",
+      "worker": [
+        {
+          "decode_ms": 3613.28,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 2698.42,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 6311.7
+        },
+        {
+          "decode_ms": 3602.74,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 106.75,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 3709.49
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "tuple_sha256": "666a76e454750bed3ef2cbc29c0761a402c32c074f975e7c2571541f02369643",
+      "worker": [
+        {
+          "decode_ms": 4927.85,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 3341.51,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 8269.37
+        },
+        {
+          "decode_ms": 4945.15,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 143.71,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 5088.86
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "tuple_sha256": "7a606266bcf5bd445fff96bb9bff765fda83dd142b81817f9126b3738af90a4b",
+      "worker": [
+        {
+          "decode_ms": 2932.29,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 4983.59,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 7915.88
+        },
+        {
+          "decode_ms": 5700.19,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 91.32,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 5791.51
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "tuple_sha256": "da91ddf06cb1ab0af322ca6f3a3884f4c24c65018ce35a4e404fc803e5b0ba1d",
+      "worker": [
+        {
+          "decode_ms": 2928.32,
+          "generated": 20,
+          "prompt": 169,
+          "prompt_ms": 9582.39,
+          "slot": 0,
+          "task": 0,
+          "total": 189,
+          "total_ms": 12510.7
+        },
+        {
+          "decode_ms": 5581.73,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 171.15,
+          "slot": 0,
+          "task": 21,
+          "total": 39,
+          "total_ms": 5752.89
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "tuple_sha256": "83b99a039346b91891c337f9b3ac9fb36f9336eba1e7b9aec52801ff581d1ff7",
+      "worker": [
+        {
+          "decode_ms": 6733.31,
+          "generated": 38,
+          "prompt": 169,
+          "prompt_ms": 9535.27,
+          "slot": 0,
+          "task": 0,
+          "total": 207,
+          "total_ms": 16268.58
+        },
+        {
+          "decode_ms": 4765.64,
+          "generated": 38,
+          "prompt": 1,
+          "prompt_ms": 122.47,
+          "slot": 0,
+          "task": 39,
+          "total": 39,
+          "total_ms": 4888.11
+        }
+      ]
+    }
+  ],
+  "source": "93271ed5198bb0bf4aeff740910cdf04769bffdc0b2859b6fcb3935cd776fa38"
+}
