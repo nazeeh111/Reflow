@@ -4,9 +4,9 @@ on:
     inputs:
       renderer:
         type: choice
-        options: ['off', plan, run, coverage, arguments]
+        options: ['off', plan, run, coverage, arguments, pools]
         default: 'off'
-        description: Resolve or run upstream vLLM CPU rendering without inference
+        description: Verify CPU rendering, arguments or memory accounting without inference
       control:
         type: boolean
         default: false
@@ -48,25 +48,51 @@ jobs:
         run: |
           mkdir -m 700 work
           python -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
+      - name: Compile the pinned CUDA backend's graph accounting tests without a GPU
+        if: inputs.renderer == 'pools'
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          CMAKE_BUILD_PARALLEL_LEVEL: '2'
+        run: |
+          mkdir -m 700 work
+          rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
+          export RUSTUP_TOOLCHAIN=1.91.1
+          python -m tools.check_pools --build
       - name: Stage the verified tokenizer without weights
         if: inputs.renderer == 'run'
         run: |
           mkdir -m 700 work
           python -m tools.encoding_control --prepare
       - name: Install the locked CPU rendering environment
-        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments'
+        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments' || inputs.renderer == 'pools'
         run: |
           python -m venv work/cpu
           work/cpu/bin/python -m pip --isolated install --no-cache-dir --disable-pip-version-check --only-binary=:all: --require-hashes --no-deps -r tools/renderer-requirements.txt
           work/cpu/bin/python -m pip --isolated check
-      - name: Exercise pinned vLLM rendering or arguments offline
-        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments'
+      - name: Exercise pinned vLLM CPU components offline
+        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments' || inputs.renderer == 'pools'
         run: |
           sudo unshare --net bash -euc '
             ip link set lo up
             cd "$1"
-            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1 VLLM_PLUGINS="" "$1/work/cpu/bin/python" -m "$6"
-          ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "${{ inputs.renderer == 'coverage' && 'tools.renderer_coverage' || inputs.renderer == 'arguments' && 'tools.verify_vllm_args' || 'tools.renderer' }}"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" REFLOW_RUN="$7" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1 VLLM_PLUGINS="" "$1/work/cpu/bin/python" -m "$6"
+          ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "${{ inputs.renderer == 'coverage' && 'tools.renderer_coverage' || inputs.renderer == 'arguments' && 'tools.verify_vllm_args' || inputs.renderer == 'pools' && 'tools.check_pools' || 'tools.renderer' }}" "$GITHUB_RUN_ID"
+      - name: Reconstruct the checked allocator inputs and attest the complete numerical record
+        if: inputs.renderer == 'pools'
+        run: |
+          set -eo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python -m tools.check_pools --verify work/pools.json
+          echo "::notice::CPU allocator binary $(sha256sum work/graph-cost | cut -d ' ' -f 1) ledger $(sha256sum work/pools.json | cut -d ' ' -f 1)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: inputs.renderer == 'pools'
+        with:
+          name: allocator-accounting
+          path: work/pools.json
+          if-no-files-found: error
+          retention-days: 7
   plan:
     if: inputs.renderer == 'off' && !inputs.control
     runs-on: ubuntu-24.04

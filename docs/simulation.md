@@ -6,6 +6,10 @@
 
 These are **simulated** counts with an assumed answer-validity flag. No Reflow NVIDIA inference, VRAM reading, device allocation, GPU logit comparison or end-to-end engine ranking occurred here. The [measured CPU results](validation.md) stand separately. The [GeForce protocol](../research/NVIDIA.md) still requires real hardware and tuned serving baselines.
 
+## Corrected peak occupancy
+
+The [per-grant audit](../research/POOLS.md) found 184 of 3,200 phases with a higher peak page count during admission than at the next launch boundary. The difference was one to eight logical pages. No group maximum, modeled physical charge, admission or deadline result changed. Use [the correction](../evidence/simulation/occupancy.json) for individual peaks.
+
 ## What was compared
 
 [Commit a6802c6e](https://github.com/nazeeh111/Reflow/commit/a6802c6e4a6c90c1fbfa886e99704d8bc569a50b) froze the method. The [Linux job](https://github.com/nazeeh111/Reflow/actions/runs/49019217696/job/150776567970) ran in a loopback-only namespace. It saved the results of searching 41 settings on four development streams before drawing 32 new streams. Two panels of eight independent pairs crossed A cold with B warm and B cold with A warm. Every policy saw the same arrivals, lengths, initial history protocol, scripted validity, budgets and 16 outstanding places within a condition. The cold trace informed warm capture decisions without exposing the next workload.

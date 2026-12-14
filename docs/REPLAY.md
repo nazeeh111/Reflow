@@ -125,4 +125,6 @@ python3 -m research.sim_summary work/new-simulation.jsonl
 
 The [timing sensitivity check](../research/SENSITIVITY.md) verifies the original traces and reproduces four variations without retuning. It needs no hardware or network service.
 
+To include intermediate grants when counting peak occupied pages, run `python3 -m research.pool_replay --all` on the published ledger. See [the corrected counts and independent controls](../research/POOLS.md).
+
 Keep generated trials separate from the frozen publication. The [workflow](../.github/workflows/simulation.yml) replays the published data offline. Only an explicitly selected initial draw on a revision without a published ledger creates new inputs.

@@ -1,0 +1,2264 @@
+{
+  "changes": [
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 444,
+      "scenario": "reverse_ties",
+      "seed": 5763221227881562874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 444,
+      "scenario": "reverse_ties",
+      "seed": 5763221227881562874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 444,
+      "scenario": "reverse_ties",
+      "seed": 5763221227881562874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 889454394856367842
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 889454394856367842
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 889454394856367842
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 4303667444272458674
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 7100230372623602734
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "reference",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "reference",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 446,
+      "scenario": "tight",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_adaptive",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 446,
+      "scenario": "pinned",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "no_saving",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "no_saving",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "no_saving",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "slow_capture",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "slow_capture",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "slow_capture",
+      "seed": 8992620452631280762
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "reference",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "tight",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "pinned",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "no_saving",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "slow_capture",
+      "seed": 3302218593558052874
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 444,
+      "scenario": "reverse_ties",
+      "seed": 2758401734706788180
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 2758401734706788180
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 444,
+      "scenario": "reverse_ties",
+      "seed": 2758401734706788180
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 2963572777363786766
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 1514888500419057054
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 1514888500419057054
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 1514888500419057054
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 440,
+      "scenario": "reverse_ties",
+      "seed": 7901858262884519572
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 440,
+      "scenario": "reverse_ties",
+      "seed": 7901858262884519572
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 440,
+      "scenario": "reverse_ties",
+      "seed": 7901858262884519572
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "reverse_ties",
+      "seed": 1461623863006801094
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "reverse_ties",
+      "seed": 1461623863006801094
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "reverse_ties",
+      "seed": 1461623863006801094
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "reverse_ties",
+      "seed": 6298558439690207224
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "reference",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 442,
+      "scenario": "reference",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "reference",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 440,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "small_off",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "large_off",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 440,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "no_saving",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 442,
+      "scenario": "no_saving",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "no_saving",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 368456312472658239
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "reference",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 447,
+      "scenario": "tight",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "large_adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 447,
+      "scenario": "pinned",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "no_saving",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 447,
+      "scenario": "slow_capture",
+      "seed": 8077614265754018140
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "reference",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "tight",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "small_adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "small_off",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "large_adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "large_off",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "pinned",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "no_saving",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "no_saving",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "no_saving",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 445,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 441,
+      "scenario": "slow_capture",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 445,
+      "scenario": "reverse_ties",
+      "seed": 2396108197192424184
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "prefix",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 3157472696108333107
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "fixed_joint",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 3157472696108333107
+    },
+    {
+      "capacity": 448,
+      "peak": 448,
+      "phase": "cold",
+      "policy": "adaptive",
+      "recorded": 446,
+      "scenario": "reverse_ties",
+      "seed": 3157472696108333107
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "warm",
+      "policy": "adaptive",
+      "recorded": 442,
+      "scenario": "reverse_ties",
+      "seed": 8022175163840655876
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "warm",
+      "policy": "fixed_joint",
+      "recorded": 442,
+      "scenario": "reverse_ties",
+      "seed": 8022175163840655876
+    },
+    {
+      "capacity": 448,
+      "peak": 444,
+      "phase": "warm",
+      "policy": "prefix",
+      "recorded": 442,
+      "scenario": "reverse_ties",
+      "seed": 8022175163840655876
+    }
+  ],
+  "gpu_measured": false,
+  "groups": {
+    "no_saving/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "no_saving/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "no_saving/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "pinned/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/large_adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/large_adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/large_off/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/large_off/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "pinned/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "pinned/small_adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/small_adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/small_off/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "pinned/small_off/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reference/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "reference/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "reverse_ties/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "reverse_ties/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "reverse_ties/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "slow_capture/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "slow_capture/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "slow_capture/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "tight/adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/batch/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/batch/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/chunk/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/chunk/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/fixed_joint/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/fixed_joint/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/graphs/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/graphs/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/large_adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/large_adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 256,
+      "phases": 32,
+      "recorded": 256
+    },
+    "tight/large_off/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/large_off/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/prefix/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/prefix/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/serial/cold": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "tight/serial/warm": {
+      "arrivals": 1024,
+      "peak": 204,
+      "phases": 32,
+      "recorded": 204
+    },
+    "tight/small_adaptive/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/small_adaptive/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/small_off/cold": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    },
+    "tight/small_off/warm": {
+      "arrivals": 1024,
+      "peak": 448,
+      "phases": 32,
+      "recorded": 448
+    }
+  },
+  "source": "45681791be73986bfa782c0039b4d429e78e0ccaf85a05a0b82878d5af7d45c8"
+}
