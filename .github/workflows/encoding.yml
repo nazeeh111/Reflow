@@ -1,0 +1,32 @@
+name: Check prompt encodings on CPU
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Resolve compatible binary distributions without installing them
+        run: |
+          python -m pip --isolated install --dry-run --disable-pip-version-check --ignore-installed --only-binary=:all: --report resolution.json 'transformers==5.10.4' 'tokenizers==0.22.2' 'jinja2>=3.1.6,<4'
+          python - <<'PY'
+          import json,re
+          from urllib.parse import urlsplit
+          for p in json.load(open('resolution.json'))['install']:
+              entry=p['download_info']
+              url=urlsplit(entry['url'])
+              assert url.scheme=="https" and url.hostname=="files.pythonhosted.org" and url.path.endswith(".whl")
+              sha=entry['archive_info']['hashes']['sha256']
+              name,version=p['metadata']['name'],p['metadata']['version']
+              assert re.fullmatch('[a-zA-Z0-9_.-]+',name) and re.fullmatch('[a-zA-Z0-9_.+-]+',version)
+              assert re.fullmatch('[a-f0-9]{64}',sha)
+              print(f"RESOLVED {name}=={version} --hash=sha256:{sha}")
+          PY
