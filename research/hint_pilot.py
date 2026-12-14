@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -107,6 +108,30 @@ def run(home,path):
         emit(dict(verified_end=verified(),elapsed_s=time.perf_counter()-start))
 
 
+def monitored(window,elapsed):
+    """Require both plausible counts and complete coverage on the tree and timer."""
+    samples=window["rss_samples"]
+    wake=window["host"]
+    gap=window["max_rss_gap_s"]
+    return bool(window["rss_complete"] is True and window["sampler_error"] is None
+                and type(window["peak_rss"]) is int and 0<window["peak_rss"]<=SPEC["max_rss"]
+                and type(samples) is int and samples>=2 and (samples-2)*.05<=elapsed+.05
+                and type(gap) in (int,float) and 0<gap<=SPEC["max_gap"] and (samples-1)*gap>=elapsed
+                and covered(wake,elapsed) and wake["p99"]<=SPEC["max_wake_ms"]
+                and (wake["n"]-1)*.05<=elapsed)
+
+
+def check_offer(r,task):
+    require(identity({k:r[k] for k in task})==identity(task) and type(r["elapsed_s"]) in (int,float)
+            and math.isfinite(r["elapsed_s"]) and r["elapsed_s"]>0,"unmatched prompt, order or time")
+    require(all(type(c["right_function"]) is bool and (c["n"] is None or type(c["n"]) is int)
+                for c in r["calls"]),"invalid arguments")
+    if r["error"] is None:
+        require(type(r["http_status"]) is int and r["http_status"]==200
+                and type(r["queue_ms"]) in (int,float) and 0<=r["queue_ms"]<=1000*r["elapsed_s"]+.01,
+                "missing queue or status")
+
+
 def grade(data):
     require(len(data)==197 and data[-1]["verified_end"] is True,"incomplete pilot")
     cfg=data[0]["configuration"]
@@ -120,18 +145,11 @@ def grade(data):
     require(window["stable"] is True and data[-1]["elapsed_s"]>=data[1]["ready_s"]+elapsed
             and 0<elapsed and all(t["elapsed_s"]>0 for t in (i["offer"] for i in data[3:-2]))
             and elapsed>=sum(i["offer"]["elapsed_s"] for i in data[3:-2]),"impossible session")
-    eligible=bool(window["rss_complete"] is True and not window["sampler_error"]
-                  and 0<window["peak_rss"]<=SPEC["max_rss"] and window["rss_samples"]>=2
-                  and 0<window["max_rss_gap_s"]<=SPEC["max_gap"]
-                  and window["rss_samples"]*window["max_rss_gap_s"]>=elapsed
-                  and covered(window["host"],elapsed) and window["host"]["p99"]<=SPEC["max_wake_ms"])
+    eligible=monitored(window,elapsed)
     arms={k:[] for k in HINTS}
     for row,(task,_) in zip(data[3:-2],jobs(),strict=True):
         r=row["offer"]
-        require(all(r[k]==v for k,v in task.items()),"unmatched prompt or order")
-        if r["error"] is None:
-            require(r["http_status"]==200 and 0<=r["queue_ms"]<=1000*r["elapsed_s"]+.01,
-                    "missing queue or status")
+        check_offer(r,task)
         arms[r["variant"]].append(r)
     reports={}
     for name,offers in arms.items():
@@ -142,7 +160,9 @@ def grade(data):
         omitted=sum(not good and bool(r["calls"]) and
                     signature(r)==[(n,True) for n in r["expected"][:len(r["calls"])]]
                     and len(r["calls"])<len(r["expected"]) for good,r in zip(right,offers))
-        changed=sum(not v and signature(offers[i])!=signature(arms["base"][i]) for i,v in enumerate(right))
+        against=("base","repeat") if name in ("separate","count") else ("base",)
+        changed=sum(not v and any(signature(offers[i])!=signature(arms[k][i]) for k in against)
+                    for i,v in enumerate(right))
         reports[name]=dict(correct=sum(right),offers=len(offers),losses=losses,omissions=omitted,changed_errors=changed,
             rejected=sum(r["http_status"] not in (200,None) for r in offers),
             incomplete=sum(r["error"] is not None for r in offers),

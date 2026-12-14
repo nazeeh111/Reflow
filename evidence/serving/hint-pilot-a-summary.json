@@ -1,0 +1,166 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "deploy": false,
+  "elapsed_s": 696.396608559,
+  "eligible": true,
+  "measurement": {
+    "host": {
+      "max": 10.174613000003774,
+      "min": 0.05040099998154801,
+      "n": 11800,
+      "p50": 0.12116099998138452,
+      "p95": 0.8103859999550878,
+      "p99": 2.74607799997284
+    },
+    "max_rss_gap_s": 0.10715147900000943,
+    "peak_rss": 1625874432,
+    "rss_complete": true,
+    "rss_samples": 10039,
+    "sampler_error": null,
+    "stable": true,
+    "window_s": 592.8510485869999
+  },
+  "ready_s": 78.88914446399998,
+  "serving_gain": false,
+  "summary": {
+    "base": {
+      "by_api": {
+        "chat": 8,
+        "messages": 8,
+        "responses": 8
+      },
+      "changed_errors": 0,
+      "correct": 24,
+      "errors": {
+        "fetch_entry": 9,
+        "lookup": 3,
+        "read_item": 12
+      },
+      "incomplete": 0,
+      "invalid_ids": 0,
+      "late": 0,
+      "losses": 9,
+      "offers": 48,
+      "omissions": 24,
+      "queue_ms": {
+        "max": 0.762,
+        "min": 0.156,
+        "n": 48,
+        "p50": 0.185,
+        "p95": 0.232,
+        "p99": 0.762
+      },
+      "rejected": 0,
+      "time_s": {
+        "max": 4.719446049000112,
+        "min": 1.358608103999984,
+        "n": 48,
+        "p50": 2.343047006000006,
+        "p95": 4.462042284000006,
+        "p99": 4.719446049000112
+      }
+    },
+    "count": {
+      "by_api": {
+        "chat": 16,
+        "messages": 16,
+        "responses": 16
+      },
+      "changed_errors": 0,
+      "correct": 48,
+      "errors": {},
+      "incomplete": 0,
+      "invalid_ids": 0,
+      "late": 0,
+      "losses": 0,
+      "offers": 48,
+      "omissions": 0,
+      "queue_ms": {
+        "max": 0.264,
+        "min": 0.157,
+        "n": 48,
+        "p50": 0.182,
+        "p95": 0.217,
+        "p99": 0.264
+      },
+      "rejected": 0,
+      "time_s": {
+        "max": 4.864362192000044,
+        "min": 1.760929909999959,
+        "n": 48,
+        "p50": 3.5107312789999696,
+        "p95": 4.652361907999989,
+        "p99": 4.864362192000044
+      }
+    },
+    "repeat": {
+      "by_api": {
+        "chat": 11,
+        "messages": 11,
+        "responses": 11
+      },
+      "changed_errors": 0,
+      "correct": 33,
+      "errors": {
+        "fetch_entry": 3,
+        "read_item": 12
+      },
+      "incomplete": 0,
+      "invalid_ids": 0,
+      "late": 0,
+      "losses": 0,
+      "offers": 48,
+      "omissions": 15,
+      "queue_ms": {
+        "max": 0.289,
+        "min": 0.153,
+        "n": 48,
+        "p50": 0.181,
+        "p95": 0.265,
+        "p99": 0.289
+      },
+      "rejected": 0,
+      "time_s": {
+        "max": 4.790192585999989,
+        "min": 1.6702199699999483,
+        "n": 48,
+        "p50": 2.6834618790000206,
+        "p95": 4.567161116999955,
+        "p99": 4.790192585999989
+      }
+    },
+    "separate": {
+      "by_api": {
+        "chat": 16,
+        "messages": 16,
+        "responses": 16
+      },
+      "changed_errors": 0,
+      "correct": 48,
+      "errors": {},
+      "incomplete": 0,
+      "invalid_ids": 0,
+      "late": 0,
+      "losses": 0,
+      "offers": 48,
+      "omissions": 0,
+      "queue_ms": {
+        "max": 0.266,
+        "min": 0.155,
+        "n": 48,
+        "p50": 0.183,
+        "p95": 0.244,
+        "p99": 0.266
+      },
+      "rejected": 0,
+      "time_s": {
+        "max": 4.994183444999976,
+        "min": 1.6711321779999935,
+        "n": 48,
+        "p50": 3.4010520470000074,
+        "p95": 4.564075345999981,
+        "p99": 4.994183444999976
+      }
+    }
+  }
+}

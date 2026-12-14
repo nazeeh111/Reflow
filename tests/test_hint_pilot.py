@@ -67,3 +67,11 @@ class Pilot(unittest.TestCase):
         second[5]["offer"]["request_id"]="c"*64
         with self.assertRaises(ValueError):
             h.grade(second)
+
+    def test_omission_differs_only_from_repeat(self):
+        data=fixture(1)
+        for item in data:
+            r=item.get("offer")
+            if r and len(r["expected"])==3:
+                r["calls"]=r["calls"][:1 if r["variant"]=="repeat" else 2]
+        self.assertIsNone(h.select([data,fixture(2)])["candidate"])

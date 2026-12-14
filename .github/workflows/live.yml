@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, backlog, hint-pilot, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, tool-return]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, backlog, hint-pilot, hint-a, hint-b, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, tool-return]
         default: smoke
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
           echo "d5bf12837f2ac3b8bb633158ad8eb942476e5518371d3cb5acf31fcb5a464dc3  build/stock-magnitude-engine" | sha256sum -c
           echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
       - name: Recover the identical single-worker executable from its tested package on a cache miss
-        if: (inputs.experiment == 'backlog' || inputs.experiment == 'hint-pilot') && steps.restore.outputs.cache-hit != 'true'
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-')) && steps.restore.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: reflow-linux-X64
@@ -60,7 +60,7 @@ jobs:
           path: work/deb
           digest-mismatch: error
       - name: Verify the single required executable before transfer
-        if: (inputs.experiment == 'backlog' || inputs.experiment == 'hint-pilot')
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-'))
         run: |
           if [[ "${{ steps.restore.outputs.cache-hit }}" != "true" ]]; then
             package=work/deb/Reflow-0.1.0-native-linux-amd64.deb
@@ -101,7 +101,7 @@ jobs:
             case "$EXPERIMENT" in
               arithmetic) test "$MODEL" = qwen3-06b; context=1024; count=1 ;;
               sampling|variance|prefill|wave|backlog) test "$MODEL" = qwen35-4b; context=4096; count=1 ;;
-              tool-order|tool-return|hint-pilot) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
+              tool-order|tool-return|hint-pilot|hint-a|hint-b) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
@@ -111,7 +111,7 @@ jobs:
             if [[ "$EXPERIMENT" == wave ]]; then prefill=1024; fi
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" --prefill "$prefill" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
-            if [[ "$EXPERIMENT" == "backlog" || "$EXPERIMENT" == "hint-pilot" ]]; then
+            if [[ "$EXPERIMENT" == "backlog" || "$EXPERIMENT" == hint-* ]]; then
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
@@ -175,8 +175,8 @@ jobs:
             ip link set lo up
             ip -o link show
             cd "$1"
-            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/profile" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" MODEL="$6" EXPERIMENT="$7" bash tools/disconnected.sh
-          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$MODEL" "$EXPERIMENT"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/profile" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" MODEL="$6" EXPERIMENT="$7" REFLOW_RUN="$8" REFLOW_ATTEMPT="$9" bash tools/disconnected.sh
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$MODEL" "$EXPERIMENT" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
       - name: Report synthetic task outcomes for independent review
         if: always() && inputs.experiment != 'inputs'
         run: python -m tools.report evidence/live

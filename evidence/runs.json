@@ -197,6 +197,24 @@
     "outcome": "success",
     "artifact": "paired.jsonl"
   },
+  "serving/hint-pilot-a.jsonl": {
+    "sha256": "0628d144e2868661af8459f40fb9a6908a6dae1196c83a4259446cb6a79919bd",
+    "records": 197,
+    "revision": "9b1ab4e8d15737134371a41d083eac52fe0aa553",
+    "run": 49286573979,
+    "job": 151642742930,
+    "outcome": "success",
+    "artifact": "hint-pilot.jsonl"
+  },
+  "serving/hint-pilot-b.jsonl": {
+    "sha256": "7c6abe675a184e4ad123984f93405073a15106a192dc6f4f547de4a81f945a7e",
+    "records": 197,
+    "revision": "9b1ab4e8d15737134371a41d083eac52fe0aa553",
+    "run": 49286579725,
+    "job": 151642763509,
+    "outcome": "success",
+    "artifact": "hint-pilot.jsonl"
+  },
   "serving/host-calls-a.jsonl": {
     "sha256": "50cf8f461d66d5e99a96ff871dea3766a19cd62cc6b082745d191ee2f811bed9",
     "records": 480,

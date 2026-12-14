@@ -35,3 +35,5 @@ Each new probe worker received 72 original requests and 72 with the instruction.
 python3 -m research.host_calls --manifest evidence/qualification/linux-panels.json evidence/serving/host-calls-?.jsonl
 python3 -m unittest tests.test_host_calls
 ```
+
+In [two later development runs](../research/HOST_CALLS.md#pilot-readback), two different instructions recovered every answer on sixteen known questions. The shorter instruction was selected for a [separate trial](../research/HOST_CALLS.md#test-new-inputs-before-changing-the-application) against both earlier conditions. The original 9V45 rule and the failed installer check remain separate.

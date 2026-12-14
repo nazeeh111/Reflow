@@ -28,6 +28,10 @@ if [ "$EXPERIMENT" = "variance" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.variance evidence/live/variance.jsonl --home work/profile
 fi
+if [ "$EXPERIMENT" = "hint-a" ] || [ "$EXPERIMENT" = "hint-b" ]; then
+    test "$MODEL" = qwen35-08b
+    exec python -m research.hint_check evidence/live/hint-check.jsonl --home work/profile --panel "${EXPERIMENT#hint-}"
+fi
 if [ "$EXPERIMENT" = "hint-pilot" ]; then
     test "$MODEL" = qwen35-08b
     exec python -m research.hint_pilot evidence/live/hint-pilot.jsonl --home work/profile

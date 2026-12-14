@@ -201,3 +201,11 @@ A fresh AI reviewer matched all [six Linux summaries](host-calls.md) and regener
 The reader could swap two job numbers, change an installed weight hash or remove pass and interruption evidence without changing the original decision. Replay now checks all six independent job receipts and reconstructs each actual attempted round through the original stopping point. The negative tests reject each alteration. The recorded inputs still yield the same decision.
 
 Review packet `c9b094bd365aedcf9bdad0b791b9e6c254728b925d78bca27f1257d20e8c5e73` and verified revision `62067d2c417087eef41a24e58a8a2452ebeb9b46b1438001f2dc1809d1f4f3fa`.
+
+## Comparing three instruction variants on Linux
+
+The fresh AI reviewer reproduced both [development pilots](../research/HOST_CALLS.md#pilot-readback). Each host scored 24, 33, 48 and 48 correct answers in the four conditions. A position-only failure could select the proposed instruction in a synthetic test. The revised test assigns every order equally within each API and task family. Repeating the same fault now gives all three instructions 68 of 72, and none qualifies.
+
+The reviewer also found an uncharged delay between serial requests and an impossible sequence of host readings. The updated collector measures from the prior completion, records dispatch and checks the elapsed clock against the sum and ranked bounds on wake delays. The comparison requires receipts for two original first attempts. A lost action, a change in a failure against either control, or an identical wrong argument can block the change. Call IDs must be unique within each reply. These are independent one-turn exchanges.
+
+Review packet `631c2ceb308129fd5c22e0fd23850c66e1d137599f3775615c79e079c9108e75` and verified revision `35066ac05a01eb9c0b357e7ee45cdc64de9081256d1437c7ec64611018e7860d`.
