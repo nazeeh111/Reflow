@@ -93,3 +93,17 @@ class InstalledCheck(unittest.TestCase):
             self.assertEqual(msg["fg"],RED)
         self.assertIn("12/12",conformance.describe_results(report()))
         self.assertIn("invalid",conformance.describe_results(report(0,False)))
+
+    def test_do_not_close_an_already_finished_stream_as_cancelled(self):
+        from research import direct_integrity
+        delta=dict(choices=[dict(delta=dict(content="one"),finish_reason=None)])
+        final=dict(choices=[dict(delta=dict(content="two"),finish_reason="stop")])
+        for events in ([delta,final,"[DONE]"],[delta,"[DONE]",delta],[delta,{"error":"stopped"},delta]):
+            with patch.object(direct_integrity,"post",return_value=(e for e in events)):
+                with self.assertRaises(ValueError):
+                    direct_integrity.interrupt(1,"fixture",{},"decode")
+        with patch.object(direct_integrity,"post",return_value=(e for e in (delta,delta,final))):
+            self.assertEqual(direct_integrity.interrupt(1,"fixture",{},"decode"),{"visible_chunks":2})
+        with patch.object(conformance,"decode",return_value={"text":"6","calls":[]}):
+            with self.assertRaisesRegex(ValueError,"ended before cancellation"):
+                conformance.check(lambda _:(e for e in [final]),"chat","fixture","cancel")

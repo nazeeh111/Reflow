@@ -113,6 +113,11 @@ def check(weights, projector, tokenizer, adapter):
     return text,vision
 
 
+def expected_pins():
+    return dict(vllm_revision=CORE,plugin_revision=PLUGIN,sources=identity(SOURCES),projector=PROJECTOR,
+                text_names=320,vision_names=154,tensor_map=MAP_SHA)
+
+
 def pins(text,vision):
     return dict(vllm_revision=CORE,plugin_revision=PLUGIN,sources=identity(SOURCES),projector=PROJECTOR,
                 text_names=len(text),vision_names=len(vision),tensor_map=identity([text,vision]))

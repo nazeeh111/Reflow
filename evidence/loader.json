@@ -1,0 +1,80 @@
+[
+  {
+    "revision": "9e5e270859f3b4ff876d2a118ca5c442f8adfcc7",
+    "run": 49225809338,
+    "job": 151437823699,
+    "outcome": "failure",
+    "download": {
+      "name": "qwen35-08b",
+      "verified": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "initial_bytes": 65536,
+      "requests": [
+        [
+          "bytes=65536-",
+          206
+        ]
+      ],
+      "bytes": 532517120
+    },
+    "mapping": {
+      "gpu_measured": false,
+      "index_sha256": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "matched": 473,
+      "missing": 15,
+      "plugin_revision": "e2b8ad532b8b5ea175100202c30430c1d2b5e6a8",
+      "projector": "d312c4d02fd46eea7a16e4f3bbb58840e6222209322ca1e33ca03247ad8935d6",
+      "qwen_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "source_names": 488,
+      "sources": "b842b42f163b87c8f89764218d23cda135bb6a592766dee07874a346537d9694",
+      "tensor_map": "d6240d416b2526212d144152937f3faaa284fc135fa42dabf1ae278c79b5a2fa",
+      "text_names": 320,
+      "tokenizer": "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa",
+      "unexpected": 1,
+      "vision_names": 154,
+      "vllm_revision": "db9527a46873454610df6dbedf79a36d6bf1a7f6",
+      "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+    },
+    "layout": null
+  },
+  {
+    "revision": "bfe15dfb583d1f4ce92a81252bf685b6e961b41c",
+    "run": 49226121825,
+    "job": 151438857847,
+    "outcome": "success",
+    "download": {
+      "name": "qwen35-08b",
+      "verified": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "initial_bytes": 65536,
+      "requests": [
+        [
+          "bytes=65536-",
+          206
+        ]
+      ],
+      "bytes": 532517120
+    },
+    "mapping": {
+      "gpu_measured": false,
+      "index_sha256": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "matched": 473,
+      "missing": 15,
+      "plugin_revision": "e2b8ad532b8b5ea175100202c30430c1d2b5e6a8",
+      "projector": "d312c4d02fd46eea7a16e4f3bbb58840e6222209322ca1e33ca03247ad8935d6",
+      "qwen_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "source_names": 488,
+      "sources": "b842b42f163b87c8f89764218d23cda135bb6a592766dee07874a346537d9694",
+      "tensor_map": "d6240d416b2526212d144152937f3faaa284fc135fa42dabf1ae278c79b5a2fa",
+      "text_names": 320,
+      "tokenizer": "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa",
+      "unexpected": 1,
+      "vision_names": 154,
+      "vllm_revision": "db9527a46873454610df6dbedf79a36d6bf1a7f6",
+      "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+    },
+    "layout": {
+      "draft_names": "8cadbfe029ec03d26d19a94845830662c4220caa1b9293ab908b76099355217e",
+      "draft_omitted": 15,
+      "projection_slices": 2
+    }
+  }
+]

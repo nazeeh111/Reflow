@@ -76,3 +76,20 @@ class GPUInputs(unittest.TestCase):
                                 (index,text,{"v2":VISION_PROJECTION+".1"})):
                 with self.assertRaises(ValueError):
                     verify_layout(reconcile(t,v,changed),v,changed)
+
+    def test_both_observed_mappings_and_first_failure_are_preserved(self):
+        from reflow.client import strict_json
+        from tools.check_gpu_inputs import INDEX_SHA, MTP_NAMES
+        path=Path(__file__).resolve().parents[1]/"evidence"/"loader.json"
+        first,last=strict_json(path.read_bytes())
+        self.assertEqual((first["outcome"],last["outcome"]),("failure","success"))
+        self.assertNotEqual(first["job"],last["job"])
+        self.assertIsNone(first["layout"])
+        self.assertEqual(last["layout"],dict(projection_slices=2,draft_omitted=15,draft_names=MTP_NAMES))
+        self.assertEqual(first["mapping"],last["mapping"])
+        self.assertEqual(last["mapping"],dict(**inputs.expected_pins(),gpu_measured=False,index_sha256=INDEX_SHA,
+                         matched=473,missing=15,qwen_revision=inputs.QWEN,source_names=488,unexpected=1,
+                         tokenizer=inputs.TOKENIZER_SHA,weights=inputs.CATALOG[inputs.MODEL]["sha256"]))
+        for outcome in (first,last):
+            self.assertEqual(outcome["download"]["verified"],outcome["mapping"]["weights"])
+            self.assertEqual(outcome["download"]["requests"],[["bytes=65536-",206]])

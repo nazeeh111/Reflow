@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ class Experiments(unittest.TestCase):
     def test_grid_uses_same_local_file(self):
         arms = grid(4, 1 << 30)
         self.assertEqual(len(arms), len({arm.name for arm in arms}))
-        args = SimpleNamespace(weights="same.gguf", tokenizer="local-tokenizer",
+        args = SimpleNamespace(weights="same.gguf", tokenizer="local-tokenizer",projector=Path("aux.mmproj.gguf"),
                                stock="stock", reflow="patched", context=4096,
                                tuning_seconds=15, trial_dir=Path("work"))
         variants = set()
@@ -23,6 +24,12 @@ class Experiments(unittest.TestCase):
             self.assertNotIn("--trust-remote-code", cmd)
             self.assertIn("127.0.0.1", cmd)
             if arm.engine == "vllm":
+                self.assertEqual(cmd[2],"vllm.entrypoints.launchers.api_server.entry")
+                self.assertEqual(cmd[cmd.index("--hf-config-path")+1],"local-tokenizer")
+                self.assertEqual(json.loads(cmd[cmd.index("--model-loader-extra-config")+1]),
+                                 {"mm_proj":str(args.projector)})
+                self.assertIn("--language-model-only",cmd)
+                self.assertIn("--enable-prompt-tokens-details",cmd)
                 self.assertEqual("--enforce-eager" in cmd, arm.capture is False)
                 if arm.capture is None:
                     self.assertIn('"cudagraph_mode": "NONE"', cmd[cmd.index("--compilation-config")+1])

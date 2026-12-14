@@ -7,8 +7,8 @@ import argparse
 import concurrent.futures as futures
 import contextlib
 import http.client
-import importlib.metadata
 import json
+import math
 import os
 import platform
 import random
@@ -26,14 +26,14 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 
 from reflow.client import sse
-from reflow.models import CATALOG, inspect_gguf
+from . import gpu_inputs
+from .gpu_inputs import VLLM
 from .measure import distribution, identity, file_hash, Pulse
 from reflow.client import strict_json
 from .protocols import decode, payload
 
 CLOCK = time.perf_counter
 GIB = 1 << 30
-VLLM = "0.20.1"
 ENGINE_SHA = "7b6ee6945995776aa16ea17b6eebad8363e3d0fc"
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,8 +69,10 @@ def grid(concurrency, kv):
 def command(arm, args, port):
     common = ["--host", "127.0.0.1", "--port", str(port)]
     if arm.engine == "vllm":
-        cmd = [sys.executable, "-m", "vllm.entrypoints.openai.api_server",
+        cmd = [sys.executable, "-m", "vllm.entrypoints.launchers.api_server.entry",
                "--model", str(args.weights), "--tokenizer", str(args.tokenizer),
+               "--hf-config-path", str(args.tokenizer), "--enable-prompt-tokens-details",
+               "--model-loader-extra-config", json.dumps({"mm_proj": str(args.projector)}),
                "--served-model-name", "fixed", "--max-model-len", str(args.context),
                "--dtype", "half", "--kv-cache-dtype", "auto", "--seed", "11",
                "--language-model-only", "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
@@ -78,8 +80,6 @@ def command(arm, args, port):
                "--max-num-batched-tokens", str(arm.prefill), "--enable-chunked-prefill",
                "--kv-cache-memory-bytes", str(arm.kv_bytes),
                "--enable-prefix-caching" if arm.prefix else "--no-enable-prefix-caching"]
-        if (Path(args.tokenizer) / "config.json").is_file():
-            cmd += ["--hf-config-path", str(args.tokenizer)]
         if arm.capture:
             sizes = sorted({1, arm.slots, max(1, arm.slots // 2)})
             cmd += ["--compilation-config", json.dumps({"cudagraph_mode": "FULL_DECODE_ONLY",
@@ -155,12 +155,12 @@ def request(port, key, job, origin, ready):
             headers["X-Reflow-Target-Ms"] = str(row["target_ms"])
         client.request("POST", "/v1/chat/completions", json.dumps(job["body"]).encode(), headers)
         response = client.getresponse()
+        row["http"] = response.status
+        if response.getheader("X-Reflow-Queue-Ms"):
+            row["server_queue_ms"] = float(response.getheader("X-Reflow-Queue-Ms"))
         if response.status != 200:
             row["status"] = "rejected" if response.status in (400, 413, 422, 429, 503) else "http_error"
-            row["http"] = response.status
         else:
-            if response.getheader("X-Reflow-Queue-Ms"):
-                row["server_queue_ms"] = float(response.getheader("X-Reflow-Queue-Ms"))
             for event in sse(response):
                 events.append(event)
                 if event == "[DONE]":
@@ -327,11 +327,20 @@ def run_phase(args, process, jobs, phase, start, port, key):
         if phase == "cold":
             wait_ready(process, port, key, args.startup_timeout)
         ready = CLOCK()
-        with futures.ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        # Offers wait in the client when all connections are busy. Each
+        # request still charges wait from its original scheduled arrival.
+        with futures.ThreadPoolExecutor(max_workers=args.concurrency) as pool:
             results = [pool.submit(request, port, key, job, start, ready) for job in jobs]
             rows = [r.result() for r in results]
         finish = CLOCK()
         wall = finish-start
+    # A status transition can include prompt work. It is not a measurement
+    # of internal queuing. Preserve it separately from actual queue headers.
+    for row in rows:
+        progress = row.get("progress",[])
+        interval = row.pop("native_queue_ms",None)
+        if any(x[1]=="queued" and y[1]!="queued" for x,y in zip(progress,progress[1:])):
+            row["queued_to_progress_ms"] = interval
     rss = max((r[1] for r in sample.readings), default=0)
     vram = max((r[2] for r in sample.readings), default=0)
     delay = distribution(pulse.delay)
@@ -343,7 +352,8 @@ def run_phase(args, process, jobs, phase, start, port, key):
     output = [r["output_tokens"] for r in rows]
     stamps = [start, *(r[0] for r in sample.readings)]
     gaps = [b-a for a, b in zip(stamps, stamps[1:])]
-    return dict(phase=phase, elapsed_seconds=wall, load_seconds=ready-start, rows=rows, eligible=eligible,
+    return dict(phase=phase, samples=[[t-start,r,v] for t,r,v in sample.readings],
+                wake_samples_ms=pulse.delay, elapsed_seconds=wall, load_seconds=ready-start, rows=rows, eligible=eligible,
                 correct=sum(r["correct"] for r in rows), on_time=timely, credited=timely if eligible else 0,
                 rejected=sum(r["status"] == "rejected" for r in rows), failures=sum(not r["correct"] for r in rows),
                 sample_count=len(sample.readings), sample_coverage=covered, max_sample_gap_s=max(gaps, default=None),
@@ -384,6 +394,7 @@ def isolated_worker(args, arm, index, stage):
         port = s.getsockname()[1]
     env = {k: v for k, v in os.environ.items() if k in ("HOME", "PATH", "LD_LIBRARY_PATH", "LANG")}
     env.update(CUDA_VISIBLE_DEVICES="0", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", DO_NOT_TRACK="1",
+               VLLM_PLUGINS="gguf", PYTHONNOUSERSITE="1",
                VLLM_NO_USAGE_STATS="1", VLLM_API_KEY=key, REFLOW_WORKER_KEY=key,
                REFLOW_CONVERSATIONS=str(arm.slots), VLLM_HOST_IP="127.0.0.1")
     args.trial_dir = Path(tempfile.mkdtemp(dir=args.work, prefix=f"{stage}-{index}-{arm.name}-"))
@@ -429,18 +440,20 @@ def interruption(args, arm, index):
     from .direct_integrity import check_completion, interrupt
     base = f"Interruption check {index}. " + "Local test. " * 32
     follow = check_body(base+"Write only the numbers 1 to 5, separated by commas.")
-    data = dict(integrity=arm.name, repeat=index, probe=identity(follow), checks=[])
+    data = dict(integrity=arm.name, repeat=index, probe=identity(follow), checks=[], launches=[])
     begin = CLOCK()
     try:
         with isolated_worker(args, arm, index, "reference") as (worker, port, key):
             wait_ready(worker, port, key, args.startup_timeout)
+            data["launches"].append("reference")
             reference = check_completion(port, key, follow)
             data["fresh"] = reference
-        with isolated_worker(args, arm, index, "interrupt") as (worker, port, key):
-            wait_ready(worker, port, key, args.startup_timeout)
-            for boundary, prompt in (
-                    ("prefill", "Check all numbers. "*min(500, args.context//6)+"What is twelve plus three?"),
-                    ("decode", "Count from one to a hundred in words.")):
+        for boundary, prompt in (
+                ("prefill", "Check all numbers. "*min(500, args.context//6)+"What is twelve plus three?"),
+                ("decode", "Count from one to a hundred in words.")):
+            with isolated_worker(args, arm, index, "interrupt-"+boundary) as (worker, port, key):
+                wait_ready(worker, port, key, args.startup_timeout)
+                data["launches"].append(boundary)
                 try:
                     position = interrupt(port, key, check_body(base+prompt), boundary)
                 except ValueError as exc:
@@ -454,8 +467,6 @@ def interruption(args, arm, index):
                 data["checks"].append(dict(boundary=boundary, observed=position, after=after))
                 if after != reference:
                     raise ValueError("integrity mismatch")
-    except IncompleteShutdown:
-        raise
     except Exception as exc:
         data["failure"] = type(exc).__name__
     data["seconds"] = CLOCK()-begin
@@ -464,29 +475,51 @@ def interruption(args, arm, index):
 
 def run_pair(args, arm, jobs, index, stage):
     """Direct serving endpoints only. Keep policy tuning outside held-out runs."""
-    phases, issue = [], None
-    before = device()
+    phases, issue, abort = [], None, False
+    args.trial_dir = None
+    before = after = capture = None
+    monitoring = {}
     begin = CLOCK()
     try:
+        before = device()["used"]
+        begin = CLOCK()
         with isolated_worker(args, arm, index, stage) as (process, port, key):
             for phase in ("cold", "warm"):
                 start = begin if phase == "cold" else CLOCK()
                 phases.append(run_phase(args, process, jobs, phase, start, port, key))
-    except IncompleteShutdown:
-        raise
     except Exception as exc:
         issue = type(exc).__name__
+        abort = isinstance(exc, IncompleteShutdown)
+        if before is None:
+            monitoring["before"] = issue
         for phase in ("cold", "warm")[len(phases):]:
-            phases.append(dict(phase=phase, eligible=False, credited=0, correct=0, on_time=0, failures=len(jobs),
-                               rows=[dict(id=j["id"], status="unavailable", correct=False, budget_ms=j["budget_ms"],
-                                          e2e_ms=max(0, (CLOCK()-begin)*1000-j["at_ms"])) for j in jobs]))
-    # Observe device-wide standing after worker exit, never credit an
-    # allocation as reclaimed from logical eviction, or from a process exit.
-    after = device()
-    return {"arm": arm.name, "stage": stage, "index": index, "workload": identity(jobs), "phases": phases,
-            "device_used_before": before["used"], "device_used_after": after["used"],
-            "elapsed_seconds": CLOCK()-begin, "error": issue,
-            "capture_log": capture_report(args.trial_dir / "worker.log") if arm.capture else None}
+            phases.append(dict(phase=phase, eligible=False, credited=0, correct=0, rejected=0, on_time=0, failures=len(jobs),
+                               rows=[dict(id=j["id"],status="unavailable",correct=False,
+                                          budget_ms=j["budget_ms"],e2e_ms=None) for j in jobs]))
+    # Preserve the offers if sampling fails after the last response. The
+    # difference across a process exit is not storage released by eviction.
+    try:
+        after = device()["used"]
+    except Exception as exc:
+        monitoring["after"] = type(exc).__name__
+    if arm.capture and args.trial_dir:
+        try:
+            capture = capture_report(args.trial_dir / "worker.log")
+        except (OSError,ValueError) as exc:
+            monitoring["capture"] = type(exc).__name__
+    if monitoring or abort:
+        issue = issue or "MonitorFailure"
+        for p in phases:
+            p.update(eligible=False,credited=0)
+    return dict(arm=arm.name,stage=stage,index=index,workload=identity(jobs),phases=phases,
+                device_used_before=before,device_used_after=after,observation_errors=monitoring,
+                elapsed_seconds=CLOCK()-begin,error=issue,abort=abort,capture_log=capture)
+
+
+def emit_pair(emit, pair):
+    emit(pair)
+    if pair["abort"]:
+        raise IncompleteShutdown("worker group still active, retained observations")
 
 
 def tokenizer_identity(path):
@@ -544,20 +577,22 @@ def run(args):
     from tools.offline_codex import isolation
     if not isolation():
         raise RuntimeError("run inside a disconnected Linux network namespace with only loopback")
-    if importlib.metadata.version("vllm") != VLLM:
-        raise RuntimeError("expected vLLM version "+VLLM)
     if args.vram_mib << 20 > gpu["capacity"]:
         raise ValueError("requested device budget exceeds hardware")
-    if file_hash(args.weights) != CATALOG["qwen35-08b"]["sha256"]:
-        raise ValueError("weight pin mismatch")
-    inspect_gguf(args.weights)
+    tokenizer = tokenizer_identity(args.tokenizer)
+    if tokenizer != gpu_inputs.TOKENIZER_SHA:
+        raise ValueError("tokenizer pin mismatch")
+    adapter = gpu_inputs.sources()
+    maps = gpu_inputs.check(args.weights,args.projector,args.tokenizer,adapter)
+    if file_hash(args.stock)==file_hash(args.reflow):
+        raise ValueError("identical worker binaries cannot establish a matched comparison")
     args.work.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.work.stat().st_mode & 0o077:
         raise ValueError("use private worker log directory")
     known = json.loads((ROOT / "runtime/lock.json").read_text())
     if known["magnitude"]["commit"] != ENGINE_SHA:
         raise ValueError("runtime lock changed")
-    meta = dict(weights=file_hash(args.weights), tokenizer=tokenizer_identity(args.tokenizer),
+    meta = dict(weights=file_hash(args.weights), tokenizer=tokenizer, loader=gpu_inputs.pins(*maps),
                 stock=file_hash(args.stock), reflow=file_hash(args.reflow), gpu=gpu, vllm=VLLM,
                 magnitude_pin=ENGINE_SHA, context=args.context, concurrency=args.concurrency,
                 grid=[asdict(a) | {"name": a.name} for a in arms], host_limit_ms=args.host_ms,
@@ -579,7 +614,7 @@ def run(args):
             for arm in arms[::(-1 if i % 2 else 1)]:
                 pair = run_pair(args, arm, jobs, i, "tune")
                 tuning.append(pair)
-                emit(pair)
+                emit_pair(emit,pair)
         groups = comparators(arms)
         winners = {k: select(tuning, group) for k, group in groups.items()}
         emit({"frozen": {k: a.name if a else None for k, a in winners.items()},
@@ -599,8 +634,9 @@ def run(args):
             seed, jobs = draw(seen, args.concurrency)
             emit({"held_out_seed": seed, "jobs": jobs})
             for arm in ordered[::(-1 if i % 2 else 1)]:
-                emit(run_pair(args, arm, jobs, i, "test"))
-        stable = (isolation() and file_hash(args.weights) == meta["weights"] and tokenizer_identity(args.tokenizer) == meta["tokenizer"]
+                emit_pair(emit,run_pair(args, arm, jobs, i, "test"))
+        stable = (isolation() and gpu_inputs.sources()==adapter and file_hash(args.projector)==meta["loader"]["projector"]
+                  and file_hash(args.weights) == meta["weights"] and tokenizer_identity(args.tokenizer) == meta["tokenizer"]
                   and file_hash(args.stock) == meta["stock"] and file_hash(args.reflow) == meta["reflow"])
         emit({"finished": True, "artifacts_unchanged": stable, "promotion": False,
               "review_needed": ["exact rendered prompt token IDs", "effective cache dtype",
@@ -613,8 +649,8 @@ def run(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    for field in ("stock", "reflow", "weights", "tokenizer", "work", "output"):
-        ap.add_argument("--"+field, type=lambda s: Path(s).resolve(), required=True)
+    for field in ("stock", "reflow", "weights", "projector", "tokenizer", "work", "output"):
+        ap.add_argument("--"+field, type=lambda s: Path(s).absolute(), required=True)
     ap.add_argument("--ram-mib", type=int, required=True)
     ap.add_argument("--vram-mib", type=int, required=True)
     ap.add_argument("--kv-mib", type=int, default=1024)
@@ -626,7 +662,8 @@ def main():
     ap.add_argument("--tune-rounds", type=int, default=2)
     ap.add_argument("--startup-timeout", type=int, default=1200)
     args = ap.parse_args()
-    if min(args.ram_mib, args.vram_mib, args.host_ms, args.tuning_seconds, args.startup_timeout) <= 0:
+    if not math.isfinite(args.host_ms) or min(args.ram_mib, args.vram_mib, args.host_ms,
+                                              args.tuning_seconds, args.startup_timeout) <= 0:
         ap.error("positive budgets required")
     if args.context < 1024 or args.rounds < 5 or args.tune_rounds < 2:
         ap.error("minimum 1024 context, 5 paired rounds, 2 tuning rounds")

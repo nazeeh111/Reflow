@@ -28,13 +28,22 @@ def interrupt(port, secret, body, boundary):
     chunks = 0
     with closing(post(port, secret, PATHS["chat"], body, timeout=180, progress=True)) as stream:
         for event in stream:
-            if not isinstance(event, dict):
-                continue
+            if event == "[DONE]":
+                break
+            if not isinstance(event,dict) or event.get("error"):
+                raise ValueError("failed interruption stream")
+            choices = event.get("choices", [])
+            if any(c.get("finish_reason") is not None for c in choices):
+                break
             progress = event.get("progress", {})
+            fragments = [(c.get("delta") or {}).get("content") for c in choices]
+            if len(choices)>1 or any(c.get("index",0)!=0 for c in choices):
+                raise ValueError("unexpected choices during interruption")
+            chunks += int(any(isinstance(x,str) and x for x in fragments))
             if boundary == "prefill" and progress.get("phase") == "prefill":
-                if 0 < progress["completed_tokens"] < progress["total_tokens"]:
-                    return {"prefill": progress["completed_tokens"], "prompt": progress["total_tokens"]}
-            chunks += sum(bool((c.get("delta") or {}).get("content")) for c in event.get("choices", []))
+                n,total=progress["completed_tokens"],progress["total_tokens"]
+                if not chunks and type(n) is int and type(total) is int and 0<n<total:
+                    return {"prefill":n, "prompt":total}
             if boundary == "decode" and chunks >= 2:
                 return {"visible_chunks": chunks}
     raise ValueError("worker did not report the requested interruption boundary")
@@ -53,9 +62,9 @@ def check_direct(home, name, arm, context, repeats=3, cache_factory=None):
         try:
             with worker() as state:
                 expected = check_completion(*state[:2], probe)
-            with worker() as state:
-                for boundary, suffix in (("prefill", "Check every number. " * 450 + "What is 12 plus 13?"),
-                                         ("decode", "Count from one to a hundred in words.")):
+            for boundary, suffix in (("prefill", "Check every number. " * 450 + "What is 12 plus 13?"),
+                                     ("decode", "Count from one to a hundred in words.")):
+                with worker() as state:
                     started = time.perf_counter()
                     position = interrupt(*state[:2], request_body(name, base + suffix, salt), boundary)
                     elapsed = time.perf_counter() - started

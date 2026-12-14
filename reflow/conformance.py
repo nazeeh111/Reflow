@@ -32,8 +32,11 @@ def check(call, protocol, model, mode):
         if mode == "cancel":
             with closing(call(payload(protocol, model, "Count from one to one hundred in words."))) as stream:
                 for event in stream:
-                    if not isinstance(event, dict):
-                        continue
+                    require(isinstance(event,dict) and not event.get("error") and event.get("type") not in
+                            ("message_stop","message_delta","response.completed","response.failed",
+                             "response.incomplete","error") and
+                            not any(c.get("finish_reason") is not None for c in event.get("choices",[])),
+                            "stream ended before cancellation")
                     if (any((c.get("delta") or {}).get("content") for c in event.get("choices", []))
                             or event.get("type") == "response.output_text.delta" and event.get("delta")
                             or event.get("type") == "content_block_delta"
