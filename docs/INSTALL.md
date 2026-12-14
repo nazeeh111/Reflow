@@ -83,6 +83,12 @@ Check the actual answer. A successful connection does not establish model suitab
 
 For the catalog Qwen3 0.6B Q8_0 file and identical imports on the CPU llama.cpp worker, unexpected text on every attempt triggers a separate [JSON calibration](qualification.md#why-did-the-06b-calibration-show-no-time). Each format uses the requested number of rounds at the chosen concurrency. The original score and timing stay separate. The outer `calibration_seconds` and `total_attempts` include the additional phase when present. A fast JSON reply cannot establish general coding quality.
 
+### CUDA estimates
+
+For a device forecast, use `--device cuda` with `plan` or `compare`. Reflow reads one device from [NVIDIA's system management interface](https://docs.nvidia.com/deploy/nvidia-smi/index.html). The [CUDA visibility setting](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html) can change which device the worker sees. Reflow accepts a single index or a unique GPU UUID prefix. With several devices and no unambiguous selection, hidden devices, a partition identifier or a missing reading, the result is unknown unless another bound already rules out the workload. It never adds free memory across GPUs. A failed reading remains unknown for the whole catalog comparison.
+
+You can supply `--vram-mib` to explore an explicit free-memory budget. This is an estimate only. It does not verify a CUDA build or device placement. The download and launch commands take fresh readings. Use CPU on a system without a usable GPU.
+
 ### Check the running worker
 
 With no other clients using the server, select **Check APIs** in the desktop or run the command below. The model name must match the installed file and active server. This example uses the first-session model.

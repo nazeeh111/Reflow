@@ -1,6 +1,7 @@
 """An explicit capacity estimate, independent of time measurements."""
 from __future__ import annotations
 
+import csv
 import os
 import platform
 import re
@@ -113,19 +114,31 @@ def available_ram():
 
 
 def gpu_info():
-    """Return a single NVIDIA device only. Never pool device budgets."""
+    """Use one unambiguous CUDA-visible GPU. Never expose the UUID or sum device budgets."""
+    selector = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if selector is not None and not re.fullmatch(r"(?:0|[1-9][0-9]*|GPU-[a-fA-F0-9-]+)", selector):
+        return None
     binary = shutil.which("nvidia-smi")
-    if binary:
-        try:
-            row = subprocess.check_output(
-                [binary, "--query-gpu=name,memory.free,memory.total,driver_version",
-                 "--format=csv,noheader,nounits", "--id=0"], text=True, timeout=5,
-                stderr=subprocess.DEVNULL).strip()
-            name, free, total, driver = row.split(", ")
-            return {"name": name, "free": int(free) * MiB, "total": int(total) * MiB, "driver": driver}
-        except (OSError, ValueError, subprocess.SubprocessError):
-            pass
-    return None
+    if not binary:
+        return None
+    try:
+        output = subprocess.check_output(
+            [binary, "--query-gpu=index,uuid,name,memory.free,memory.total,driver_version",
+             "--format=csv,noheader,nounits"], text=True, timeout=5, stderr=subprocess.DEVNULL)
+        devices = []
+        for index, uuid, name, free, total, driver in csv.reader(output.splitlines(), skipinitialspace=True):
+            if selector is not None:
+                if selector.startswith("GPU-"):
+                    if not uuid.startswith(selector):
+                        continue
+                elif index != selector:
+                    continue
+            if not index.isdecimal() or not name or not 0 <= int(free) <= int(total) or int(total) == 0:
+                return None
+            devices.append(dict(name=name, free=int(free)*MiB, total=int(total)*MiB, driver=driver))
+        return devices[0] if len(devices)==1 else None
+    except (OSError, ValueError, csv.Error, subprocess.SubprocessError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -210,10 +223,10 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
                                if startup else ""))}
 
 
-def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *, partial_bytes=0):
-    if ram is None:
+def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *, partial_bytes=0, read_memory=True):
+    if read_memory and ram is None:
         ram = available_ram()
-    if vram is None and device == "cuda":
+    if read_memory and vram is None and device == "cuda":
         vram = (gpu_info() or {}).get("free")
     free = shutil.disk_usage(home).free if download else None
     result = estimate(spec, work, ram, vram, device, free, partial_bytes=partial_bytes)
