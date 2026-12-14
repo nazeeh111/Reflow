@@ -30,3 +30,35 @@ jobs:
               assert re.fullmatch('[a-f0-9]{64}',sha)
               print(f"RESOLVED {name}=={version} --hash=sha256:{sha}")
           PY
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Stage verified references and pinned packages
+        run: |
+          mkdir -p work
+          python -m pip --isolated install --no-deps --require-hashes --disable-pip-version-check --only-binary=:all: -r tools/encoding-requirements.txt
+          python -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
+      - name: Compile the stock and overlay request adapters and chat preparations
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          CMAKE_BUILD_PARALLEL_LEVEL: '2'
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
+          export RUSTUP_TOOLCHAIN=1.91.1
+          python -m tools.check_encoding --compile
+      - name: Compare actual prepared inputs in isolation
+        run: |
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false python -m tools.check_encoding
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA"
