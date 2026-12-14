@@ -42,3 +42,17 @@ The [diagnostic](https://github.com/nazeeh111/Reflow/commit/14ea509f817e29608f71
 [Raw observations](../evidence/qualification/probes.json) · [Prompt variants](../research/package_calls.py) · [Prospective comparison](../research/PLATFORM.md) · [Four installed panels](platform.md)
 
 The first variant that restored the pair asked for all requested calls in the same response, in order. The other allowed repeated use of a function. Neither named a tool, a number, or an answer. These observations concern one familiar prompt in fixed order. The original mixed checks still failed on Windows and macOS. The two successful variants received no installer credit. The different results across builds do not identify a hardware or kernel cause.
+
+## A live desktop session on each original package
+
+[All three test jobs](https://github.com/nazeeh111/Reflow/actions/runs/49244549994) used the original installers. The CLI checked capacity, verified the Qwen3 0.6B Q8_0 file and imported it under a second local name. The [desktop test](../tools/desktop_live.py) loaded the installed Python modules in a separate process, selected the import, set a 1,024-token context and one slot, then connected and disconnected a fresh Codex profile. It pressed Start server, Check APIs, Calibrate and Stop server, then reloaded the saved calibration. It checked the worker and model SHA-256 and session identity. Linux used a virtual display. The jobs had external network access.
+
+| Actual UI controls | Mixed | Cancellations | Rejected | Calibration correct | Removed profile, stopped worker and read calibration |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49244549994/job/151499108964) | 12/12 | 3 | 0 | 0/3 | Yes |
+| [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49244549994/job/151499109336) | 12/12 | 3 | 0 | 0/3 | Yes |
+| [macOS](https://github.com/nazeeh111/Reflow/actions/runs/49244549994/job/151499109418) | 12/12 | 3 | 0 | 0/3 | Yes |
+
+[Stored outcomes](../evidence/qualification/desktop.json) · [Recount](../tests/test_desktop_live.py)
+
+For each system, the Responses route began six requests and completed five. Its cancellation deliberately stopped the other one. Every arithmetic prompt finished without a stream error. None returned the exact required integer alone. No median time for correct answers was available. The calibration result is a separate quality observation. A successful UI check cannot substitute for the original full-context installer suite or a real disconnected Codex task.

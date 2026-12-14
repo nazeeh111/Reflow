@@ -4,6 +4,8 @@
 
 [Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available.
 
+[Live desktop checks](qualification/desktop.json) used real imports and inference on all three systems. See [the separate calibration scores](../docs/qualification.md#a-live-desktop-session-on-each-original-package).
+
 [Full-context installer records](../docs/qualification.md) preserve the [Mac startup attempts](qualification/mac-startup.json), [rehearsal](qualification/rehearsal.json) and [paired cache and instruction diagnostics](qualification/probes.json). The [GGUF name receipts](loader.json) cover the first failed and subsequent successful offline verifications on CPU.
 
 [Installed application checks](installed.json) cover all three platforms in a separate [installer rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/48989646753). The file contains the measurement lines only. It excludes build diagnostics, file paths and network logs. Its installer digests identify that rehearsal. Use the release checksums for downloaded packages.

@@ -81,7 +81,7 @@ jobs:
           PYTHONUTF8: '1'
         run: |
           python packaging/verify.py
-          python -m tools.installed dist --attest-build "$BUILD"
+          python -m tools.installed dist --attest-build "$BUILD" --live-desktop
       - name: Check the installed Linux desktop
         if: runner.os == 'Linux'
         run: |
