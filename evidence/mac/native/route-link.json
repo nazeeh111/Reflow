@@ -1,0 +1,27 @@
+{
+  "archives": {
+    "libcpp-httplib.a": "ebbc1f8991c2c045e4230c2151de8279d404be0fc2e800a0fad8bf306ab55c7b",
+    "libggml-base.a": "1f08e34bb531c39f7d91a54683de1b866d59025838810055f1a528848184c547",
+    "libggml-blas.a": "3a561f43fd6734d4a5240e3acf01d5e42ac0246194a3846fa43b8866a6e33742",
+    "libggml-cpu.a": "d97dfd2245c5540787d0ca5c19622b92663907a9ad9ea368869fecd1349e51a1",
+    "libggml-metal.a": "7c39cd4b2c822ed4697e4b52dd90ac940f3ad1bd287cad7e9567f29082f74a6b",
+    "libggml.a": "27c86303716589adcf957a2b780ed198860143590ad1f664ec9a6973c6cf63c7",
+    "libllama-common-base.a": "7a62ddc6cf1edc31fd59c32415696774e3015c5129950c08325d2e826806ebc3",
+    "libllama-common.a": "bf6602c8b5fd4018f725bec4dd22c46b34e758e33431338cda18561983cc1a40",
+    "libllama-server-impl.a": "ddbec1d1bb5790e2f0a1025b3cfd2cb2e4bb44483e27272ac679e86802bbfd41",
+    "libllama-ui.a": "266d8b7e037e01751c1cb6e8c00fd62eb4251eb830988a87005101de19a644a0",
+    "libllama.a": "e8dfe8babfe205dc487217bec0240ec03c5a554e4a15079c033436f9842aa39a",
+    "libmtmd.a": "6901dcf48dfd3c6d41dbbb2c8c0b8da3c22aec56f14f3c9d08e779113a46b292",
+    "libserver-context.a": "62a47bce223217256d8d5a5fc79eaf52e2f010b94eca219a3c73e79b4e0e7d53",
+    "libvendor-hash.a": "792fda2417a2d4406394c0d88aa5aa31d878ea8f37370d79e8025ccd4f177116"
+  },
+  "binary": "c83e9ec9462b99a23b509eee71c460ae56f0265312814967c3bf429370e51cda",
+  "cpp": "5b618cfb2164f286972e4c091e7fef9beaf5a4b25e3c4add1f07bf2c415568da",
+  "inputs": {
+    "binary": "llama-server",
+    "commit": "aa16847d7c49c1094d076dc8e1cdd2413b485a98",
+    "name": "llama",
+    "patch": "e266c99101464196a08d5b354c9bde01a449f6099250daa1cfa5755873c29a12",
+    "sha256": "add1fe5aafd9c8a008d421ea9035d9c0ad34a3c02eb4284dc97f36b0c0006df5"
+  }
+}

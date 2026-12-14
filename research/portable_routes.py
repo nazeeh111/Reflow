@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
 import io
 import json
 import os
 from pathlib import Path
 import select
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ import time
 from reflow import engine, conformance
 from reflow.cli import describe
 from reflow.client import sse
-from reflow.models import Library, token
+from reflow.models import Library
 from reflow.plan import Workload
 from reflow.protocols import PATHS, decode, payload, require
 from .measure import Pulse, distribution, file_hash, identity
@@ -32,7 +33,7 @@ class Stream:
 
     def read(self,n=None):
         deadline=time.monotonic()+180
-        while n is None and b"\n" not in self.pending or n is not None and len(self.pending)<n:
+        while (n is None and b"\n" not in self.pending) or (n is not None and len(self.pending)<n):
             ready,_,_=select.select([self.proc.stdout],[],[],max(0,deadline-time.monotonic()))
             if not ready:
                 raise TimeoutError("no route progress")
@@ -135,7 +136,33 @@ def suite(stream,model,emit):
                 emit(result)
 
 
-def exercise(home,name,binary,path):
+@contextmanager
+def handlers(home,info,binary,work,options,*,plain=False):
+    """Use a dedicated temporary key file. No shared profile or listener."""
+    with tempfile.NamedTemporaryFile(dir=home,mode="w",encoding="ascii") as key:
+        key.write(secrets.token_hex(32)+"\n")
+        key.flush()
+        cmd,env=engine.launch(home,info,work,"cpu",Path(key.name),9527,**options)
+        cmd[0]=str(binary)
+        if plain:
+            cmd.append("--no-repack")
+        started=time.monotonic()
+        proc=subprocess.Popen(cmd,env=env,cwd=home,stdout=subprocess.PIPE,stdin=subprocess.PIPE,bufsize=0)
+        try:
+            stream=Stream(proc)
+            require(stream.read()==b"READY\n","model did not start")
+            yield stream,time.monotonic()-started
+            proc.stdin.close()
+            require(proc.wait(timeout=45)==0,"unclean server shutdown")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            proc.stdin.close()
+            proc.stdout.close()
+
+
+def exercise(home,name,binary,path,*,plain=False):
     import resource
     require(sys.platform=="darwin","RSS accounting requires Darwin")
     work=Workload(4096,2,512)
@@ -149,31 +176,15 @@ def exercise(home,name,binary,path):
                     server=file_hash(engine.executable("llama",options["bin_dir"])),
                     source=file_hash(Path(__file__).with_suffix(".cpp")),driver=file_hash(Path(__file__)))
     original=inputs()
-    with path.open("x",encoding="ascii",newline="\n") as file, tempfile.TemporaryDirectory(dir=home) as tmp:
+    with path.open("x",encoding="ascii",newline="\n") as file:
         def emit(item):
             print(json.dumps(item,sort_keys=True,separators=(",",":"),allow_nan=False),file=file,flush=True)
-        temp=Path(tmp)
-        token(temp)
-        cmd,env=engine.launch(home,info,work,"cpu",temp/"server.key",9527,**options)
-        cmd[0]=str(binary)
         emit(dict(inputs=original,plan={k:plan[k] for k in ("fit","workload","ram_needed","ram_available")},
-                  threads=[1,4],model=name,device="cpu",transport="handler",http=False))
-        started=time.monotonic()
-        with Pulse() as timer:
-            proc=subprocess.Popen(cmd,env=env,cwd=temp,stdout=subprocess.PIPE,stdin=subprocess.PIPE,bufsize=0)
-            try:
-                stream=Stream(proc)
-                require(stream.read()==b"READY\n","model did not start")
-                emit(dict(ready_s=time.monotonic()-started))
-                suite(stream,name,emit)
-                proc.stdin.close()
-                require(proc.wait(timeout=45)==0,"unclean server shutdown")
-            finally:
-                if proc.poll() is None:
-                    proc.kill()
-                    proc.wait()
-                proc.stdin.close()
-                proc.stdout.close()
+                  threads=[1,4],model=name,device="cpu",transport="handler",http=False,
+                  setting="plain" if plain else "default"))
+        with Pulse() as timer, handlers(home,info,binary,work,options,plain=plain) as (stream,ready):
+            emit(dict(ready_s=ready))
+            suite(stream,name,emit)
         emit(dict(stable=inputs()==original,host_wake_ms=distribution(timer.delay),
                   process_peak_rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss))
 
@@ -184,5 +195,6 @@ if __name__=="__main__":
     parser.add_argument("name")
     parser.add_argument("binary",type=Path)
     parser.add_argument("ledger",type=Path)
+    parser.add_argument("--no-repack",action="store_true",help="test the alternate CPU buffer path")
     args=parser.parse_args()
-    exercise(args.home.resolve(),args.name,args.binary.resolve(),args.ledger)
+    exercise(args.home.resolve(),args.name,args.binary.resolve(),args.ledger,plain=args.no_repack)
