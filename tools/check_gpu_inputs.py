@@ -10,12 +10,16 @@ from reflow.client import strict_json
 from reflow.models import CATALOG, Library, MiB, Redirect, check_source, digest, fetch_part, private_dir
 from reflow.plan import Workload, local_plan
 from research import gpu_inputs as inputs
+from research.measure import identity
 from research.nvidia import tokenizer_identity
 from research.protocols import require
 from tools.offline_codex import isolation
 from tools.prepare_models import prepare
 
 INDEX = "model.safetensors.index.json"
+INDEX_SHA = "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e"
+MTP_NAMES = "8cadbfe029ec03d26d19a94845830662c4220caa1b9293ab908b76099355217e"
+VISION_PROJECTION = "model.visual.patch_embed.proj.weight"
 
 
 def download(url, path, limit, expected=None):
@@ -62,6 +66,8 @@ def stage(root):
     for name in (*inputs.TOKENIZER,INDEX):
         download(f"https://huggingface.co/Qwen/Qwen3.5-0.8B/resolve/{inputs.QWEN}/{name}",
                  (root if name==INDEX else tok)/name, 16*MiB)
+    require(tokenizer_identity(tok)==inputs.TOKENIZER_SHA and digest(root/INDEX)==INDEX_SHA,
+            "publisher assets changed")
     for rel,want in inputs.SOURCES.items():
         repo,sha = (("vllm",inputs.CORE) if rel.startswith("vllm/") else
                     ("vllm-gguf-plugin",inputs.PLUGIN))
@@ -77,12 +83,28 @@ def reconcile(text, vision, index):
                 missing=sorted(names-targets),unexpected=sorted(targets-names))
 
 
+def verify_layout(diff, vision, index):
+    # The original checkpoint contains a draft head. The GGUF backbone is used
+    # without speculative decoding. Do not ignore an arbitrary missing prefix.
+    draft = sorted(n for n in index if n.startswith("mtp."))
+    require(len(draft)==15 and identity(draft)==MTP_NAMES and diff["missing"]==draft,
+            "changed draft head or missing base weights")
+    # The adapter stacks two input slices on axis 2. Require both and only both.
+    slices = sorted(k for k in vision.values() if k.startswith(VISION_PROJECTION))
+    require(slices==[VISION_PROJECTION,VISION_PROJECTION+".1"]
+            and diff["unexpected"]==slices[1:] and diff["matched"]==len(index)-len(draft),
+            "unexpected tensor or incomplete temporal projection")
+    return dict(draft_names=identity(draft),draft_omitted=len(draft),projection_slices=len(slices))
+
+
 def verify(root):
     require(isolation() and os.geteuid()!=0,"use an unprivileged network namespace with only loopback")
     weights = Library(root/"profile").path(inputs.MODEL)
     tokenizer = root/"tokenizer"
     source = inputs.sources(root/"sources")
     tokenizer_hash = tokenizer_identity(tokenizer)
+    require(tokenizer_hash==inputs.TOKENIZER_SHA and digest(root/INDEX)==INDEX_SHA,
+            "publisher assets changed")
     text,vision = inputs.check(weights,root/"mmproj-BF16.gguf",tokenizer,source)
     index = strict_json((root/INDEX).read_bytes())["weight_map"]
     result = reconcile(text,vision,index)
@@ -91,11 +113,9 @@ def verify(root):
                     matched=result["matched"],source_names=result["source_names"],
                     missing=len(result["missing"]),unexpected=len(result["unexpected"]))
     print("TENSOR_MAP",json.dumps(evidence,sort_keys=True),flush=True)
-    for k in ("missing","unexpected"):
-        if result[k]:
-            print(k,json.dumps(result[k][:8]))
-    require(not result["missing"] and not result["unexpected"],"tensor name sets differ")
+    layout = verify_layout(result,vision,index)
     require(isolation(),"network changed during check")
+    print("VERIFIED_LAYOUT",json.dumps(layout,sort_keys=True))
 
 
 if __name__=="__main__":

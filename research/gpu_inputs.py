@@ -16,6 +16,8 @@ PLUGIN = "e2b8ad532b8b5ea175100202c30430c1d2b5e6a8"
 QWEN = "2fc06364715b967f1860aea9cf38778875588b17"
 MODEL = "qwen35-08b"
 PROJECTOR = "d312c4d02fd46eea7a16e4f3bbb58840e6222209322ca1e33ca03247ad8935d6"
+TOKENIZER_SHA = "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa"
+MAP_SHA = "d6240d416b2526212d144152937f3faaa284fc135fa42dabf1ae278c79b5a2fa"
 ADAPTER = "vllm_gguf_plugin/weights_adapter/qwen3_5.py"
 TOKENIZER = ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja",
              "preprocessor_config.json", "video_preprocessor_config.json", "merges.txt", "vocab.json")
@@ -100,12 +102,14 @@ def check(weights, projector, tokenizer, adapter):
     require({p.name for p in tokenizer.iterdir()}==set(TOKENIZER),"incomplete or unexpected tokenizer files")
     require(all(regular(tokenizer/k).st_size>0 for k in TOKENIZER),"empty tokenizer asset")
     config = strict_json((tokenizer/"config.json").read_bytes())
-    require(config["model_type"]=="qwen3_5" and config.get("vision_config")
+    require(config["model_type"]=="qwen3_5" and config["vision_config"]["temporal_patch_size"]==2
+            and config["text_config"]["mtp_num_hidden_layers"]==1
             and config["text_config"]["model_type"]=="qwen3_5_text","unexpected model configuration")
     tables = rules(adapter)
     text = map_names(_gguf_directory(weights,{"qwen35"})[2],tables["text"])
     vision = map_names(_gguf_directory(projector,{"clip"})[2],tables["vision"])
     require(set(text.values()).isdisjoint(vision.values()),"ambiguous tensor ownership")
+    require(identity([text,vision])==MAP_SHA, "different tensor map")
     return text,vision
 
 
