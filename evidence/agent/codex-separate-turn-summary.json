@@ -1,0 +1,40 @@
+{
+  "pilot": true,
+  "rows": [
+    {
+      "correct": true,
+      "credited": 1,
+      "elapsed_s": 54.931697979999996,
+      "eligible": true,
+      "error": null,
+      "formatted": true,
+      "http": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "phase": "cold",
+      "source_exact": false,
+      "verified_commands": true
+    },
+    {
+      "correct": true,
+      "credited": 1,
+      "elapsed_s": 18.709655336999987,
+      "eligible": true,
+      "error": null,
+      "formatted": true,
+      "http": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "phase": "warm",
+      "source_exact": false,
+      "verified_commands": true
+    }
+  ],
+  "serving_gain": false
+}

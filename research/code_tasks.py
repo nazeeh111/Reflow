@@ -201,26 +201,32 @@ def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,clie
 
 
 def experiment(home,binary,path,*,examples=False):
+    modes=QUALITY if examples else MODES
+    settings=dict(SPEC,examples_sha256=sha(FORMAT)) if examples else SPEC
+    run_pairs(home,binary,path,modes,settings,lambda:FrozenStart(QUESTION,instruction=FORMAT),
+              lambda mode,first:exercise)
+
+
+def run_pairs(home,binary,path,modes,settings,first_request,exercise_for):
+    """Share the job lifecycle, input draw, paired order and worker checks."""
+    compare_workers=modes==MODES
     require(isolation() and digest(binary)==CODEX and Library(home).load(MODEL)["sha256"]==WEIGHTS,
             "unverified job setup")
     root=home/"diagnosis"
     root.mkdir(mode=0o700)
     client=private_dir(root/"client")
     cache=private_dir(root/"snapshot")
-    modes=QUALITY if examples else MODES
     def workers():
-        return {m:digest(BINS[-1] if examples else b) for m,b in zip(modes,BINS,strict=True)}
-    cfg=dict(SPEC,revision=os.environ["REFLOW_REVISION"],hardware=cpu_name(),cpu_count=os.cpu_count(),
+        return {m:digest(b if compare_workers else BINS[-1]) for m,b in zip(modes,BINS,strict=True)}
+    cfg=dict(settings,revision=os.environ["REFLOW_REVISION"],hardware=cpu_name(),cpu_count=os.cpu_count(),
              kernel=platform.release(),binaries=workers())
-    if examples:
-        cfg["examples_sha256"]=sha(FORMAT)
     with path.open("x",encoding="ascii",newline="\n") as f:
         def emit(row):
             print(json.dumps(row,sort_keys=True,separators=(",",":"),allow_nan=False),file=f,flush=True)
             os.fsync(f.fileno())
         emit(dict(configuration=cfg,id=identity(cfg)))
         start=time.monotonic()
-        with server(home,MODEL,"reflow" if examples else "stock",32768,1,tuning=2,exact_cache=cache):
+        with server(home,MODEL,"stock" if compare_workers else "reflow",32768,1,tuning=2,exact_cache=cache):
             pass
         original=snapshot(cache)
         emit(dict(calibrated=original,seconds=time.monotonic()-start))
@@ -229,11 +235,11 @@ def experiment(home,binary,path,*,examples=False):
             directory=private_dir(root/f"task-{i}")
             source=prepare(directory,i,seed)
             emit(dict(code_draw=i,seed=seed,input_sha256=source))
-            frozen=FrozenStart(QUESTION,instruction=FORMAT)
+            frozen=first_request()
             for mode in order(i,modes):
                 kernels=copy_snapshot(cache,root/f"cache-{i}-{mode}",original)
                 record=asyncio.run(run_trial(home,binary,client,(directory,i,seed),kernels,i,mode,
-                                              cfg["binaries"][mode],frozen,exercise_fn=exercise))
+                                              cfg["binaries"][mode],frozen,exercise_fn=exercise_for(mode,frozen)))
                 emit(dict(**record,initial_cache=original))
                 print("Round",i,mode,[r["credit"] for r in record["rows"]],flush=True)
         emit(dict(verified_end=(isolation() and digest(binary)==CODEX and snapshot(cache)==original and

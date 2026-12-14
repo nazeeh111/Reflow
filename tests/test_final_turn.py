@@ -66,3 +66,14 @@ class FinalTurn(unittest.TestCase):
                 row["calls"].pop()
             with self.assertRaises((ValueError,KeyError),msg=part):
                 f.review(data)
+
+    def test_public_pilot_includes_real_source_and_formatting_work(self):
+        location=f.Path(__file__).resolve().parents[1]/"evidence"/"agent"/"codex-separate-turn.jsonl"
+        data=list(map(f.strict_json,location.read_bytes().splitlines()))
+        report=f.review(data)
+        self.assertEqual(report,f.strict_json(location.with_name(location.stem+"-summary.json").read_bytes()))
+        for r in report["rows"]:
+            self.assertTrue(r["verified_commands"])
+            self.assertFalse(r["source_exact"])
+            self.assertEqual(r["http"],[200]*4)
+            self.assertEqual(r["credited"],1)

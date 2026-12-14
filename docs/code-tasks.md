@@ -154,3 +154,20 @@ python3 -m research.structured_agent evidence/agent/codex-structured-pilot.jsonl
 ```
 
 The [first launch of the separate-turn diagnostic](https://github.com/nazeeh111/Reflow/actions/runs/49246923735/job/151507074871) stopped in the suite before the experiment. One of 260 tests failed. The new structured pilot filename placed it in the collection of older application checks. Its protocol requires a different grader. The file and summary now use the existing `codex-` prefix for separate studies. Their SHA-256 values are unchanged. The failed setup yielded no model calls and zero successful tasks from its planned cold and warm offers. The next diagnostic retains the same fixture.
+
+## One separate formatting request
+
+Codex read the source and ran the reproducer on the known fixture in both phases. Neither direct answer matched the required text. Each additional tool-free Responses call, given only the quoted diagnosis, fixed instructions and the schema, returned all three exact values. No model answer was executed or used to change a test. These are **two observations on one development fixture**. They show that the two steps can run together on this system.
+
+[Successful offline job](https://github.com/nazeeh111/Reflow/actions/runs/49248105370/job/151511047856) · [Protocol](../research/CODE.md#separate-final-turn-on-the-same-development-fixture) · [Ledger](../evidence/agent/codex-separate-turn.jsonl) · [Summary](../evidence/agent/codex-separate-turn-summary.json)
+
+| Phase | HTTP 200 / offered | Direct exact | Complete after formatting | Formatting call s | Full task s | Peak RSS GiB | p99 wake ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cold | 4/4 | 0/1 | 1/1 | 5.82 | 54.93 | 4.05 | 1.83 |
+| Warm | 4/4 | 0/1 | 1/1 | 3.93 | 18.71 | 4.48 | 2.21 |
+
+The four-vCPU AMD EPYC 9V45 host took 70.18 seconds for shared kernel preparation before measuring. Cold time includes worker launch, which reported ready after 9.02 seconds. Both measurements include the CLI and its three calls, the fourth call and gateway queuing. The full attempts finished within the 90 and 60 second budgets. The earlier failed pilot ran on a different host with a different question. No timing comparison, serving gain or general recommendation follows from these observations.
+
+```sh
+python3 -m research.final_turn evidence/agent/codex-separate-turn.jsonl
+```

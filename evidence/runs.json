@@ -98,6 +98,15 @@
     "outcome": "success",
     "artifact": "codex-pairs.jsonl"
   },
+  "agent/codex-separate-turn.jsonl": {
+    "sha256": "ad8b4a0835c7d8a0052588e42e485ee343add3d33a5f7480f0900d45cce537fd",
+    "records": 5,
+    "revision": "4e05c2814267b809fd9f8aa43450954f2a3b1fda",
+    "run": 49248105370,
+    "job": 151511047856,
+    "outcome": "success",
+    "artifact": "code-tasks.jsonl"
+  },
   "agent/codex-structured-pilot.jsonl": {
     "sha256": "6f88792babfdeac21654225b676ce5c0cced061910c33d9bd69a584677f8ac6c",
     "records": 6,

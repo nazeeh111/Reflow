@@ -83,7 +83,9 @@ def with_final(home,name,port,binary,root,timeout,*,frozen,**args):
         obj=strict_json(result["text"])
         require(type(obj) is dict and set(obj)==set(target) and all(type(v) is str for v in obj.values())
                 and obj["operator"] in code.OPS,"invalid final object")
-        report.update(field_sha256={k:sha(v) for k,v in obj.items()},correct=obj==target)
+        literal="/".join(obj[k] for k in ("ticket","function","operator"))
+        report.update(field_sha256={k:sha(v) for k,v in obj.items()},literal_sha256=sha(literal),
+                      correct=obj==target and literal==code.generate(i,seed)[-1])
     except (OSError,ValueError,KeyError,TypeError) as exc:
         report["error"]=type(exc).__name__
     finally:

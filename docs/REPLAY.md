@@ -63,6 +63,8 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `smoke`, `agent` | `qwen35-4b` | Does the real local CLI complete the requested file tasks? |
 | `codex-pairs`, `codex-check` | `qwen35-4b` | Do worker choice and calculation instructions separately affect task success? |
 | `codex-code` | `qwen35-4b` | Can the disconnected client [diagnose a boundary bug](../research/CODE.md) by reading code and running its reproducer? |
+| `codex-schema-pilot`, `codex-final-turn` | `qwen35-4b` | Can [Codex and structured answers](code-tasks.md#one-separate-formatting-request) work together on a known fixture? |
+| `codex-extract` | `qwen35-4b` | Does a [separate formatting request](../research/CODE.md#compare-direct-and-separately-formatted-answers-on-unseen-modules) improve exact on-time diagnosis under the same deadline? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 
 Use the [pinned study revision](https://github.com/nazeeh111/Reflow/tree/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) if you need the original application behavior for the worker comparison. The [paired instruction test](../.github/workflows/selection.yml) isolates the earlier instruction from its experimental replacement.

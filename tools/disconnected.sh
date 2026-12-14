@@ -20,6 +20,10 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "codex-extract" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.diagnosis_pairs evidence/live/code-tasks.jsonl --home work/profile --codex work/codex/codex
+fi
 if [ "$EXPERIMENT" = "codex-final-turn" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.final_turn evidence/live/code-tasks.jsonl --home work/profile --codex work/codex/codex
