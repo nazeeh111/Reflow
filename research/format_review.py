@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 
 from .code_tasks import review
 from .protocols import require
@@ -30,24 +31,32 @@ def grade(paths):
         draws = {r["input_sha256"] for r in records if "code_draw" in r}
         require(len(draws) == 8 and not seen.intersection(draws), "repeated case")
         seen.update(draws)
+        require(re.fullmatch(r"[A-Za-z0-9 ()@._+-]{1,100}", cfg["hardware"]) is not None,
+                "unexpected hardware label")
         phases = {}
         for label, phase in report["phases"].items():
             out = {k: phase[k] for k in ("comparison_available", "paired_95", "lost", "lost_correct",
                                          "first_wire", "first_before_examples")}
             for arm in ("plain", "checked"):
                 out[arm] = {k: phase[arm][k] for k in METRICS}
+                for metric, statistic in (("task_s","p95"), ("first_delta_ms","p95"), ("queue_ms","p95"),
+                                          ("tokens_per_s","p50"), ("peak_rss","max"), ("wake_ms","max")):
+                    out[arm][metric + "_" + statistic] = phase[arm][metric][statistic]
                 rows = [r for block in records if block.get("run") == arm
                         for r in block["rows"] if r["phase"] == label]
                 require(len(rows) == 8 and sum(r["credit"] for r in rows) == out[arm]["credits"]
                         and sum(r["result"].get("full_answer_present",False) for r in rows)
                         == out[arm]["full_answer_present"], "incorrect aggregate")
             phases[label] = out
-        panels.append(dict(sha256=hashlib.sha256(data).hexdigest(), phases=phases))
+        panels.append(dict(sha256=hashlib.sha256(data).hexdigest(), phases=phases,
+                           hardware=cfg["hardware"], cpu_count=cfg["cpu_count"],
+                           calibration_s=report["calibration_s"]))
     return panels
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs=2, type=Path)
-    for index, result in enumerate(grade(parser.parse_args().paths), 1):
+    panels = grade(parser.parse_args().paths)
+    for index, result in enumerate(panels, 1):
         print(f"::notice title=Panel {index}::" + json.dumps(result, sort_keys=True))
