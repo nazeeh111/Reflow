@@ -16,7 +16,7 @@ from pathlib import Path
 from . import __version__, agent, client, conformance, guidance
 from .engine import worker, executable, check_tuning, select_backend
 from .models import CATALOG, MiB, Library, private_dir, token, digest
-from .plan import Workload, available_ram, gpu_info, local_plan
+from .plan import UNAVAILABLE, Workload, available_ram, gpu_info, local_plan
 from .server import Gateway, endpoint, serve
 
 
@@ -111,7 +111,14 @@ def parser():
     add.add_argument("--sha256", required=True)
     add.add_argument("--accept-license", required=True, metavar="LICENSE_ID")
     for verb in ("compare", "plan", "fetch", "serve", "calibrate", "chat", "connect"):
-        cmd = commands.add_parser(verb)
+        if verb in ("compare", "plan"):
+            label = "compare the catalog" if verb == "compare" else "check one model"
+            cmd = commands.add_parser(
+                verb, help=f"{label} against a local memory budget",
+                description=(f"Offline estimate to {label}. Signed margins are bytes after reserves. "
+                             "The slot and context limits each change one input at a time."))
+        else:
+            cmd = commands.add_parser(verb)
         if verb != "compare":
             cmd.add_argument("name", **({"choices": sorted(CATALOG)} if verb == "fetch" else {}))
         if verb in ("compare", "plan", "fetch", "serve", "calibrate"):
@@ -125,8 +132,8 @@ def parser():
             cmd.add_argument("--portable",action="store_true",
                              help="explicitly use the bundled llama.cpp CPU worker on the same weights")
         if verb in ("compare","plan"):
-            cmd.add_argument("--ram-mib", type=int)
-            cmd.add_argument("--vram-mib", type=int)
+            cmd.add_argument("--ram-mib", type=int, help="override available host RAM, before reserve")
+            cmd.add_argument("--vram-mib", type=int, help="override free CUDA memory, before reserve")
         if verb in ("fetch", "serve"):
             cmd.add_argument("--allow-unknown", action="store_true", help="allow missing memory telemetry only")
         if verb == "fetch":
@@ -183,6 +190,11 @@ def dispatch(a):
         vram = None if a.vram_mib is None else a.vram_mib * MiB
         if a.device == "cuda" and vram is None:
             vram = (gpu_info() or {}).get("free")
+        # Freeze missing readings too. Retrying per model would compare different snapshots.
+        if ram is None:
+            ram = UNAVAILABLE
+        if vram is None:
+            vram = UNAVAILABLE
         plans = [describe(home, name, work, a.device, ram, vram) for name in CATALOG]
         return emit(guidance.compare(plans, work, a.device))
     if a.cmd == "plan":
