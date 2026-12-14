@@ -8,6 +8,32 @@ from research import cpu_replication as rep
 
 
 class IndependentMixes(unittest.TestCase):
+    def test_archived_draw_cannot_authorize_other_ledgers(self):
+        original=rep.ROOT/"evidence/mac/replication"
+        self.assertEqual(len(rep.excluded(archive=True)),6)
+        self.assertEqual(len(rep.excluded()),22)
+        plan,seeds=rep.read_draw(original/"draw.jsonl")
+        for seed in seeds:
+            self.assertFalse(rep.register(rep.excluded(),seed))
+        self.assertNotEqual(rep.settings()["sources"]["analyze.py"],plan["settings"]["sources"]["analyze.py"])
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp)
+            for source in original.glob("*.jsonl"):
+                (folder/source.name).write_bytes(source.read_bytes())
+            rep.read_draw(folder/"draw.jsonl")
+            altered=folder/"panel-2.jsonl"
+            altered.write_bytes(altered.read_bytes()+b" ")
+            with self.assertRaisesRegex(ValueError,"original ledgers"):
+                rep.read_draw(folder/"draw.jsonl")
+            altered.write_bytes((original/altered.name).read_bytes())
+            f=folder/"draw.jsonl"
+            entries=list(map(json.loads,f.read_bytes().splitlines()))
+            entries[0]["plan"]["settings"]["sources"]["analyze.py"]="a"*64
+            entries[0]["id"]=rep.identity(entries[0]["plan"])
+            f.write_text("".join(json.dumps(r)+"\n" for r in entries))
+            with self.assertRaisesRegex(ValueError,"settings changed"):
+                rep.read_draw(f)
+
     def test_draw_before_measurement_and_no_repeated_panel(self):
         seen=rep.excluded()
         self.assertIn(rep.identity(rep.replay_cpu.workload(10)),seen)

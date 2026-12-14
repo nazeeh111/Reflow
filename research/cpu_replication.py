@@ -17,13 +17,19 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = ("replay", "clean-mixed", "recheck", "candidate")
 POLICIES = ("serial", "batched", "prefix", "chunked")
 ROUNDS = 8
+# Original release evidence predates the stricter CPU reader. Preserve the
+# recorded analysis and recorder identities. Recheck all rows with today's
+# reader, and only accept the historical plan with its two original files.
+ARCHIVED_DRAW = "bdc40bb07c1c8d8ecbeec46d99883e96e790765c4a74a06329c07f3e80504ee1"
+ARCHIVED_PANELS = ("07faa55d461b6007d569d55a14ab080dd14b877421af04c2ead47819373a9fca",
+                   "6ca57c85d618d6156cf1e3b842fcedfb85d960d4b5e4a8a35201d95b1afa6333")
 
 
 def mixes(seed):
     return [identity(replay_cpu.workload(seed + i)) for i in range(ROUNDS)]
 
 
-def excluded():
+def excluded(*, archive=False):
     prior = {identity(replay_cpu.workload(10))}
     for name in PREVIOUS:
         path = ROOT / f"evidence/mac/{name}.jsonl"
@@ -31,6 +37,14 @@ def excluded():
             if "workload" in row:
                 require(row["id"] == identity(row["workload"]), "prior workload has changed")
                 prior.add(row["id"])
+    if not archive:
+        for n, digest in enumerate(ARCHIVED_PANELS, 1):
+            path = ROOT / f"evidence/mac/replication/panel-{n}.jsonl"
+            require(file_hash(path) == digest, "changed prior panel")
+            for row in map(json.loads, path.read_bytes().splitlines()):
+                if "workload" in row:
+                    require(row["id"] == identity(row["workload"]), "prior workload has changed")
+                    prior.add(row["id"])
     return prior
 
 
@@ -76,9 +90,16 @@ def freeze(folder, probe, hardware):
 
 def read_draw(path):
     header, *rows = map(json.loads, path.read_bytes().splitlines())
-    cfg = settings()
     plan = header["plan"]
-    require(identity(plan) == header["id"] and plan["settings"] == cfg, "settings changed")
+    if file_hash(path) == ARCHIVED_DRAW:
+        for n, expected in enumerate(ARCHIVED_PANELS, 1):
+            require(file_hash(path.with_name(f"panel-{n}.jsonl")) == expected,
+                    "historical draw requires both original ledgers")
+        cfg = plan["settings"]
+        require(cfg["exclusions"] == sorted(excluded(archive=True)), "prior exclusions changed")
+    else:
+        cfg = settings()
+    require(identity(plan) == header["id"] and identity(plan["settings"]) == identity(cfg), "settings changed")
     seen = set(cfg["exclusions"])
     seeds = []
     for row in rows:

@@ -155,6 +155,19 @@ class Workload:
                 raise ValueError(f"workload value {n} outside {low}..{high}")
 
 
+def _largest(low, high, fits):
+    """Largest feasible integer for a monotone capacity constraint, or zero."""
+    best = 0
+    while low <= high:
+        middle = (low + high) // 2
+        if fits(middle):
+            best = middle
+            low = middle + 1
+        else:
+            high = middle - 1
+    return best
+
+
 def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_bytes=0):
     """Treat RAM and VRAM as independent, never count unified memory twice."""
     for n in (ram, vram, disk):
@@ -184,29 +197,34 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
     required = weights + kv + recurrent + workspace + startup
     need_ram = required if device != "cuda" else weights + 512 * MiB
     need_vram = required if device == "cuda" else 0
+    ram_margin = None if ram is None else ram - need_ram - work.reserve
+    vram_margin = None
+    if device == "cuda" and vram is not None:
+        vram_margin = vram - need_vram - max(256 * MiB, work.reserve // 2)
     reasons, unknown = [], []
     if work.context > spec["context"]:
         reasons.append("context exceeds the model limit")
-    if ram is None:
+    if ram_margin is None:
         unknown.append("available RAM unavailable")
-    elif need_ram + work.reserve > ram:
+    elif ram_margin < 0:
         reasons.append("RAM or host reserve exceeded")
     elif (device == "cpu" and spec.get("engine") == "magnitude"
           and spec.get("sha256") == CATALOG["qwen35-08b"]["sha256"]
-          and ram - need_ram - work.reserve < 256 * MiB and platform.system() == "Darwin"):
+          and ram_margin < 256 * MiB and platform.system() == "Darwin"):
         # Launches and refusals overlapped at 38–182 MiB of apparent margin
         # on small Apple Silicon hosts. This uncertainty is not an additional
         # allocation. Keep it out of the byte total and the portable path.
         unknown.append(MAC_MARGIN_REASON)
     if device == "cuda":
-        if vram is None:
+        if vram_margin is None:
             unknown.append("available VRAM unavailable")
-        elif need_vram + max(256 * MiB, work.reserve // 2) > vram:
+        elif vram_margin < 0:
             reasons.append("VRAM or display reserve exceeded")
     if type(partial_bytes) is not int or not 0 <= partial_bytes <= weights:
         raise ValueError("invalid partial file size")
     additional = weights - partial_bytes
-    if disk is not None and disk < additional:
+    disk_margin = None if disk is None else disk - additional
+    if disk_margin is not None and disk_margin < 0:
         reasons.append("insufficient disk space")
     return {"kind": "estimate", "device": device, "workload": asdict(work),
             "fit": "over-budget" if reasons else "unknown" if unknown else "likely",
@@ -214,6 +232,7 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
             "workspace": workspace + startup, "startup_allowance": startup,
             "ram_without_startup_allowance": need_ram - startup,
             "ram_needed": need_ram, "vram_needed": need_vram,
+            "ram_margin": ram_margin, "vram_margin": vram_margin, "disk_margin": disk_margin,
             "ram_available": ram, "vram_available": vram, "disk_available": disk,
             "disk_needed": additional if disk is not None else 0, "partial_bytes": partial_bytes,
             "calibration": None, "speed_prediction": None,
@@ -230,14 +249,17 @@ def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *,
         vram = (gpu_info() or {}).get("free")
     free = shutil.disk_usage(home).free if download else None
     result = estimate(spec, work, ram, vram, device, free, partial_bytes=partial_bytes)
-    # Use the same readings, device, context and reserve at every slot count.
-    # This is a memory limit only. A higher count may be slower on a real CPU.
-    result["estimated_slot_limit"] = None
-    if result["fit"] != "unknown" and ram is not None and (device != "cuda" or vram is not None):
-        limit = 0
-        for count in range(1, 33):
-            if estimate(spec, replace(work, concurrency=count), ram, vram, device)["fit"] != "likely":
-                break
-            limit = count
-        result["estimated_slot_limit"] = limit
+    result["estimated_slot_limit"] = result["estimated_context_limit"] = None
+    if ram is None or (device == "cuda" and vram is None) or MAC_MARGIN_REASON in result["reasons"]:
+        return result
+
+    # Each limit varies just one input. Storage is a separate constraint.
+    # Holding prefill fixed keeps both searches monotone across KV page steps.
+    def fits(**changes):
+        other = replace(work, **changes)
+        return estimate(spec, other, ram, vram, device)["fit"] == "likely"
+
+    result["estimated_slot_limit"] = _largest(1, 32, lambda n: fits(concurrency=n))
+    result["estimated_context_limit"] = _largest(
+        max(128, work.prefill), min(1 << 20, spec["context"]), lambda n: fits(context=n))
     return result

@@ -58,6 +58,7 @@ def compare(plans, work: Workload, device):
     choices = []
     for plan in plans:
         choices.append({k:plan.get(k) for k in (
+            "estimated_context_limit","ram_margin","vram_margin","disk_margin",
             "name","engine","sha256","license","fit","reasons","ram_needed","vram_needed","disk_needed",
             "estimated_slot_limit","worker_sha256","agent_observation","tool_observation","calibration")})
     matched = (device == "cpu" and work.context == 32768 and work.concurrency == 1 and work.prefill == 256)

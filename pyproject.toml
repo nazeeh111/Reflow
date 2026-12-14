@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=70"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,13 @@ name = "reflow-local"
 version = "0.1.0"
 description = "Run local inference for coding agents under explicit memory limits"
 requires-python = ">=3.11"
-license = {file = "LICENSE"}
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = []
+
+[project.urls]
+Source = "https://github.com/nazeeh111/Reflow"
+Documentation = "https://github.com/nazeeh111/Reflow/blob/main/docs/INSTALL.md"
 
 [project.scripts]
 reflow = "reflow.cli:main"
