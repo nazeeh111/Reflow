@@ -54,5 +54,15 @@ fn reflow_selection_visibility() {
             mode != "automatic" && (original || !parallel),
             "{endpoint} {mode}"
         );
+        // A second offered function keeps the instruction, including when a
+        // named choice narrows the list back to one at render time.
+        if mode == "mandatory" {
+            let mut multiple = input.clone();
+            let mut extra = multiple.tools[0].clone();
+            extra["function"]["name"] = json!("second");
+            multiple.tools.push(extra);
+            let prompt = bundle.render_prompt(&multiple, &TemplateSelection::default()).unwrap();
+            assert!(prompt.contains(instruction), "{endpoint} multiple");
+        }
     }
 }

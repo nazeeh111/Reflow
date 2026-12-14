@@ -79,3 +79,11 @@ An independent reviewer reconstructed all 864 wire digests from the seeds and re
 The reviewer demonstrated three ways a malformed stream could pass the old decoder. The [new checks](../tests/test_unambiguous_results.py) reject terminal item type changes, repeated JSON fields and duplicate stream endings. The older ledgers retained normalized calls. They cannot establish whether any of those wire errors occurred. The historical totals use the grader frozen for those jobs.
 
 The [separate instruction study](../research/SELECTION.md) permits ties on larger controls. The original scorer incorrectly required positive effects on every model. The corrected version requires positive intervals on both 0.8B panels and checks the larger models for losses. It also compares automatic call arguments and checks for repeated bodies across panels.
+
+## Ordered tool calls
+
+A fresh reviewer reconstructed all 1,728 [instruction study](tool-instruction.md) offers and independently checked the two-call results against every ordered resample of six rounds. All 90 recovered answers had previously stopped after the correct first lookup. Automatic calls and both larger controls retained their scores.
+
+The review found that the Mac installer always tested a smaller context where the new instruction rule was inactive. Both 0.8B workers now require three complete rounds at 4,096 tokens, one slot and 256 prefill tokens on every platform. An old capacity refusal remains in the historical report. The release validator rejects that outcome for new installers. The native build cache now includes the route fixture, verifier and request constructor.
+
+The installed checks compare decoded answers before and after a stream interruption. The separate CPU replay compares prefill and decode interruptions with fresh processes. The installed Magnitude test also checks both phases using progress events and separate cache partitions. The portable API check observes a streamed decode interruption.

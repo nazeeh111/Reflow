@@ -1,5 +1,7 @@
 # Which worker followed ordered tool requests?
 
+This measures the earlier worker. Read the [follow-up instruction study](tool-instruction.md) for the 4,096-token, one-slot CPU setting in the release.
+
 **Use Portable CPU for the tested two-call setup with the pinned 0.8B file.** When callers required a function and asked for two lookups in order, llama.cpp passed all 18 first requests in each job. The original Magnitude route stopped after one on all 18 in each. Repeating the requests gave the same totals. This result concerns one type of request with one tool. It says nothing about the quality of a full Codex session or a serving speedup.
 
 [Protocol](../research/TOOL_ORDER.md) · [Frozen source](https://github.com/nazeeh111/Reflow/commit/da9b1552cfab4cc1eea6c0ec7bebb2224a6d51d5) · [First job](https://github.com/nazeeh111/Reflow/actions/runs/49022775150/job/150788103815) · [Second job](https://github.com/nazeeh111/Reflow/actions/runs/49022777767/job/150788109334)

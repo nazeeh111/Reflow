@@ -9,7 +9,7 @@ on:
         default: all
   push:
     branches: [main]
-    paths: ['.github/workflows/native.yml', 'runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py']
+    paths: ['.github/workflows/native.yml', 'runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py', 'research/build_instruction.py', 'research/selection_test.rs', 'reflow/protocols.py']
 permissions:
   contents: read
 
@@ -53,7 +53,7 @@ jobs:
           path: |
             reflow/bin
             build/stock-magnitude-engine
-          key: workers-v2-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py') }}
+          key: workers-v2-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py', 'research/build_instruction.py', 'research/selection_test.rs', 'reflow/protocols.py') }}
       - name: Build pinned workers
         if: steps.enabled.outputs.build == 'true' && steps.workers.outputs.cache-hit != 'true'
         run: |
@@ -97,5 +97,7 @@ jobs:
         run: |
           cd build/magnitude
           git apply ../../runtime/reflow.patch
-          cd inference
+          cd ../..
+          python -m research.build_instruction --verify-production
+          cd build/magnitude/inference
           cargo test --release --locked --target-dir ../../magnitude-target -j 3 -p magnitude-serving -p magnitude-scheduler --lib

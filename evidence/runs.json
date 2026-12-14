@@ -368,6 +368,42 @@
     "outcome": "failure",
     "artifact": "observations.jsonl"
   },
+  "serving/selection-08b-a.jsonl": {
+    "sha256": "6531a0c7a7677ee54a9859f0c4108f9521710ee24f333a2a95c762ea8fd49d10",
+    "records": 20,
+    "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+    "run": 49027284115,
+    "job": 150817987241,
+    "outcome": "success",
+    "artifact": "selection.jsonl"
+  },
+  "serving/selection-08b-b.jsonl": {
+    "sha256": "7c1774b626dc00410dc16e80a577ca26d9b16cab25b866cf7f851e8b5448c952",
+    "records": 20,
+    "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+    "run": 49027284115,
+    "job": 150817987302,
+    "outcome": "success",
+    "artifact": "selection.jsonl"
+  },
+  "serving/selection-2b.jsonl": {
+    "sha256": "b25b36b8ddaf59342a55e27449a93819a4352c50ad76f510716e15c7d09b0382",
+    "records": 20,
+    "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+    "run": 49027284115,
+    "job": 150817987236,
+    "outcome": "success",
+    "artifact": "selection.jsonl"
+  },
+  "serving/selection-4b.jsonl": {
+    "sha256": "832ea7e10e7dbb32cecdb1cf5211119714bfe4dec63c1aaac206b390130d70e7",
+    "records": 20,
+    "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+    "run": 49027284115,
+    "job": 150817987239,
+    "outcome": "success",
+    "artifact": "selection.jsonl"
+  },
   "serving/short-trace.jsonl": {
     "sha256": "0874b8e393058cec6957bb4bf5a9641b98b7f82995c3b94f715d8ff769f80d81",
     "records": 8,

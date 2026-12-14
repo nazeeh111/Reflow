@@ -26,15 +26,24 @@ def observation(sha):
     return info
 
 
+def tested_tool_profile(spec, work, device):
+    """Enable the measured instruction change only on its pinned CPU workload."""
+    return (device=="cpu" and spec.get("engine")=="magnitude" and spec.get("sha256")==ORDERED
+            and (work.context,work.concurrency,work.prefill)==(4096,1,256))
+
+
 def tool_observation(spec, work, device):
     """A task-specific compatibility observation, independent of Codex and fit."""
     if (device!="cpu" or spec["sha256"]!=ORDERED or spec["engine"] not in ("magnitude","llama")
             or (work.context,work.concurrency,work.prefill)!=(4096,1,256)):
         return None
-    portable = spec["engine"]=="llama"
-    summary = ("Portable CPU passed the two-call test. No Codex file trial." if portable else
-               "Magnitude missed the second call. Check Portable CPU.")
-    return dict(summary=summary,engine=spec["engine"],first_pass=[18,18] if portable else [0,0],
+    if tested_tool_profile(spec,work,device):
+        return dict(summary="Magnitude passed both two-call panels with the required grammar.",
+                    engine="magnitude",first_pass=[18,18],requests_per_job=18,distinct_prompts=12,
+                    scope="Required two-call lookups in two CPU research builds. No speed or Codex claim.",
+                    source="docs/tool-instruction.md")
+    summary = "Portable CPU passed the two-call test. No Codex file trial."
+    return dict(summary=summary,engine=spec["engine"],first_pass=[18,18],
                 requests_per_job=18,distinct_prompts=11,
                 scope="Required two-call lookups on two Linux CPU hosts. No speed or Codex claim.",
                 source="docs/tool-choice.md")

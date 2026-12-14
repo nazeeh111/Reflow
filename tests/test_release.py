@@ -9,9 +9,15 @@ from tools.release import WORKERS, PROBES, receipt, verify_tag, NAMES, assemble,
 
 
 def records():
-    return {key:dict(weights=CATALOG[key.split("/")[0]]["sha256"],worker="e"*64,context=4096,
+    data = {key:dict(weights=CATALOG[key.split("/")[0]]["sha256"],worker="e"*64,context=4096,
                      prefill=256,concurrency=1,rounds=[dict.fromkeys(PROBES,"pass") for i in range(3)])
             for key in WORKERS}
+    ref = dict(sha256="d"*64,completion_tokens=4,prompt_tokens=25)
+    data["qwen35-08b/magnitude"]["integrity"] = dict(reference=ref,rows=[
+        dict(phase=phase,cancellations=1,result=dict(ref),
+             observed=dict(prefill=256,prompt=800) if phase=="prefill" else dict(visible_chunks=2))
+        for phase in ("prefill","decode")*3])
+    return data
 
 
 class Release(unittest.TestCase):
@@ -23,11 +29,23 @@ class Release(unittest.TestCase):
         data = records()
         native, portable = "qwen35-08b/magnitude","qwen35-08b/llama"
         data[native]["rounds"][0]["chat.tools"] = "second lookup missing"
-        self.assertEqual(check(data)["checks"],data)
+        for file in (linux,mac):
+            with self.assertRaises(ValueError):
+                check(data,file)
+        data[native].update(context=1024,prefill=16)
+        for file in (linux,mac):
+            with self.assertRaises(ValueError):
+                check(data,file)
+        for worker in (native,portable):
+            data = records()
+            data[worker].update(context=1024,prefill=16)
+            with self.assertRaises(ValueError):
+                check(data,mac)
+        data = records()
         data[native] = "unqualified for capacity"
-        self.assertEqual(check(data,mac)["checks"][native],"unqualified for capacity")
-        with self.assertRaises(ValueError):
-            check(data)
+        for file in (linux,mac):
+            with self.assertRaises(ValueError):
+                check(data,file)
         for change in (lambda d: d.pop(native), lambda d: d[portable]["rounds"].pop(),
                        lambda d: d[native]["rounds"][0].pop("messages.cancel"),
                        lambda d: d[native].update(weights="a"*64), lambda d: d[native].update(context=128),
@@ -38,6 +56,30 @@ class Release(unittest.TestCase):
             change(trial)
             with self.assertRaises(ValueError):
                 check(trial)
+
+    def test_installed_interruption_requires_observed_boundary_and_exact_follow_up(self):
+        from unittest.mock import patch
+        from tools.installed import interruption_checks
+        from tools.release import verify_integrity
+        valid=records()["qwen35-08b/magnitude"]["integrity"]
+        counters=[dict(counters=dict(cancelled=n)) for i in range(6) for n in (i,i+1)]
+        with patch("tools.installed.status_at",side_effect=counters), \
+             patch("tools.installed.check_completion",return_value=valid["reference"]) as complete, \
+             patch("tools.installed.interrupt",side_effect=[r["observed"] for r in valid["rows"]]) as stop:
+            actual=interruption_checks(1234,"fake","qwen35-08b")
+        self.assertEqual(actual,valid)
+        salts=[c.args[2]["cache_salt"] for c in complete.call_args_list]
+        self.assertEqual(len(set(salts)),7)
+        self.assertEqual(salts[1:],[c.args[2]["cache_salt"] for c in stop.call_args_list])
+        verify_integrity(actual)
+        for edit in (lambda rows: rows.pop(),lambda rows: rows[0].update(cancellations=0),
+                     lambda rows: rows[1]["observed"].update(visible_chunks=1),
+                     lambda rows: rows[2]["observed"].update(prefill=800),
+                     lambda rows: rows[5]["result"].update(sha256="f"*64)):
+            test=records()["qwen35-08b/magnitude"]["integrity"]
+            edit(test["rows"])
+            with self.assertRaises(ValueError):
+                verify_integrity(test)
 
     def test_no_logging_model_output_or_ambiguous_interrupts(self):
         row = dict(wire="chat",check="cancel",passed=True,observed_cancellations=1,private="omit")

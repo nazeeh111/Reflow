@@ -1,7 +1,7 @@
 Reflow
 Copyright 2026 Reflow contributors
 
-The runtime overlay modifies the standalone Magnitude engine CLI,
+The runtime overlay modifies Magnitude's CLI, CPU pool and chat adapters,
 Copyright Magnitude contributors, Apache License 2.0.
 https://github.com/magnitudedev/magnitude
 The CPU fallback modifies llama.cpp, Copyright the ggml authors,

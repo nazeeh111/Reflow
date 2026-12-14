@@ -71,7 +71,7 @@ class InstalledChecks(unittest.TestCase):
         checks = []
         for asset, result in report["installers"].items():
             receipt(report["source"],report["build"],asset,result["sha256"],
-                    report["verification_run"],result["checks"])
+                    report["verification_run"],result["checks"],historical=True)
             for worker,v in result["checks"].items():
                 if asset.endswith("macos.pkg") and worker=="qwen35-08b/magnitude":
                     self.assertEqual(v,"unqualified for capacity")
@@ -91,7 +91,7 @@ class InstalledChecks(unittest.TestCase):
         self.assertEqual(len(report["installers"]),3)
         for name,item in report["installers"].items():
             receipt(report["source"],report["build"],name,item["sha256"],
-                    report["verification_run"],item["checks"])
+                    report["verification_run"],item["checks"],historical=True)
             rows=item["checks"]
             self.assertEqual(rows["qwen35-08b/llama"]["weights"],rows["qwen35-08b/magnitude"]["weights"])
             self.assertEqual(rows["qwen35-08b/llama"]["context"],rows["qwen35-08b/magnitude"]["context"])

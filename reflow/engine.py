@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from .models import Library, atomic_write, private_dir, regular, token
+from .guidance import tested_tool_profile
 
 
 def executable(engine, directory=None):
@@ -66,6 +67,8 @@ def launch(home, info, work, device, key_path, port, bin_dir=None, threads=None,
             raise ValueError("Magnitude uses one worker pool. Use --threads only.")
         env.update(REFLOW_WORKER_KEY=key_path.read_text("ascii").strip(),
                    REFLOW_CONVERSATIONS=str(work.concurrency))
+        if tested_tool_profile(info,work,device):
+            env["REFLOW_SINGLE_FUNCTION_GRAMMAR"] = "1"
         if threads:
             env["REFLOW_CPU_WORKERS"] = str(threads)
         cache = private_dir(home / "kernels")

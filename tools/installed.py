@@ -18,6 +18,7 @@ from reflow.client import status_at
 from reflow.models import CATALOG, digest
 from reflow.plan import MAC_MARGIN_REASON
 from research.conformance import replay
+from research.direct_integrity import check_completion, interrupt, request_body
 from tools.live import get
 from tools.release import receipt
 
@@ -91,10 +92,12 @@ def workload_options(launch, name, platform, portable=False):
     options = ["--context","4096","--concurrency","1"]
     profiles = [options]
     if platform == "darwin" and (name == "qwen35-08b" or name == "qwen3-06b"):
-        # Match both 0.8B workers on a small seven-GB Mac. The fallback
-        # profile for Qwen3 is conditional. Never override physical readings.
-        small = ["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"]
-        profiles = [small] if name == "qwen35-08b" else profiles+[small]
+        # Both 0.8B routes must exercise the release profile. Keep the
+        # measured reserve and the planner's additional Mac margin check.
+        if name == "qwen35-08b":
+            profiles = [options + ["--prefill","256","--reserve-mib","384"]]
+        else:
+            profiles.append(["--context","1024","--concurrency","1","--prefill","16","--reserve-mib","384"])
     for options in profiles:
         plan = json.loads(launch("plan",name,*options,*(["--portable"] if portable else [])))
         print("Preflight",platform,name,options,plan["fit"],"needed",plan["ram_needed"],
@@ -129,6 +132,27 @@ def results_of_round(results):
                     and result["failure"] == "ValueError", "unexpected protocol failure")
             checks[key] = "second lookup missing"
     return checks
+
+
+def interruption_checks(port, key, name):
+    """Use distinct prompt-cache partitions on the installed Magnitude worker."""
+    base = "Local test. " * 65
+    follow = base + "Write only the numbers from 1 through 5 separated by commas."
+    reference = check_completion(port, key, request_body(name, follow, "reference"))
+    rows = []
+    for i in range(3):
+        for phase, suffix in (("prefill", "Check every number. " * 450 + "What is 12 plus 13?"),
+                              ("decode", "Count from one to a hundred in words.")):
+            # Share a partition only between the interruption and its follow-up.
+            salt = f"installed-{i}-{phase}"
+            before = status_at(port,key)["counters"]["cancelled"]
+            point = interrupt(port, key, request_body(name, base + suffix, salt), phase)
+            actual = check_completion(port, key, request_body(name, follow, salt))
+            count = status_at(port,key)["counters"]["cancelled"] - before
+            require(count == 1 and actual == reference, "interruption or follow-up mismatch")
+            rows.append(dict(phase=phase, observed=point, result=actual, cancellations=count))
+            print("Installed interruption", i, phase, point, actual, flush=True)
+    return dict(reference=reference, rows=rows)
 
 
 def exercise(cmd, directory, env, name, portable=False):
@@ -204,6 +228,9 @@ def exercise(cmd, directory, env, name, portable=False):
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
         print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
+        extra = {}
+        if engine == "magnitude":
+            extra["integrity"] = interruption_checks(port, key, name)
         rounds = []
         for attempt in range(3):
             print("Mixed suite",sys.platform,name,attempt+1,flush=True)
@@ -232,12 +259,7 @@ def exercise(cmd, directory, env, name, portable=False):
                 else:
                     failures.append((result["wire"],result["check"],result["failure"],result["reason"]))
             print("Installed outcomes", sys.platform, name, state["worker_sha256"], failures, flush=True)
-            # The small Qwen3.5 model failed the same two-lookup question in
-            # development. Record each wrong answer. Missing or malformed events,
-            # bad IDs or an unexpected event order must still fail the installer.
-            errors = [f for f in failures if not (name == "qwen35-08b" and engine == "magnitude" and
-                      f[1:] == ("tools","ValueError","second lookup missing"))]
-            require(not errors, "installed interoperability failure")
+            require(not failures, "installed interoperability failure")
             rounds.append(results_of_round(report["results"]))
         if engine == "magnitude" or portable:
             check = json.loads(launch("calibrate", name, *workload, "--port", str(port), "--rounds", "2"))
@@ -255,7 +277,7 @@ def exercise(cmd, directory, env, name, portable=False):
             worker.wait(timeout=30)
     return home, dict(weights=info[0]["sha256"], worker=cli_binary["sha256"],
                       context=plan["workload"]["context"], prefill=plan["workload"]["prefill"],
-                      concurrency=plan["workload"]["concurrency"], rounds=rounds)
+                      concurrency=plan["workload"]["concurrency"], rounds=rounds, **extra)
 
 
 def main():
@@ -292,13 +314,7 @@ def main():
             if portable_first:
                 print("Checking explicit same-model portable CPU route",flush=True)
                 check(model, portable=True)
-            try:
-                check(model)
-            except CapacityRefusal as exc:
-                if sys.platform != "darwin" or model != "qwen35-08b":
-                    raise
-                checks["qwen35-08b/magnitude"] = "unqualified for capacity"
-                print("UNQUALIFIED Magnitude on this host",str(exc),flush=True)
+            check(model)
             if model=="qwen35-08b" and not portable_first:
                 # Independent CPU path. Use identical weights and require
                 # startup, authentication, replay and reversible setup.

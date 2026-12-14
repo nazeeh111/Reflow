@@ -44,7 +44,7 @@ git status --porcelain
 
 The replay sends three waves of three requests. Each wave covers all three APIs with one text, one constrained object and one ordered tool request. The roles rotate across the APIs. The cancellation checks then run one at a time. Each requires an exact initial answer, a disconnect after visible text, exactly one observed cancellation, and equality of the next answer with the initial one. Keep the complete JSON, including failures, queue times when the response header was received and elapsed time from each wave's scheduled start. A worker change or missed control fails the command. The protocol replay does not score comparative performance.
 
-To exercise the primary Magnitude worker, repeat preparation and serving for a Qwen3.5 catalog entry. The 0.8B model missed the second call through Magnitude. Check the same file separately with `--portable` on both `plan` and `serve`. A model error is reported as a failure. Do not substitute an easier model to turn the result green.
+To exercise the primary Magnitude worker, repeat preparation and serving for a Qwen3.5 catalog entry. The [0.8B instruction change](tool-instruction.md) is limited to the pinned CPU file with 4,096 context tokens, one slot and a prefill of 256 tokens. Check the same file separately with `--portable` on both `plan` and `serve`. A model error is reported as a failure. Do not substitute an easier model to turn the result green.
 
 ## Linux paired comparisons
 
@@ -62,6 +62,8 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-pairs`, `codex-check` | `qwen35-4b` | Do worker choice and calculation instructions separately affect task success? |
 | `codex-code` | `qwen35-4b` | Can the disconnected client [diagnose a boundary bug](../research/CODE.md) by reading code and running its reproducer? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
+
+Use the [pinned study revision](https://github.com/nazeeh111/Reflow/tree/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) if you need the original application behavior for the worker comparison. The [paired instruction test](../.github/workflows/selection.yml) isolates the earlier instruction from its experimental replacement.
 
 The [coding exercise](code-tasks.md) includes all failed launches and incomplete responses. Use `codex-code` to compare both engines. A separate `codex-format` job with `qwen35-4b` uses the same Reflow worker for both prompt variants. Both retain the original exact answer requirement.
 

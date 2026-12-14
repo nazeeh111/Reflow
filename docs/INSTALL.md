@@ -8,7 +8,7 @@ The preview includes two native workers. The app needs Python 3.11 or newer. The
 
 Download the installer, `SHA256SUMS`, `CHECKS.json` and `SOURCE.txt` from the same release. Compare the source revision to the GitHub tag. Compare the entire file hash below with the entry in `SHA256SUMS`. The installers are unsigned and the macOS package is not notarized. A matching hash detects an altered download. It does not replace platform signing or verification of the release publisher. Respect device policy. Build from the [locked sources](../runtime/README.md) if you cannot run unsigned software.
 
-The checksum list also covers `CHECKS.json`. That file binds the installer digest to the source revision and the two GitHub Actions run numbers for building and verifying it. It lists the weight and worker hashes, context, prefill, concurrency and three mixed rounds per tested path. Each cancellation pass requires one observed interruption and an unchanged follow-up result. A missing second lookup is a failed model answer. A worker marked `unqualified for capacity` did not complete that test.
+The checksum list also covers `CHECKS.json`. That file binds the installer digest to the source revision and the two GitHub Actions run numbers for building and verifying it. It lists the weight and worker hashes, context, prefill, concurrency and three mixed rounds per tested path. Each cancellation pass requires one observed interruption and an unchanged follow-up result. A missing second lookup is a failed model answer. A capacity refusal or missed call stops release qualification.
 
 To inspect the evidence offline, download the optional `RESULTS.html` and check its digest on the same list. Open the file in a browser and select the scenario and phase. All tables are embedded. The report uses no scripts or network requests.
 
@@ -57,26 +57,26 @@ Open Reflow from the application menu, or use `reflow desktop`. Remove the packa
 Use the same context and concurrency throughout. The context includes output. The default listener is authenticated IPv4 loopback on port 9527. CPU is the default device on every platform.
 
 ```sh
-reflow plan qwen35-08b --context 4096 --concurrency 2
+reflow plan qwen35-08b --context 4096 --concurrency 1
 reflow catalog
 reflow compare --context 32768 --concurrency 1
 ```
 
-The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The [original coding exercise](code-tasks.md) yielded no exact answer in 32 Reflow attempts, including timeouts. The 0.8B model missed the second call on all three APIs through Magnitude. The [installed Portable CPU worker](validation.md#installed-applications) passed that check on the same file. For the [two-call test](tool-choice.md) with new arguments, use Portable CPU at a 4,096-token context and one slot. For this exact CPU context, concurrency and prefill, the plan lists two-call evidence for the selected worker under `tool_observation`. This is separate from the Codex sample, local calibration and memory estimate. The desktop shows the relevant limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
+The optional comparison lists the same catalog with per-model fit and brief CPU test results. The tested Codex setup used one 32,768-token conversation on Qwen3.5 4B. Its arithmetic answers were inconsistent. The [original coding exercise](code-tasks.md) yielded no exact answer in 32 Reflow attempts, including timeouts. For ordered calls with the pinned 0.8B model, use CPU at 4,096 context tokens, one slot and 256 prefill tokens. The [instruction comparison](tool-instruction.md) found an improvement over the original Magnitude template at those settings. The [earlier worker comparison](tool-choice.md) also tested Portable CPU on the same file. For this exact CPU context, concurrency and prefill, the plan lists two-call evidence for the selected worker under `tool_observation`. This is separate from the Codex sample, local calibration and memory estimate. The desktop shows the relevant limitation before download. A blank Codex recommendation means no supported observation at those settings and capacity. It does not prevent a licensed import.
 
 Review license terms on the publisher's model page before accepting them. [0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF), [2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and [4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) use Qwen3.5 Q4_K_M in Magnitude. [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) uses Q8_0 on the portable worker. Selecting a different model changes both quality and cost. It cannot establish a serving gain.
 
 ```sh
-reflow fetch qwen35-08b --context 4096 --concurrency 2 --accept-license Apache-2.0
-reflow serve qwen35-08b --context 4096 --concurrency 2
+reflow fetch qwen35-08b --context 4096 --concurrency 1 --accept-license Apache-2.0
+reflow serve qwen35-08b --context 4096 --concurrency 1
 ```
 
 An over-budget plan stops before transfer. The engine rechecks working memory during startup. A forecast can pass while the engine refuses an allocation, especially when other programs become active. A smaller context and prefill setting can reduce working memory. If an engine refuses to start, keep the failure and recheck available capacity before retrying. At the selected context, `estimated_slot_limit` gives the largest number of requests the memory estimate allows, capped at 32. A smaller count may finish earlier on CPU. `disk_needed` is an upper bound for additional weight storage. Leave room for filesystem metadata and local kernel caches too. Choose Resume or repeat the same fetch command after an interruption. An ignored HTTP Range triggers a fresh transfer. Reflow verifies the complete file before use. If memory is unknown, determine available memory before using `--allow-unknown`. The first load can spend minutes preparing local kernels. For Magnitude, `--tuning-seconds 2` optionally limits the search portion of startup and uses a separate cache. It cannot bound total load time. Keep the server running and open another terminal.
 
 ```sh
 reflow chat qwen35-08b "Return only the digit 6."
-reflow calibrate qwen35-08b --context 4096 --concurrency 2
-reflow plan qwen35-08b --context 4096 --concurrency 2
+reflow calibrate qwen35-08b --context 4096 --concurrency 1
+reflow plan qwen35-08b --context 4096 --concurrency 1
 ```
 
 Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
@@ -128,3 +128,5 @@ For a non-loopback listener specify a numeric address, `--cert` and `--tls-key` 
 ## Data and removal
 
 The default data location is `~/.reflow` or the selected `--home`. It contains local weights, resumable partials, kernel caches, the access key and managed settings. Stop the service before moving this directory. Uninstalling the program leaves it intact. Use `reflow disconnect` before uninstalling if you want to undo the managed agent setup. Never publish this directory.
+
+For the installed Magnitude worker, the first completion supplies a reference in its own cache partition. Three pairs of probes interrupt a partial prefill and a decode with at least two visible chunks. Each interruption shares a new partition only with its follow-up. The [installer test](../tools/installed.py) requires one recorded cancellation, an identical decoded answer hash and matching prompt and completion token counts. The release report stores the observed progress and reference counts. These observations cannot establish when physical memory was freed.

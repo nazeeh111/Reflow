@@ -168,3 +168,24 @@
              template_arguments: Map::new(),
          },
          reasoning_budget: budget,
+--- a/inference/engine/chat/src/templates.rs
++++ b/inference/engine/chat/src/templates.rs
+@@ -435,7 +435,17 @@
+             }
+             _ => {}
+         }
+-        apply_tool_selection_instruction(&mut request, choice)?;
++        // Reflow: the required grammar already enforces a sole parallel function.
++        // Keep the upstream instruction for serial, filtered or untested requests.
++        let sole_parallel = matches!(choice, ToolChoice::Required | ToolChoice::Named(_))
++            && request.parallel_tool_calls
++            && names.len() == 1
++            && request.tools.len() == 1
++            && std::env::var_os("REFLOW_SINGLE_FUNCTION_GRAMMAR").as_deref()
++                == Some(std::ffi::OsStr::new("1"));
++        if !sole_parallel {
++            apply_tool_selection_instruction(&mut request, choice)?;
++        }
+         let required = matches!(
+             choice,
+             ToolChoice::Required

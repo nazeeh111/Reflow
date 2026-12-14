@@ -42,6 +42,37 @@ def pair(model="qwen35-2b",panel="control",tie=False):
 
 
 class Selection(unittest.TestCase):
+    def test_grammar_profile_does_not_follow_alias_or_environment(self):
+        import os
+        from unittest.mock import patch
+        from reflow.engine import launch
+        from reflow.plan import Workload
+        from reflow.models import CATALOG
+        from research.build_instruction import control_overlay
+        import tempfile
+        self.assertEqual(control_overlay(),t.ORIGINAL_PATCH)
+        switch="REFLOW_SINGLE_FUNCTION_GRAMMAR"
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ,{switch:"1"}), \
+             patch("reflow.engine.executable",return_value=Path("mock-engine")):
+            home=Path(root)
+            key=home/"worker.key"
+            key.write_text("0"*64)
+            info=dict(CATALOG["qwen35-08b"],name="alias")
+            self.assertEqual(info["sha256"],t.WEIGHTS)
+            def active(model,w=Workload(),device="cpu",**options):
+                return launch(home,model,w,device,key,9527,**options)[1].get(switch)
+            self.assertEqual(active(info),"1")
+            self.assertEqual(active(info,threads=2,tuning_seconds=2),"1")
+            self.assertIsNone(active(dict(info,sha256="0"*64,name="qwen35-08b")))
+            for device in ("cuda","metal"):
+                self.assertIsNone(active(info,device=device))
+            for w in (Workload(1024,1,16),Workload(4096,2),Workload(4096,1,128)):
+                self.assertIsNone(active(info,w))
+            for name in ("qwen35-2b","qwen35-4b"):
+                self.assertIsNone(active(dict(CATALOG[name],name=name)))
+            self.assertIsNone(active(dict(info,engine="llama")))
+
+
     def test_only_the_extra_sentence_is_gated(self):
         before=b"filter_names();\n"+OLD+b"select_grammar();\n"
         self.assertEqual(change(before),b"filter_names();\n"+NEW+b"select_grammar();\n")

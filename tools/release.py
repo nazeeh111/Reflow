@@ -54,7 +54,26 @@ PROBES = {f"{api}.{kind}" for api in ("chat","messages","responses")
 WORKERS = {"qwen3-06b/llama","qwen35-08b/llama","qwen35-08b/magnitude"}
 
 
-def receipt(sha, build, filename, checksum, verification_run, checks):
+def verify_integrity(data):
+    require(isinstance(data,dict) and set(data)=={"reference","rows"}, "missing integrity evidence")
+    ref, rows = data["reference"], data["rows"]
+    require(isinstance(ref,dict) and set(ref)=={"sha256","completion_tokens","prompt_tokens"}
+            and isinstance(ref["sha256"],str) and re.fullmatch("[0-9a-f]{64}",ref["sha256"])
+            and type(ref["completion_tokens"]) is int and ref["completion_tokens"] >= 2
+            and type(ref["prompt_tokens"]) is int and ref["prompt_tokens"] > 0, "invalid reference")
+    require(isinstance(rows,list) and len(rows)==6, "incomplete integrity checks")
+    for row,phase in zip(rows,("prefill","decode")*3):
+        require(isinstance(row,dict) and set(row)=={"phase","observed","result","cancellations"}
+                and row["phase"]==phase and row["result"]==ref and row["cancellations"]==1
+                and type(row["cancellations"]) is int, "interruption mismatch")
+        point = row["observed"]
+        require(isinstance(point,dict) and all(type(v) is int for v in point.values())
+                and (set(point)=={"prefill","prompt"} and 0 < point["prefill"] < point["prompt"]
+                     if phase=="prefill" else set(point)=={"visible_chunks"} and point["visible_chunks"]>=2),
+                "unobserved interruption boundary")
+
+
+def receipt(sha, build, filename, checksum, verification_run, checks, *, historical=False):
     """Validate both package identity and the exact scope of installed tests."""
     require(re.fullmatch("[0-9a-f]{40}",sha) and re.fullmatch("[0-9a-f]{64}",checksum)
             and type(build) is int and build > 0, "invalid verification receipt")
@@ -65,14 +84,19 @@ def receipt(sha, build, filename, checksum, verification_run, checks):
     for label, record in checks.items():
         model, engine = label.split("/")
         if record == "unqualified for capacity":
-            require(filename.endswith("macos.pkg") and engine == "magnitude", "unexpected capacity refusal")
+            require(historical and filename.endswith("macos.pkg") and engine == "magnitude",
+                    "unexpected capacity refusal")
             continue
-        require(isinstance(record,dict) and set(record) ==
-                {"weights","worker","context","prefill","concurrency","rounds"}, "invalid check record")
+        fields = {"weights","worker","context","prefill","concurrency","rounds"}
+        if engine == "magnitude" and not historical:
+            fields.add("integrity")
+        require(isinstance(record,dict) and set(record)==fields, "invalid check record")
+        if "integrity" in fields:
+            verify_integrity(record["integrity"])
         require(record["weights"] == CATALOG[model]["sha256"] and
                 re.fullmatch("[0-9a-f]{64}",record["worker"]), "incorrect model or worker")
         allowed = {(4096,256)}
-        if filename.endswith("macos.pkg"):
+        if filename.endswith("macos.pkg") and (historical or model == "qwen3-06b"):
             allowed.add((1024,16))
         require((record["context"],record["prefill"]) in allowed and record["concurrency"] == 1,
                 "unexpected installed workload")
@@ -80,8 +104,9 @@ def receipt(sha, build, filename, checksum, verification_run, checks):
         for outcomes in record["rounds"]:
             require(isinstance(outcomes,dict) and set(outcomes) == PROBES, "missing protocol check")
             for key, outcome in outcomes.items():
-                require(outcome == "pass" or (engine == "magnitude" and key.endswith(".tools")
-                        and outcome == "second lookup missing"), "unexpected installed failure")
+                require(outcome == "pass" or (historical and engine == "magnitude"
+                        and key.endswith(".tools") and outcome == "second lookup missing"),
+                        "unexpected installed failure")
     return dict(source=sha, build=build, asset=filename, sha256=checksum,
                 verification_run=verification_run, checks=checks)
 

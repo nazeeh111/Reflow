@@ -79,7 +79,11 @@ The [later package candidate](https://github.com/nazeeh111/Reflow/commit/482caec
 
 The [paired worker check](tool-choice.md) tested 864 requests across two CPU hosts. Portable CPU answered 432 of 432 correctly. The original Magnitude worker answered 304 of 432 correctly. Every stream completed, but 128 answers stopped after the first requested lookup. The jobs varied both tool choice and the requested number of calls. The outcome helps choose a worker for one task family. It cannot isolate a serving gain.
 
+A [second, same-engine comparison](tool-instruction.md) isolated a redundant prompt instruction. On the two 0.8B panels the number of correct, timely results rose from 182 and 160 to 216 of 216 each. Both larger controls tied without losing a correct answer. Prompt lengths and actual cache use can differ. This is an improvement on a specific tool-use task, separate from a serving performance claim.
+
 ## Installed applications
+
+The historical rehearsals below predate the 4,096-token instruction change. For the downloaded revision use the release's `CHECKS.json`. Both 0.8B workers must now complete three rounds at 4,096 tokens on every OS. A capacity refusal stops qualification.
 
 [Build](https://github.com/nazeeh111/Reflow/actions/runs/48989446377) · [Installation run](https://github.com/nazeeh111/Reflow/actions/runs/48989646753) · [Recorded checks](../evidence/installed.json) · [Recount](../tests/test_install_evidence.py)
 
@@ -91,7 +95,7 @@ This rehearsal installed the native packages built at [1eaaeb83](https://github.
 | [macOS 15 arm64](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107422) | 36/36 | 27/36 | 36/36 |
 | [Windows x64](https://github.com/nazeeh111/Reflow/actions/runs/48989646753/job/150681107437) | 36/36 | 27/36 | 36/36 |
 
-All 27 failures were the same missing second lookup through Magnitude. The grader saw the first call with the correct integer and a complete stream. The portable path passed with the identical 0.8B weight hash. For the released packages, consult the accompanying `CHECKS.json` file. It records each worker and round for those exact bytes, including any capacity refusal. These are compatibility checks, with runtime-specific prompt and decoding paths. They give no isolated speed comparison. The [installer check](../tools/installed.py) records each missed lookup even when packaging succeeds. Other protocol failures block publication. The unmodified [conformance command](REPLAY.md#live-mixed-workload-and-cancellation) fails on every missed lookup.
+All 27 failures were the same missing second lookup through Magnitude. The grader saw the first call with the correct integer and a complete stream. The portable path passed with the identical 0.8B weight hash. For the released packages, consult the accompanying `CHECKS.json` file. It records each worker and round for those exact bytes, including the workload dimensions. These are compatibility checks, with runtime-specific prompt and decoding paths. They give no isolated speed comparison. The [installer check](../tools/installed.py) now blocks publication on every missed lookup or other protocol failure. The unmodified [conformance command](REPLAY.md#live-mixed-workload-and-cancellation) fails on every missed lookup.
 
 Each test allowed one active request. Linux and Windows used a context of 4,096. The small Mac runner refused the initial 0.8B plan. Its 0.8B tests used a context of 1,024, prefill of 16 and a 384 MiB host reserve, with two threads for Magnitude. Two [earlier](https://github.com/nazeeh111/Reflow/actions/runs/48974410241) [runs](https://github.com/nazeeh111/Reflow/actions/runs/48977147464) had positive application estimates followed by a native memory refusal. [A further attempt](https://github.com/nazeeh111/Reflow/actions/runs/48981804251) encountered a change in capacity before launch. Memory fit is a forecast. A refusal cannot qualify that worker.
 

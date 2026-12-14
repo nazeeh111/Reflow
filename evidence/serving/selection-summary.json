@@ -1,0 +1,1826 @@
+{
+  "build": {
+    "binaries": {
+      "grammar": "5eefc56c42992adef5f904ec811ea7035f26d3bf6582b2373fa78ae3e7848e41",
+      "injected": "fcb7c3a4a15cf261e8faf2b6d15f3337cc6c15ec87d9636a4f1df9f41d054c59"
+    },
+    "modified": "281df43d175469055c74d62e920d4a3875433df41099610a2b442864a7b6c352",
+    "original": "007464241289aff0e82b765d6bb0214afb87bfaec1b600124f34d979dd3fd377",
+    "overlay": "9e48dc5a8fea1ca77ca27cee55349939070b8bd2366bf512505feccee8f86fec",
+    "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+    "upstream": "7b6ee6945995776aa16ea17b6eebad8363e3d0fc"
+  },
+  "controls_passed": true,
+  "hardware_payback": null,
+  "panels": {
+    "qwen35-08b/a": {
+      "automatic_differences": 0,
+      "host": "Intel(R) Xeon(R) 6975P-C",
+      "lost": 0,
+      "lost_correct": 0,
+      "primary_per_pass": {
+        "first": [
+          1.1666666666666667,
+          3
+        ],
+        "repeat": [
+          1.1666666666666667,
+          3
+        ]
+      },
+      "statistics": {
+        "accounting": {
+          "grammar": {
+            "boot_s": {
+              "max": 4.260815814000011,
+              "min": 4.25929825999998,
+              "n": 6,
+              "p50": 4.259805002000007,
+              "p95": 4.260815814000011,
+              "p99": 4.260815814000011
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 8.780426816999977,
+              "min": 0.8256139700000062,
+              "n": 216,
+              "p50": 1.725995619999992,
+              "p95": 2.713252303000104,
+              "p99": 3.747989246999964
+            },
+            "host_p99_ms": {
+              "max": 5.530814000053397,
+              "min": 2.9468970000152694,
+              "n": 12,
+              "p50": 4.816284000071391,
+              "p95": 5.530814000053397,
+              "p99": 5.530814000053397
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.342,
+              "min": 0.124,
+              "n": 216,
+              "p50": 0.161,
+              "p95": 0.235,
+              "p99": 0.288
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 1446621184,
+              "min": 1442177024,
+              "n": 12,
+              "p50": 1444622336,
+              "p95": 1446621184,
+              "p99": 1446621184
+            },
+            "unavailable": 0
+          },
+          "injected": {
+            "boot_s": {
+              "max": 230.75107091400002,
+              "min": 4.25932770999998,
+              "n": 6,
+              "p50": 4.260247128999936,
+              "p95": 230.75107091400002,
+              "p99": 230.75107091400002
+            },
+            "correct": 182,
+            "credit": 182,
+            "elapsed_s": {
+              "max": 3.9404136150000113,
+              "min": 0.8063542750001034,
+              "n": 216,
+              "p50": 1.7582511779999663,
+              "p95": 2.9659006760000466,
+              "p99": 3.6876111670001137
+            },
+            "host_p99_ms": {
+              "max": 5.355200000167315,
+              "min": 2.2793130000309247,
+              "n": 12,
+              "p50": 3.550345999997262,
+              "p95": 5.355200000167315,
+              "p99": 5.355200000167315
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.391,
+              "min": 0.131,
+              "n": 216,
+              "p50": 0.162,
+              "p95": 0.218,
+              "p99": 0.274
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 1611530240,
+              "min": 1420787712,
+              "n": 12,
+              "p50": 1445908480,
+              "p95": 1611530240,
+              "p99": 1611530240
+            },
+            "unavailable": 0
+          }
+        },
+        "automatic_differences": 0,
+        "complete": true,
+        "groups": {
+          "first-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-2": {
+            "deltas": [
+              3,
+              3,
+              0,
+              1,
+              3,
+              3
+            ],
+            "gained": 13,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 2,
+              "messages": 1,
+              "responses": 2
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              1.1666666666666667,
+              3
+            ]
+          },
+          "first-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              2
+            ],
+            "gained": 4,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 4,
+              "messages": 6,
+              "responses": 4
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              1.3333333333333333
+            ]
+          },
+          "repeat-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-2": {
+            "deltas": [
+              3,
+              3,
+              0,
+              1,
+              3,
+              3
+            ],
+            "gained": 13,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 2,
+              "messages": 1,
+              "responses": 2
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              1.1666666666666667,
+              3
+            ]
+          },
+          "repeat-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              2
+            ],
+            "gained": 4,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 4,
+              "messages": 6,
+              "responses": 4
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              1.3333333333333333
+            ]
+          }
+        },
+        "qualifies_in_this_job": true,
+        "serving_gain": false
+      }
+    },
+    "qwen35-08b/b": {
+      "automatic_differences": 0,
+      "host": "AMD EPYC 7763 64-Core Processor",
+      "lost": 0,
+      "lost_correct": 0,
+      "primary_per_pass": {
+        "first": [
+          3,
+          3
+        ],
+        "repeat": [
+          3,
+          3
+        ]
+      },
+      "statistics": {
+        "accounting": {
+          "grammar": {
+            "boot_s": {
+              "max": 6.014030968000043,
+              "min": 5.75967666300005,
+              "n": 6,
+              "p50": 5.762465255999814,
+              "p95": 6.014030968000043,
+              "p99": 6.014030968000043
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 12.559591638999962,
+              "min": 1.27875935499992,
+              "n": 216,
+              "p50": 2.656037184000013,
+              "p95": 4.272682609999947,
+              "p99": 5.756809471999986
+            },
+            "host_p99_ms": {
+              "max": 4.99671100010346,
+              "min": 3.06157200020607,
+              "n": 12,
+              "p50": 4.001128000027165,
+              "p95": 4.99671100010346,
+              "p99": 4.99671100010346
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 1.158,
+              "min": 0.165,
+              "n": 216,
+              "p50": 0.195,
+              "p95": 0.304,
+              "p99": 0.579
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 1443274752,
+              "min": 1436573696,
+              "n": 12,
+              "p50": 1439518720,
+              "p95": 1443274752,
+              "p99": 1443274752
+            },
+            "unavailable": 0
+          },
+          "injected": {
+            "boot_s": {
+              "max": 143.772101916,
+              "min": 5.759406199000068,
+              "n": 6,
+              "p50": 5.759974378999914,
+              "p95": 143.772101916,
+              "p99": 143.772101916
+            },
+            "correct": 160,
+            "credit": 160,
+            "elapsed_s": {
+              "max": 6.6171767479999914,
+              "min": 1.2800715879999416,
+              "n": 216,
+              "p50": 1.946615037999976,
+              "p95": 4.531005965999952,
+              "p99": 5.769130103999942
+            },
+            "host_p99_ms": {
+              "max": 4.24438800007465,
+              "min": 2.821083000071667,
+              "n": 12,
+              "p50": 3.651420999972288,
+              "p95": 4.24438800007465,
+              "p99": 4.24438800007465
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.356,
+              "min": 0.166,
+              "n": 216,
+              "p50": 0.195,
+              "p95": 0.301,
+              "p99": 0.335
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 1608556544,
+              "min": 1417940992,
+              "n": 12,
+              "p50": 1422307328,
+              "p95": 1608556544,
+              "p99": 1608556544
+            },
+            "unavailable": 0
+          }
+        },
+        "automatic_differences": 0,
+        "complete": true,
+        "groups": {
+          "first-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-2": {
+            "deltas": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "gained": 18,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 0,
+              "messages": 0,
+              "responses": 0
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              3,
+              3
+            ]
+          },
+          "first-mandatory-3": {
+            "deltas": [
+              0,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "gained": 10,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 1,
+              "messages": 6,
+              "responses": 1
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              1,
+              2
+            ]
+          },
+          "repeat-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-2": {
+            "deltas": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "gained": 18,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 0,
+              "messages": 0,
+              "responses": 0
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              3,
+              3
+            ]
+          },
+          "repeat-mandatory-3": {
+            "deltas": [
+              0,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "gained": 10,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 1,
+              "messages": 6,
+              "responses": 1
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              1,
+              2
+            ]
+          }
+        },
+        "qualifies_in_this_job": true,
+        "serving_gain": false
+      }
+    },
+    "qwen35-2b/control": {
+      "automatic_differences": 0,
+      "host": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "lost": 0,
+      "lost_correct": 0,
+      "primary_per_pass": {
+        "first": [
+          0,
+          0
+        ],
+        "repeat": [
+          0,
+          0
+        ]
+      },
+      "statistics": {
+        "accounting": {
+          "grammar": {
+            "boot_s": {
+              "max": 11.772366346999888,
+              "min": 11.271872351999946,
+              "n": 6,
+              "p50": 11.521262008999884,
+              "p95": 11.772366346999888,
+              "p99": 11.772366346999888
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 15.129964158999996,
+              "min": 2.0155510139998114,
+              "n": 216,
+              "p50": 4.178051971999821,
+              "p95": 6.663196337000045,
+              "p99": 10.414134808999734
+            },
+            "host_p99_ms": {
+              "max": 5.26434000005338,
+              "min": 3.2731470000726404,
+              "n": 12,
+              "p50": 3.7841349999325757,
+              "p95": 5.26434000005338,
+              "p99": 5.26434000005338
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.587,
+              "min": 0.157,
+              "n": 216,
+              "p50": 0.187,
+              "p95": 0.273,
+              "p99": 0.437
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 2221129728,
+              "min": 2188087296,
+              "n": 12,
+              "p50": 2191904768,
+              "p95": 2221129728,
+              "p99": 2221129728
+            },
+            "unavailable": 0
+          },
+          "injected": {
+            "boot_s": {
+              "max": 249.528042732,
+              "min": 11.520321710000076,
+              "n": 6,
+              "p50": 11.522194386000024,
+              "p95": 249.528042732,
+              "p99": 249.528042732
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 10.606780361000006,
+              "min": 2.482423873000016,
+              "n": 216,
+              "p50": 4.895998150999958,
+              "p95": 7.200549649999857,
+              "p99": 10.445757894000053
+            },
+            "host_p99_ms": {
+              "max": 4.308823000087614,
+              "min": 2.8553419999752805,
+              "n": 12,
+              "p50": 3.3973879999962264,
+              "p95": 4.308823000087614,
+              "p99": 4.308823000087614
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.566,
+              "min": 0.148,
+              "n": 216,
+              "p50": 0.184,
+              "p95": 0.303,
+              "p99": 0.427
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 2357882880,
+              "min": 2167672832,
+              "n": 12,
+              "p50": 2186440704,
+              "p95": 2357882880,
+              "p99": 2357882880
+            },
+            "unavailable": 0
+          }
+        },
+        "automatic_differences": 0,
+        "complete": true,
+        "groups": {
+          "first-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          }
+        },
+        "qualifies_in_this_job": true,
+        "serving_gain": false
+      }
+    },
+    "qwen35-4b/control": {
+      "automatic_differences": 0,
+      "host": "AMD EPYC 7763 64-Core Processor",
+      "lost": 0,
+      "lost_correct": 0,
+      "primary_per_pass": {
+        "first": [
+          0,
+          0
+        ],
+        "repeat": [
+          0,
+          0
+        ]
+      },
+      "statistics": {
+        "accounting": {
+          "grammar": {
+            "boot_s": {
+              "max": 14.276509966000049,
+              "min": 14.02311543399992,
+              "n": 6,
+              "p50": 14.024413786000878,
+              "p95": 14.276509966000049,
+              "p99": 14.276509966000049
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 27.88228120900021,
+              "min": 4.700437626999928,
+              "n": 216,
+              "p50": 9.883707875000255,
+              "p95": 16.026206623000235,
+              "p99": 23.032778331999907
+            },
+            "host_p99_ms": {
+              "max": 4.957465999723354,
+              "min": 3.8642820002223743,
+              "n": 12,
+              "p50": 4.216538000036962,
+              "p95": 4.957465999723354,
+              "p99": 4.957465999723354
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.623,
+              "min": 0.156,
+              "n": 216,
+              "p50": 0.187,
+              "p95": 0.344,
+              "p99": 0.469
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 4009762816,
+              "min": 3999440896,
+              "n": 12,
+              "p50": 4002590720,
+              "p95": 4009762816,
+              "p99": 4009762816
+            },
+            "unavailable": 0
+          },
+          "injected": {
+            "boot_s": {
+              "max": 151.02564568,
+              "min": 13.773865174000093,
+              "n": 6,
+              "p50": 14.026185784999825,
+              "p95": 151.02564568,
+              "p99": 151.02564568
+            },
+            "correct": 216,
+            "credit": 216,
+            "elapsed_s": {
+              "max": 28.636170602000675,
+              "min": 4.7258069069994235,
+              "n": 216,
+              "p50": 11.699037749000013,
+              "p95": 18.719513497999998,
+              "p99": 28.072388376999925
+            },
+            "host_p99_ms": {
+              "max": 4.77426799989189,
+              "min": 3.7976329995217384,
+              "n": 12,
+              "p50": 4.0725359995121835,
+              "p95": 4.77426799989189,
+              "p99": 4.77426799989189
+            },
+            "invalid_passes": 0,
+            "late": 0,
+            "not_completed": 0,
+            "offers": 216,
+            "queue_ms": {
+              "max": 0.547,
+              "min": 0.162,
+              "n": 216,
+              "p50": 0.196,
+              "p95": 0.312,
+              "p99": 0.427
+            },
+            "rejected": 0,
+            "rss": {
+              "max": 4143669248,
+              "min": 3957129216,
+              "n": 12,
+              "p50": 3958104064,
+              "p95": 4143669248,
+              "p99": 4143669248
+            },
+            "unavailable": 0
+          }
+        },
+        "automatic_differences": 0,
+        "complete": true,
+        "groups": {
+          "first-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "first-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-automatic-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-1": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-2": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          },
+          "repeat-mandatory-3": {
+            "deltas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gained": 0,
+            "grammar": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "injected": {
+              "chat": 6,
+              "messages": 6,
+              "responses": 6
+            },
+            "lost": 0,
+            "lost_correct": 0,
+            "paired_95": [
+              0,
+              0
+            ]
+          }
+        },
+        "qualifies_in_this_job": true,
+        "serving_gain": false
+      }
+    }
+  },
+  "primary_passed": true,
+  "quality_criteria_met": true,
+  "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+  "serving_gain": false,
+  "tested_arms": [
+    "injected",
+    "grammar"
+  ],
+  "unique_bodies": 432
+}

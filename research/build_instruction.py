@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 
@@ -20,6 +21,17 @@ NEW = b"""        // Reflow: one available tool can still require several calls.
 """
 PAIR = ROOT / "build/selection"
 ARMS = ("injected","grammar")
+
+
+def control_overlay():
+    # Replay the research pair using only its original overlay. The production
+    # template guard occupies the last hunk and must not enter either arm.
+    raw = build.PATCH.read_bytes()
+    original,marker,_ = raw.partition(b"--- a/"+TARGET.encode()+b"\n")
+    digest = hashlib.sha256(original).hexdigest()
+    if not marker or digest!="9e48dc5a8fea1ca77ca27cee55349939070b8bd2366bf512505feccee8f86fec":
+        raise ValueError("unexpected control patch")
+    return digest
 
 
 def change(raw):
@@ -60,7 +72,11 @@ def check_routes(source, dest, jobs, arm):
     try:
         cmd=["cargo","test","--locked","--release","-p","magnitude-serving","--target-dir",
              str(dest),"-j",str(jobs),"--lib","reflow_selection_visibility"]
-        text=subprocess.check_output(cmd,cwd=source/"inference",text=True)
+        env=os.environ.copy()
+        env.pop("REFLOW_SINGLE_FUNCTION_GRAMMAR",None)
+        if arm=="grammar":
+            env["REFLOW_SINGLE_FUNCTION_GRAMMAR"]="1"
+        text=subprocess.check_output(cmd,cwd=source/"inference",text=True,env=env)
         print(text,flush=True)
         if "reflow_selection_visibility" not in text or "test result: ok. 1 passed;" not in text:
             raise RuntimeError("unverified selection route")
@@ -86,10 +102,10 @@ def build_pair(jobs):
             install(source/name,PAIR/("magnitude-"+name))
     shutil.copytree(ROOT/"runtime/licenses",PAIR/"licenses")
     dest = ROOT/"build/magnitude-target"
-    metadata = dict(upstream=git(source,"rev-parse","HEAD"),overlay=hash_file(build.PATCH),
+    metadata = dict(upstream=git(source,"rev-parse","HEAD"),overlay=control_overlay(),
                     original=BEFORE,modified=AFTER,binaries={},
                     rustc=subprocess.check_output(["rustc","--version"],cwd=source/"inference",text=True).strip())
-    run("git","apply",build.PATCH,cwd=source)
+    run("git","apply","--exclude="+TARGET,build.PATCH,cwd=source)
     try:
         for arm,body in zip(ARMS,(raw,trial)):
             if path.read_bytes()!=raw:
@@ -113,7 +129,7 @@ def build_pair(jobs):
         if path.read_bytes() not in (trial,raw):
             raise RuntimeError("source changed externally, preserving working tree")
         path.write_bytes(raw)
-        run("git","apply","--reverse",build.PATCH,cwd=source)
+        run("git","apply","--reverse","--exclude="+TARGET,build.PATCH,cwd=source)
     check_inputs(source)
     if git(source,"status","--porcelain") or len(set(metadata["binaries"].values()))!=2:
         raise RuntimeError("unrestored source tree or identical workers")
@@ -124,5 +140,13 @@ def build_pair(jobs):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs",type=int,default=3)
+    parser.add_argument("--verify-production",action="store_true")
     args=parser.parse_args()
-    build_pair(args.jobs)
+    if args.verify_production:
+        source=ROOT/"build/magnitude"
+        if hash_file(source/TARGET)!="2446c98b25bf565d4461abd7fd2c3d1fdac0080335661036b9c022cb99645a13":
+            raise RuntimeError("production overlay missing")
+        for arm in ARMS:
+            check_routes(source,ROOT/"build/magnitude-target",args.jobs,arm)
+    else:
+        build_pair(args.jobs)

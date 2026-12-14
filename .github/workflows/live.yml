@@ -37,7 +37,7 @@ jobs:
           path: |
             reflow/bin
             build/stock-magnitude-engine
-          key: workers-v2-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py') }}
+          key: workers-v2-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py', 'research/build_instruction.py', 'research/selection_test.rs', 'reflow/protocols.py') }}
           fail-on-cache-miss: false
       - name: Check for a portable worker built without Magnitude
         if: inputs.model == 'qwen3-06b' && inputs.experiment != 'inputs' && inputs.experiment != 'surface' && steps.restore.outputs.cache-hit != 'true'

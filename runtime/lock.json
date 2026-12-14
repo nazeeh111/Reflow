@@ -5,7 +5,8 @@
     "inputs": {
       "inference/engine/cli/src/main.rs": "f0317b7e8b85451bf527fe949dd1244202e726e39b95a9b536eecbd657025c07",
       "inference/seismic/backends/cpu/src/workers.rs": "040f85c821cd413b624eee003f46efcd52a0e833d9423633eedad6a1edb3ae54",
-      "inference/engine/serving/src/anthropic.rs": "d67d1c6607c5bfee4f74954d0d619e855d02a76b95c160dfb5065f2b4b65deff"
+      "inference/engine/serving/src/anthropic.rs": "d67d1c6607c5bfee4f74954d0d619e855d02a76b95c160dfb5065f2b4b65deff",
+      "inference/engine/chat/src/templates.rs": "007464241289aff0e82b765d6bb0214afb87bfaec1b600124f34d979dd3fd377"
     }
   },
   "llama": {

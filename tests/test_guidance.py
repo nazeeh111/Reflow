@@ -71,11 +71,11 @@ class Advice(unittest.TestCase):
                 self.assertIsNone(choose())
             self.assertFalse(list(Path(d).rglob("*.gguf")))
 
-    def test_smaller_installed_workload_still_requires_real_headroom(self):
+    def test_mac_requires_full_tool_profile_and_measured_headroom(self):
         from tools.installed import workload_options
         from reflow.plan import estimate, Workload
         calls = []
-        free = 3_600_000_000
+        free = 4_000_000_000
         def launch(*argv):
             calls.append(argv)
             self.assertNotIn("--ram-mib",argv)
@@ -86,15 +86,16 @@ class Advice(unittest.TestCase):
         with patch("sys.stdout",io.StringIO()):
             p, options = workload_options(launch,"qwen35-08b","darwin")
             self.assertEqual(p["fit"],"likely")
-            self.assertIn("1024",options)
-            self.assertEqual(p["workload"]["prefill"],16)
+            self.assertIn("4096",options)
+            self.assertEqual(p["workload"]["prefill"],256)
             self.assertEqual(p["workload"]["reserve"],384*1024*1024)
             self.assertEqual(len(calls),1)
             self.assertEqual(options,workload_options(launch,"qwen35-08b","darwin",portable=True)[1])
             self.assertEqual(len(calls),2)
-            free = 1024
+            free = p["ram_needed"] + p["workload"]["reserve"] - 1
             with self.assertRaises(RuntimeError):
                 workload_options(launch,"qwen35-08b","darwin")
+            self.assertEqual(len(calls),3)
 
     def test_hosted_diagnostics_omit_credentials_and_paths(self):
         from tools.installed import startup_reason
@@ -133,11 +134,17 @@ class Advice(unittest.TestCase):
                 p=plan(portable=portable)
                 group=p["tool_observation"]
                 self.assertEqual(group["engine"],p["engine"])
-                self.assertEqual((group["requests_per_job"],group["distinct_prompts"]),(18,11))
+                self.assertEqual((group["requests_per_job"],group["distinct_prompts"]),(18,11 if portable else 12))
                 for i,score in enumerate(group["first_pass"],1):
-                    data=json.loads((root/f"evidence/serving/tool-order-{i}-summary.json").read_bytes())
-                    case=data["groups"]["first-mandatory-2"]
-                    self.assertEqual(sum(case[p["engine"]].values()),score)
+                    if portable:
+                        data=json.loads((root/f"evidence/serving/tool-order-{i}-summary.json").read_bytes())
+                        key="llama"
+                    else:
+                        results=json.loads((root/"evidence/serving/selection-summary.json").read_bytes())
+                        self.assertTrue(results["quality_criteria_met"])
+                        data=results["panels"]["qwen35-08b/"+("a" if i==1 else "b")]["statistics"]
+                        key="grammar"
+                    self.assertEqual(sum(data["groups"]["first-mandatory-2"][key].values()),score)
                 if portable:
                     self.assertIsNone(p["agent_observation"])
                 self.assertIsNone(p["speed_prediction"])

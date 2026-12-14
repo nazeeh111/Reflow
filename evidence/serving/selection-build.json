@@ -1,0 +1,24 @@
+{
+  "build": {
+    "binaries": {
+      "grammar": "5eefc56c42992adef5f904ec811ea7035f26d3bf6582b2373fa78ae3e7848e41",
+      "injected": "fcb7c3a4a15cf261e8faf2b6d15f3337cc6c15ec87d9636a4f1df9f41d054c59"
+    },
+    "modified": "281df43d175469055c74d62e920d4a3875433df41099610a2b442864a7b6c352",
+    "original": "007464241289aff0e82b765d6bb0214afb87bfaec1b600124f34d979dd3fd377",
+    "overlay": "9e48dc5a8fea1ca77ca27cee55349939070b8bd2366bf512505feccee8f86fec",
+    "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+    "upstream": "7b6ee6945995776aa16ea17b6eebad8363e3d0fc"
+  },
+  "flags": [
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.01s",
+    "Verified tool selection injected three routes and three modes",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.01s",
+    "Verified tool selection grammar three routes and three modes",
+    "test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+  ],
+  "job": 150802699426,
+  "revision": "02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4",
+  "run": 49027284115
+}
