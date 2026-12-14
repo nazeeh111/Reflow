@@ -36,3 +36,20 @@ class WheelPlan(unittest.TestCase):
         data["install"][0]["download_info"]["archive_info"]["hashes"]["sha256"] = "0"*64
         with self.assertRaises(ValueError):
             resolver.lock(data)
+
+    def test_missing_index_hash_needs_exact_download(self):
+        from unittest.mock import patch
+        data = self.example()
+        del data["install"][0]["download_info"]["archive_info"]["hashes"]
+        url, expected = resolver.WHEELS["vllm"]
+        with patch.object(resolver, "fetched_hash", return_value=expected) as fetch:
+            self.assertIn(expected, resolver.lock(data)[-1])
+            fetch.assert_called_once_with(url)
+        with patch.object(resolver, "fetched_hash", return_value="e"*64):
+            with self.assertRaises(ValueError):
+                resolver.lock(data)
+        data["install"][0]["download_info"]["url"] = "https://example.org/wrong.whl"
+        with patch.object(resolver, "fetched_hash") as fetch:
+            with self.assertRaises(ValueError):
+                resolver.lock(data)
+            fetch.assert_not_called()

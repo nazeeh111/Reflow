@@ -5,9 +5,11 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from reflow.models import digest
 from reflow.protocols import require
 
 # Upstream CPU releases, checked against GitHub release asset digests.
@@ -20,28 +22,42 @@ WHEELS = {
 TORCH = {"torch", "torchaudio", "torchvision", "torchcodec"}
 
 
+def fetched_hash(source):
+    # Some wheel indexes omit hashes on their metadata-only responses.
+    # Download a candidate for inspection. Installation is a separate job.
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([sys.executable, "-m", "pip", "--isolated", "download", "--no-deps",
+                        "--disable-pip-version-check", "--only-binary=:all:", "--no-index",
+                        "--dest", folder, source], check=True)
+        [wheel] = Path(folder).glob("*.whl")
+        return digest(wheel)
+
+
 def lock(report):
     resolved = {}
     for package in report["install"]:
         info = package["download_info"]
         name = re.sub(r"[-_.]+", "-", package["metadata"]["name"].lower())
         version = package["metadata"]["version"]
-        sha = info["archive_info"]["hashes"]["sha256"]
+        sha = info["archive_info"].get("hashes", {}).get("sha256")
         url = urlsplit(info["url"])
         require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", name) and name not in resolved
                 and not name.startswith("nvidia-") and re.fullmatch("[0-9A-Za-z+_.-]+", version)
-                and re.fullmatch("[a-f0-9]{64}", sha), "invalid or duplicate requirement")
+                and (sha is None or re.fullmatch("[a-f0-9]{64}", sha)), "invalid or duplicate requirement")
         require(url.scheme == "https" and not url.query and url.path.endswith(".whl")
                 and not url.username and not url.password, "wheel URL required")
         source = url._replace(fragment="").geturl()
         if name in WHEELS:
-            require((unquote(source), sha) == WHEELS[name], "unexpected upstream release")
+            require(unquote(source) == WHEELS[name][0], "unexpected upstream release")
+            sha = sha or fetched_hash(source)
+            require(sha == WHEELS[name][1], "unexpected upstream hash")
             spec = f"{name} @ {source}"
         elif name in TORCH and url.netloc in {"download.pytorch.org", "download-r2.pytorch.org"}:
             require(re.fullmatch(r"/whl/(cpu/)?[a-zA-Z0-9%._+-]+\.whl", url.path), "unexpected CPU source")
             spec = f"{name} @ {source}"
+            sha = sha or fetched_hash(source)
         else:
-            require(url.netloc == "files.pythonhosted.org", "unexpected registry")
+            require(url.netloc == "files.pythonhosted.org" and sha, f"registry or digest unavailable for {name}")
             spec = f"{name}=={version}"
         if name in TORCH - {"torchcodec"}:
             require(version.endswith("+cpu"), "CPU distribution required")
