@@ -14,6 +14,11 @@ The [separate simulation](docs/simulation.md) tests what happens when graph capt
 
 ## Check fit offline
 
+**Over budget?** `estimated_context_limit` gives the largest memory-feasible
+context at the requested concurrency. The [worked 4 GiB example](docs/PLANNING.md)
+shows why four 4,096-token conversations can fit while 4,097 tokens each exceed
+the budget. Signed byte margins show how much room remains after reserves.
+
 From the repository root, with Python 3.11 or newer, no dependencies or weights are needed for this first command. On Windows use `py -3` in place of `python3`.
 
 ```sh
