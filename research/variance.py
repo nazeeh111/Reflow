@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import time
 
@@ -108,9 +109,76 @@ def run(home,output):
         emit(dict(verified_end=verified() and snapshot(base)==original))
 
 
+def reconcile(original,observed):
+    """Check the stated changes against both total bytes and entry counts."""
+    full,changes=observed["full"],observed["changes"]
+    count=original["count"]
+    size=original["bytes"]
+    paths=set()
+    for entry in changes:
+        k=entry["path_hash"]
+        require(k not in paths and re.fullmatch("[a-f0-9]{64}",k) and
+                entry["kind"] in ("store-lock","record-lock","other"),"invalid cache delta")
+        paths.add(k)
+        require(entry["before"]!=entry["after"],"unchanged entry")
+        for key,sign in (("before",-1),("after",1)):
+            value=entry[key]
+            if value is None:
+                continue
+            n,h=value
+            require(type(n) is int and n>=0 and re.fullmatch("[a-f0-9]{64}",h)
+                    and (h==EMPTY)==(n==0),"invalid cache file")
+            count+=sign
+            size+=sign*n
+    require(size==full["bytes"]>0 and count==full["count"]>0
+            and re.fullmatch("[a-f0-9]{64}",full["sha256"])
+            and (full["sha256"]!=original["sha256"])==bool(changes),"unexplained inventory change")
+
+
+def review(data):
+    tasks=replay_cases()
+    cfg=data[0]["configuration"]
+    wanted=dict(s.SPEC,study="variance",planned=162,rounds=3,seed=SEED,binaries=WORKERS,
+                source=SOURCE,diagnostic=True,body=identity(tasks[0]["body"]))
+    require(len(data)==21 and data[-1]=={"verified_end":True}
+            and re.fullmatch("[a-f0-9]{40}",cfg["revision"]) and data[0]["id"]==identity(cfg)
+            and all(cfg[k]==v for k,v in wanted.items()) and cfg["cpu_count"]>0
+            and cfg["hardware"]!="unknown" and data[1]["seconds"]>0,"unmatched diagnostic")
+    original=data[1]["calibrated"]
+    observations=[]
+    for index,(item,(i,mixed,mode)) in enumerate(zip(data[2:-1],schedule(),strict=True)):
+        t=item["trial"]
+        work=tasks if mixed else tasks[:1]
+        require((item["mode"],item["round"],item["mixed"])==(mode,i,mixed) and
+                t["workload_id"]==identity(work) and t["stage"]=="variance" and t["index"]==index
+                and t["settings"]==vars(s.arm(mode)) and t["name"]==s.arm(mode).name
+                and [p["phase"] for p in t["phases"]]==["cold","warm"],"regenerated workload differs")
+        reconcile(original,item["final_cache"])
+        for p in t["phases"]:
+            if "elapsed_s" in p:
+                verified=s.score_phase(p,work,False,t["failure"] is None and s.capacity(t["memory"]))
+            else:
+                require(t["failure"] and len(p["rows"])==len(work) and p["credited"]==0
+                        and all(r["id"]==j and r["status"]=="worker_error" and not r["correct"]
+                                for j,r in enumerate(p["rows"])),"unexplained loss")
+                verified=p
+            row=verified["rows"][0]
+            observations.append(dict(mode=mode,mixed=mixed,round=i,phase=p["phase"],arrivals=len(work),
+                correct=sum(r["correct"] for r in verified["rows"]),credits=verified["credited"],
+                rejected=sum(r["status"]=="rejected" for r in verified["rows"]),
+                incomplete=sum(r["status"]!="complete" for r in verified["rows"]),
+                target=row.get("answer"),status=row["status"],input_tokens=row.get("input_tokens"),
+                output_tokens=row.get("output_tokens"),target_correct=row["correct"],failure=t["failure"]))
+    return dict(hardware=cfg["hardware"],rows=observations,diagnostic=True,serving_gain=False,gpu_measured=False)
+
+
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("output",type=Path)
-    p.add_argument("--home",type=Path,required=True)
+    p.add_argument("--home",type=Path)
     opts=p.parse_args()
-    run(opts.home.resolve(),opts.output)
+    if opts.home:
+        run(opts.home.resolve(),opts.output)
+    print(json.dumps(review(s.read(opts.output)),indent=2,sort_keys=True))

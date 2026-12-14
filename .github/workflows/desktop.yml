@@ -4,14 +4,15 @@ on:
     inputs:
       study:
         type: choice
-        options: [original, repeat-x64]
+        options: [original, repeat-x64, linux-startup]
         default: original
-        description: Check the original desktop or both rebuilt x64 packages
+        description: Check installed desktops or diagnose the Ubuntu startup difference
 permissions:
   contents: read
   actions: read
 jobs:
   observe:
+    if: inputs.study != 'linux-startup'
     strategy:
       fail-fast: false
       matrix:
@@ -62,3 +63,65 @@ jobs:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
           PYTHONUTF8: '1'
         run: python -m tools.installed dist --desktop-only
+  linux-startup:
+    if: inputs.study == 'linux-startup'
+    strategy:
+      fail-fast: false
+      matrix:
+        assignment: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: reflow-linux-X64
+          run-id: 49253353727
+          github-token: ${{ github.token }}
+          path: dist
+          digest-mismatch: error
+      - name: Check out the matching installer verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: original
+          ref: 6662d7769740a26568c75bf516b1b272b7215a70
+          persist-credentials: false
+      - name: Verify the failed DEB and install the desktop dependencies
+        run: |
+          echo "5b12eb4cde528da13115d317fb2daede1459bbc940790fd2fa0edc3e8f59e32f  dist/Reflow-0.1.0-native-linux-amd64.deb" | sha256sum -c
+          apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_source[@]}" update -qq
+          sudo apt-get "${apt_source[@]}" install -y -qq python3-tk xvfb xauth
+          python original/packaging/verify.py --dist "$PWD/dist"
+      - name: Use the original installation sequence before the first diagnostic
+        id: original
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+        run: python -m tools.installed dist --live-desktop
+      - name: Stage the exact model for separate testing on the same host
+        if: always() && (steps.original.outcome == 'success' || steps.original.outcome == 'failure')
+        id: profile
+        run: |
+          mkdir -m 700 -p work/profile evidence/live
+          echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  /usr/lib/reflow/reflow/bin/reflow-engine" | sha256sum -c
+          python -m tools.prepare_models qwen35-08b --home work/profile --context 4096 --concurrency 1
+      - name: Compare automatic and capped workers with fresh and retained tuning
+        if: always() && steps.profile.outcome == 'success'
+        env:
+          ASSIGNMENT: ${{ matrix.assignment }}
+        run: |
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" REFLOW_BIN=/usr/lib/reflow/reflow/bin python -m research.linux_startup evidence/live/linux-startup.jsonl --home work/profile --assignment "$6"
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$ASSIGNMENT"
+      - name: Retain the synthetic observations even on failure
+        if: always()
+        run: python -m tools.report evidence/live

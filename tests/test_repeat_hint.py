@@ -71,12 +71,13 @@ class ShortCalls(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_forwarded_requests_match_every_experimental_pair(self):
         root=Path(__file__).resolve().parents[1]/"evidence"/"serving"
-        seeds={151}
+        from research import linux_calls
+        seeds={(151,False)}
         for src in sorted(root.glob("repeat-*-?.jsonl")):
-            seeds.add(json.loads(src.read_bytes().splitlines()[1])["seed"])
-        for seed in seeds:
+            seeds.add((json.loads(src.read_bytes().splitlines()[1])["seed"],"linux" in src.name))
+        for seed,linux in seeds:
             for panel in "ab":
-                jobs=list(study.all_cases(seed,panel))
+                jobs=list(linux_calls.jobs(seed,panel) if linux else study.all_cases(seed,panel))
                 for i in range(0,len(jobs),2):
                     if i%10==0:
                         await asyncio.sleep(0)

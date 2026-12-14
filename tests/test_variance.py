@@ -34,3 +34,24 @@ class VarianceDiagnostic(unittest.TestCase):
         self.assertEqual(len(order),18)
         self.assertEqual(sum(2*(8 if m else 1) for _,m,_ in order),162)
         self.assertEqual(set(order),{(i,flag,mode) for i in range(3) for flag in (False,True) for mode in v.s.MODES})
+
+    def test_empty_file_is_charged_in_manifest_even_at_constant_bytes(self):
+        import copy
+        a={"store/item":(12,"5"*64)}
+        b=dict(a)
+        b["store/.lock"]=(0,v.EMPTY)
+        initial=v.manifest(a)
+        delta=v.changes(a,b)
+        v.reconcile(initial,delta)
+        for defect in ("claimed zero","unidentified bytes","missing","unexplained file"):
+            wrong=copy.deepcopy(delta)
+            if defect=="claimed zero":
+                wrong["changes"][0]["after"]=(0,"3"*64)
+            if defect=="unidentified bytes":
+                wrong["full"]["bytes"]+=1
+            if defect=="missing":
+                wrong["changes"]=[]
+            if defect=="unexplained file":
+                wrong["full"]["count"]+=1
+            with self.assertRaises(ValueError):
+                v.reconcile(initial,wrong)

@@ -68,6 +68,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-project` | `qwen35-4b` | Can the agent [run the actual planner](../research/CODE.md#a-read-only-task-on-reflows-actual-source) and return three exact byte counts? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 | `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) across six new cold and warm rounds with and without reuse. |
+| `arithmetic` | `qwen3-06b` | [Trace the desktop calibration](qualification.md#why-did-the-06b-calibration-show-no-time) on a locally imported file. Use revision `6896ecf0` for the study preceding the supplemental JSON check. |
 | `variance` | `qwen35-4b` | Recheck [the recorded 68 + 3 error](../research/variance.py) alone and under the original burst. |
 
 Use the [pinned study revision](https://github.com/nazeeh111/Reflow/tree/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) if you need the original application behavior for the worker comparison. The [paired instruction test](../.github/workflows/selection.yml) isolates the earlier instruction from its experimental replacement.

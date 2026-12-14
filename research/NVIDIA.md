@@ -33,6 +33,21 @@ The [native tool-choice formatter](https://github.com/magnitudedev/magnitude/blo
 
 [Initial mismatches](../evidence/encoding.json) · [First control](../evidence/encoding-control.json) · [Recount](../tests/test_encoding.py) · [Experiment](../tools/encoding_control.py)
 
+### Real vLLM HTTP rendering
+
+The [vLLM rendering server](https://docs.vllm.ai/en/v0.31.0/cli/launch/render/) runs the [Chat Completions preprocessing path](https://github.com/vllm-project/vllm/blob/db9527a46873454610df6dbedf79a36d6bf1a7f6/vllm/entrypoints/scale_out/render/serving.py#L76-L138) on CPU. Two isolated Ubuntu jobs served the same data-only Qwen tokenizer over authenticated loopback. The [binary requirements](../tools/renderer-requirements.txt) include the [vLLM 0.31.0 CPU release](https://github.com/vllm-project/vllm/releases/tag/v0.31.0). The [resolution job](https://github.com/nazeeh111/Reflow/actions/runs/49265619101/job/151570464747) restricted the PyTorch index to the CPU packages after [missing hash metadata](https://github.com/nazeeh111/Reflow/actions/runs/49264705245) and [an unexpected mirror for Jinja](https://github.com/nazeeh111/Reflow/actions/runs/49265155127) stopped two earlier preparations.
+
+| Job | Publisher template vs native | With native instruction | Decoding check |
+| --- | ---: | ---: | --- |
+| [First](https://github.com/nazeeh111/Reflow/actions/runs/49267183799/job/151575867354) | 6/8 | 8/8 | Failed on all 16 |
+| [Receiver validation](https://github.com/nazeeh111/Reflow/actions/runs/49268933669/job/151581858005) | 6/8 | 8/8 | 16/16 plus both nondefault controls |
+
+The first checker used a dictionary lookup and recorded a missing or null `top_p` as unknown. vLLM [omits default fields](https://github.com/vllm-project/vllm/blob/db9527a46873454610df6dbedf79a36d6bf1a7f6/vllm/sampling_params.py#L210-L255). The second run recorded field presence and validated each response with the [actual receiving request class](https://github.com/vllm-project/vllm/blob/db9527a46873454610df6dbedf79a36d6bf1a7f6/vllm/entrypoints/scale_out/token_in_token_out/protocol.py#L145-L208). The parser yielded temperature 0, top-p 1, seed 11 and a 96-token limit. Sending temperature 0.5 and top-p 0.875 returned both explicitly on each server. An explicit null or a contradictory value still fails.
+
+The [device harness](nvidia.py) now writes the hash-verified benchmark template in each vLLM run directory. Every vLLM configuration uses it. The program checks both the publisher template and resulting file before launch and checks again after shutdown. The application, stock worker and Reflow worker receive no new formatting. The eight cases were fixed input checks. They provide no timing, kernel, memory, answer quality or GPU evidence.
+
+[Initial evidence](../evidence/renderer-first.json) · [Validated receiver evidence](../evidence/renderer.json) · [Comparison code](../tools/renderer.py) · [Recount and negative tests](../tests/test_renderer.py)
+
 ## Prepare the hardware trial
 
 Build both Magnitude binaries together with `python3 tools/build.py --baseline --test`. Verify CUDA availability on the target. Use a trusted isolated Python environment with vLLM 0.31.0 and the GGUF plugin built from commit `e2b8ad532b8b5ea175100202c30430c1d2b5e6a8` against the same PyTorch and CUDA installation. The [input guard](gpu_inputs.py) checks ten installed files and the plugin entry point. A release number alone cannot identify the adapter. The [vLLM CLI](https://docs.vllm.ai/en/v0.31.0/cli/serve/) runs with text-only inputs. The adapter still requires the separate [BF16 projector](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/blob/main/mmproj-BF16.gguf) for the publisher's full config. Only the vLLM loader receives that path. Keep its full cost in the trial, and check actual placement before comparing memory. The desktop never installs this file as a model.

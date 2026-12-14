@@ -1,0 +1,22 @@
+{
+  "diagnostic": true,
+  "gpu_measured": false,
+  "serving_gain": false,
+  "totals": {
+    "digits": {
+      "completed": 15,
+      "new": 0,
+      "original": 0
+    },
+    "original": {
+      "completed": 15,
+      "new": 0,
+      "original": 0
+    },
+    "schema": {
+      "completed": 15,
+      "new": 12,
+      "original": 3
+    }
+  }
+}

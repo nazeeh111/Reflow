@@ -93,6 +93,10 @@ The [two-turn compatibility test](tool-return.md) sent two different synthetic r
 
 ## Installed applications
 
+[Two later Linux panels](linux-calls.md) retained an installation failure and compared the repeated-call instruction on the same binary. The original answered 141 of 144 double calls correctly and the instruction answered 144. Both intervals included zero.
+
+[Imported Qwen3 0.6B calibration](qualification.md#why-did-the-06b-calibration-show-no-time) returned unexpected text for every original arithmetic prompt. On the same Ubuntu worker build, a separate JSON schema probe scored 15 of 15 including 12 new problems. These observations concern output format, independent of serving changes.
+
 The [full-context installation report](qualification.md) includes two memory refusals and the first 4,096-token rehearsal. With the same 0.8B file the Linux package passed its mixed tool checks. The Mac and Windows packages each stopped after three missing second calls. The result persisted with separate cache partitions and before cancellation. See the release checks for outcomes on the downloaded version.
 
 A [second system instruction on two specific builds](repeat.md) increased correct two-call answers from 54 to 141 of 144 on Windows and 78 to 141 of 144 on Mac. Windows passed the timing conditions. The Mac runners earned zero credits in both conditions. Every primary panel had a longer median task time with the hint. The experiment retained all six remaining omissions, all 1,248 requests and the original installer failures.
@@ -146,7 +150,7 @@ A [fresh clone](../evidence/mac/candidate-commit) of the package candidate [pass
 
 ## Input matching before a GPU comparison
 
-The [CPU prompt checks](../research/NVIDIA.md#did-the-engines-receive-the-same-tokens) found a 14-token difference on both required-tool requests. Applying the native instruction to the reference template restored all eight token sequences. This establishes a condition for a fair replay. No GPU throughput, capacity or speedup follows from it.
+The [CPU prompt checks](../research/NVIDIA.md#did-the-engines-receive-the-same-tokens) found a 14-token difference on both required-tool requests. Applying the native instruction to the reference template restored all eight token sequences. The [vLLM HTTP renderer](../research/NVIDIA.md#real-vllm-http-rendering) reproduced those exact IDs after the same change. The receiving API confirmed all four checked decoding parameters and both nondefault controls. No GPU throughput, capacity or speedup follows from it.
 
 ## Matched direct engine controls
 

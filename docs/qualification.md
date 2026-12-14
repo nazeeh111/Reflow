@@ -81,3 +81,19 @@ Each desktop also cancelled three requests, undid its temporary agent profile an
 The Mac and Windows checks now observed the repeated-call instruction enabled. The installed desktop on each passed three cancellations within its 12 checks, stopped the worker and undid setup. The imported 0.6B model again returned unexpected text for all three arithmetic questions on each system. Both 0.8B workers passed both calibration questions on each of these hosts.
 
 The Ubuntu worker used the same binary as in the interim x64 check and the hint was off in both. It passed the first portable suite and all text, JSON and interruption checks in the first Magnitude round. It omitted the second call on all three APIs. The job stopped there. Neither observation establishes which CPU setting caused the difference. [Raw results](../evidence/qualification/rehearsal-two.json) · [Recount](../tests/test_package_calls.py) · [Linux follow-up design](../research/REPEAT_CALLS.md#independent-linux-application-check)
+
+## Why did the 0.6B calibration show no time?
+
+A [disconnected Ubuntu check](https://github.com/nazeeh111/Reflow/actions/runs/49269461756/job/151583668446) used the same Q8_0 file and llama.cpp executable as the installed Ubuntu desktop. It imported the local file under another name, started one CPU slot at 1,024 context, and repeated the 12 mixed checks including three interruptions before asking the three calibration questions. All completed. The worker returned unexpected text on every arithmetic question.
+
+The [diagnostic](../research/arithmetic.py) asked each question again with three response formats, then drew 12 additional distinct single-digit addition problems. Each ordering of formats appeared twice among the new problems. The schema permitted any integer, with no answer supplied. The projected records keep lengths, digit groups and response hashes. The first three plain replies each had 43 characters. A number appearing within a longer answer did not earn credit.
+
+| Output request | First three exact | New exact | Completed | Total request s |
+| --- | ---: | ---: | ---: | ---: |
+| Original integer only | 0/3 | 0/12 | 15 | 14.29 |
+| Digits only with alternate wording | 0/3 | 0/12 | 15 | 4.63 |
+| JSON object with integer field n | 3/3 | 12/12 | 15 | 11.70 |
+
+This was one four-vCPU Xeon 6975P-C and one reused local session. There was no separate hardware replication or matched speed test. The strict text criterion stays unchanged. Calibration now reports an additional JSON measurement only for this Q8_0 model on the CPU llama.cpp worker when **every** text reply had unexpected formatting. A different integer, an incomplete stream or any exact answer keeps the original single pass. The additional phase uses the requested concurrency and number of rounds. The JSON median counts only strict integer answers with complete streams. The total wall time and attempt count include both formats. The application retains neither prompts nor replies in the calibration record.
+
+[Recorded measurements](../evidence/serving/arithmetic.jsonl) · [Counts](../evidence/serving/arithmetic-summary.json) · [Checks](../tests/test_calibration.py)

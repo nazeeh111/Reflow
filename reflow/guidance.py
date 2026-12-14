@@ -42,10 +42,10 @@ def tool_observation(spec, work, device):
             or (work.context,work.concurrency,work.prefill)!=(4096,1,256)):
         return None
     if tested_tool_profile(spec,work,device):
-        return dict(summary="Linux passed. Mac and Windows missed fewer calls with a hint. Mac missed timer limits.",
+        return dict(summary="Linux sometimes missed a second call. Mac and Windows also missed calls.",
                     engine="magnitude",first_pass=[18,18],requests_per_job=18,distinct_prompts=12,
                     scope="Required two-call lookups in Linux CPU research builds. No speed or Codex claim.",
-                    source="docs/tool-instruction.md",platform_checks="docs/repeat.md")
+                    source="docs/tool-instruction.md",platform_checks="docs/repeat.md",linux_checks="docs/linux-calls.md")
     summary = "Portable CPU passed two-call checks on Linux. No Codex file trial."
     return dict(summary=summary,engine=spec["engine"],first_pass=[18,18],
                 requests_per_job=18,distinct_prompts=11,

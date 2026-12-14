@@ -81,6 +81,8 @@ reflow plan qwen35-08b --context 4096 --concurrency 1
 
 Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Its median covers exact answers only. Zero correct answers leaves that value empty. New records distinguish a different integer spelling or value, a non-integer reply and an incomplete stream without keeping the generated text. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
 
+For the catalog Qwen3 0.6B Q8_0 file and identical imports on the CPU llama.cpp worker, unexpected text on every attempt triggers a separate [JSON calibration](qualification.md#why-did-the-06b-calibration-show-no-time). Each format uses the requested number of rounds at the chosen concurrency. The original score and timing stay separate. The outer `calibration_seconds` and `total_attempts` include the additional phase when present. A fast JSON reply cannot establish general coding quality.
+
 ### Check the running worker
 
 With no other clients using the server, select **Check APIs** in the desktop or run the command below. The model name must match the installed file and active server. This example uses the first-session model.

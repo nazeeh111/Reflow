@@ -147,7 +147,8 @@ def parser():
             cmd.add_argument("--tuning-seconds", type=int, help="Magnitude kernel search budget, 1..300 s")
             cmd.add_argument("--batch-threads", type=int, help="llama.cpp prefill threads")
         if verb == "calibrate":
-            cmd.add_argument("--rounds", type=int, default=3)
+            cmd.add_argument("--rounds", type=int, default=3,
+                             help="rounds per format. Qwen3 0.6B on CPU also tests JSON if all text answers have unexpected formatting")
         if verb == "chat":
             cmd.add_argument("prompt")
             cmd.add_argument("--max-tokens", type=int, default=128)

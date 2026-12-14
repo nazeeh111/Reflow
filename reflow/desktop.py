@@ -414,9 +414,10 @@ class Desktop:
         name, w = self.current()
         def show(result):
             t = result["timing"]
-            self.note.configure(text=client.calibration_summary(t), fg=BLUE if t["correct"] else RED)
+            has_time = t["correct"] or t.get("structured", {}).get("correct")
+            self.note.configure(text=client.calibration_summary(t), fg=BLUE if has_time else RED)
         self.job(lambda: client.calibrate(self.home, 9527, self.library.load(name), w, "cpu"),
-                 show, "Running local calibration at the selected concurrency…")
+                 show, "Checking local arithmetic at the selected concurrency, including JSON if needed…")
 
     def connect(self):
         try:

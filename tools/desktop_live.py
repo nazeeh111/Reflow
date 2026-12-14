@@ -86,6 +86,16 @@ def exercise(app, home):
             require(ui.note.cget("text")==client.calibration_summary(timing) and
                     sum(timing["outcomes"].values())==3 and timing["outcomes"]["correct"]==timing["correct"] and
                     (timing["p50_accepted_ms"] is None)==(timing["correct"]==0), "wrong calibration summary")
+        structured = timing.get("structured")
+        if hasattr(client,"_structured_sum") and timing["outcomes"]["unexpected_text"]==3:
+            extra = measured["structured_rows"]
+            require(timing["total_attempts"]==6 and len(extra)==structured["attempts"]==3
+                    and structured["correct"]==sum(r["correct"] for r in extra)
+                    and sum(structured["outcomes"].values())==3
+                    and (structured["p50_accepted_ms"] is None)==(structured["correct"]==0)
+                    and timing["calibration_seconds"]>=timing["text_seconds"]+structured["calibration_seconds"]
+                    and "JSON" in ui.note.cget("text") and not any(r["error"] for r in extra),
+                    "structured calibration was not separately accounted")
         press("server")
         wait(lambda: ui.server_thread is None, "shutdown")
         require(not ui.ready and ui.keys["check"].instate(["disabled"]), "controls retained a stopped worker")
@@ -95,7 +105,8 @@ def exercise(app, home):
         return dict(platform=sys.platform, model="checked", weights=weights, worker=manifest["sha256"],
                     context=1024, slots=1, profile_undone=True, stopped=True, mixed=12, **delta,
                     calibration_attempts=3, calibration_correct=timing["correct"],
-                    calibration_outcomes=timing.get("outcomes"))
+                    calibration_outcomes=timing.get("outcomes"),structured=structured,
+                    calibration_total_s=timing["calibration_seconds"])
     finally:
         ui.stop.set()
         if ui.server_thread:

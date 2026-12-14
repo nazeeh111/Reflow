@@ -10,7 +10,7 @@ import time
 from dataclasses import asdict
 from contextlib import closing
 
-from .models import store_json, token
+from .models import CATALOG, store_json, token
 
 CALIBRATION_VERSION = 2
 
@@ -99,6 +99,13 @@ def status_at(port, key):
 def calibration_summary(timing):
     """Show a latency only for exact arithmetic results, including earlier saved records."""
     count = timing["correct"]
+    extra = timing.get("structured")
+    if extra:
+        lead = (f'Calibration matched {count}/{timing["attempts"]} text answers '
+                f'and {extra["correct"]}/{extra["attempts"]} JSON answers.')
+        if not extra["correct"]:
+            return lead + " No correct-answer timing."
+        return lead + f' Median {extra["p50_accepted_ms"]:,.0f} ms for correct JSON.'
     lead = f'Calibration matched {count}/{timing["attempts"]} answers.'
     if not count:
         return lead + " No correct-answer timing."
@@ -106,17 +113,60 @@ def calibration_summary(timing):
     return lead if median is None else lead + f" Median {median:,.0f} ms for correct answers."
 
 
+def _structured_sum(port, key, model, a, b):
+    # Measure a distinct output contract. Never strip an explanation to give
+    # a plain-text answer credit, and never include the expected sum.
+    from .protocols import decode, payload, require
+    prompt = f"Return a JSON object with the integer sum of {a} + {b} in the field n."
+    body = payload("chat", model, prompt, "schema", 32)
+    started = time.perf_counter()
+    first = None
+
+    def events():
+        nonlocal first
+        for event in post(port, key, "/v1/chat/completions", body):
+            if first is None and isinstance(event, dict) and any(
+                    (c.get("delta") or {}).get("content") for c in event.get("choices", [])):
+                first = (time.perf_counter() - started) * 1000
+            yield event
+
+    error = None
+    try:
+        result = decode(events(), "chat")
+        require(not result["calls"], "tool in calibration")
+        value = strict_json(result["text"])
+        require(isinstance(value, dict) and set(value) == {"n"} and type(value["n"]) is int,
+                "unexpected local calibration result")
+        outcome = "correct" if value["n"] == a + b else "other_integer"
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
+        error, outcome = type(exc).__name__, "incomplete"
+    return {"correct": outcome == "correct", "outcome": outcome, "error": error,
+            "ttft_ms": first, "elapsed_ms": (time.perf_counter() - started) * 1000}
+
+
+def _timing(rows, seconds):
+    accepted = [r["elapsed_ms"] for r in rows if r["correct"]]
+    return {"attempts": len(rows), "correct": len(accepted),
+            "p50_accepted_ms": statistics.median(accepted) if accepted else None,
+            "calibration_seconds": seconds,
+            "outcomes": {k: sum(r["outcome"] == k for r in rows)
+                         for k in ("correct", "other_integer", "unexpected_text", "incomplete")}}
+
+
 def calibrate(home, port, info, work, device, samples=3):
     """Measure the verified active worker at this concurrency."""
     key = token(home)
     status = status_at(port, key)
     if (status.get("sha256") != info["sha256"] or status.get("workload") != asdict(work)
+            or status.get("model", info["name"]) != info["name"]
             or status.get("device") != device or not status.get("worker_sha256")):
         raise ValueError("calibration settings do not match the running worker")
 
-    def once(i):
+    def once(i, structured=False):
         started = time.perf_counter()
         a, b = (i % 5) + 1, (i * 3) % 4 + 1
+        if structured:
+            return _structured_sum(port, key, info["name"], a, b)
         prompt = f"Return only the integer result of {a} + {b}."
         text, first = "", None
         failure = None
@@ -141,27 +191,36 @@ def calibrate(home, port, info, work, device, samples=3):
 
     if not 1 <= samples <= 20:
         raise ValueError("choose 1..20 rounds")
-    start = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=work.concurrency) as pool:
+    def measure(pool, structured):
+        start = time.perf_counter()
         rows = []
         for i in range(samples):
-            rows.extend(pool.map(once, range(i * work.concurrency, (i + 1) * work.concurrency)))
-    timing = {"attempts": len(rows), "correct": sum(r["correct"] for r in rows),
-              "p50_accepted_ms": None, "calibration_seconds": time.perf_counter() - start}
-    timing["outcomes"] = {key: sum(r["outcome"] == key for r in rows)
-                          for key in ("correct", "other_integer", "unexpected_text", "incomplete")}
-    correct_times = [r["elapsed_ms"] for r in rows if r["correct"]]
-    if correct_times:
-        timing["p50_accepted_ms"] = statistics.median(correct_times)
+            indices = range(i * work.concurrency, (i + 1) * work.concurrency)
+            rows.extend(pool.map(once, indices, [structured] * work.concurrency))
+        return rows, _timing(rows, time.perf_counter() - start)
+
+    start = time.perf_counter()
+    extra = None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=work.concurrency) as pool:
+        rows, timing = measure(pool, False)
+        if (info["sha256"] == CATALOG["qwen3-06b"]["sha256"] and device == "cpu"
+                and status["engine"] == "llama" and timing["outcomes"]["unexpected_text"] == len(rows)):
+            extra, timing["structured"] = measure(pool, True)
+    if extra is not None:
+        timing["text_seconds"] = timing["calibration_seconds"]
+        timing["total_attempts"] = len(rows) + len(extra)
+    timing["calibration_seconds"] = time.perf_counter() - start
     after = status_at(port, key)
-    fields = ("threads", "batch_threads", "tuning_seconds", "queue", "queue_order",
+    fields = ("model", "threads", "batch_threads", "tuning_seconds", "queue", "queue_order",
               "worker_sha256", "engine", "session",
               "sha256", "device", "workload")
     if any(after.get(k) != status.get(k) for k in fields):
         raise ValueError("worker changed during calibration")
     report = {"calibration_version": CALIBRATION_VERSION,
-              **{k: status.get(k) for k in fields if k != "session"}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
+              **{k: status.get(k) for k in fields if k not in ("model","session")}, "sha256": info["sha256"], "workload": asdict(work), "device": device,
               "timing": timing, "rows": rows, "kind": "local calibration"}
     report.update(queue=status.get("queue", 8), queue_order=status.get("queue_order", "fifo"))
+    if extra is not None:
+        report["structured_rows"] = extra
     store_json(home / "calibration.json", report)
     return report

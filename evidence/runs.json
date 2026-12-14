@@ -26,6 +26,15 @@
     "outcome": "success",
     "artifact": "product.jsonl"
   },
+  "serving/arithmetic.jsonl": {
+    "sha256": "fe816a74bcb7996d835a61ff86de3c372670fd5f24c838613e22011de0c15fab",
+    "records": 50,
+    "revision": "6896ecf0aa25dda3f7348b7181cde2ffb3f644c9",
+    "run": 49269461756,
+    "job": 151583668446,
+    "outcome": "success",
+    "artifact": "arithmetic.jsonl"
+  },
   "serving/code-1.jsonl": {
     "sha256": "652e9f51be4e395f97128593b3de9836afb5b82a20ee82ef8b591f22307a1c62",
     "records": 27,
@@ -475,6 +484,24 @@
     "job": 150562614942,
     "outcome": "failure",
     "artifact": "observations.jsonl"
+  },
+  "serving/repeat-linux-a.jsonl": {
+    "sha256": "e5d40dbdbf363a3ae47143f6f2276aad48dd46e03daba5a9e5d74f73cb2f1bec",
+    "records": 331,
+    "revision": "d50fed96ddf3a38484ae63003c8a6774ecac5bc7",
+    "run": 49267666907,
+    "job": 151578992000,
+    "outcome": "success",
+    "artifact": "platform-calls.jsonl"
+  },
+  "serving/repeat-linux-b.jsonl": {
+    "sha256": "c5e6277f36697d19f0109712d5b6240f1974cac16600182fa2195408a43d7474",
+    "records": 331,
+    "revision": "d50fed96ddf3a38484ae63003c8a6774ecac5bc7",
+    "run": 49267666907,
+    "job": 151578992032,
+    "outcome": "success",
+    "artifact": "platform-calls.jsonl"
   },
   "serving/repeat-mac-a.jsonl": {
     "sha256": "aad9e7701f5ee2c37a179ced8cb1dd298a5edbed21aa9782e21245fea768c2b4",

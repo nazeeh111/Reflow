@@ -63,7 +63,7 @@ def get(port, key, path):
 @contextmanager
 def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
            cache_root=None, on_started=None, exact_cache=None, queue=8, queue_order="fifo", portable=False,
-           bin_dir=None):
+           bin_dir=None, tuning_trace=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -99,6 +99,10 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         cmd[cmd.index("--cache-dir")+1] = str(cache)
         if mode in UPSTREAM:
             upstream_control(cmd,env,mode)
+    if tuning_trace is not None:
+        if mode!="reflow" or tuning_trace.parent!=home or tuning_trace.exists():
+            raise ValueError("a tuning trace requires a fresh private diagnostic path")
+        cmd.extend(["--tuning-trace",str(tuning_trace)])
     started = clock()
     with output.open("wb") as log:
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,

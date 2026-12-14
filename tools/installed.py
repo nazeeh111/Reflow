@@ -325,6 +325,17 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
             else:
                 worker.terminate()
             worker.wait(timeout=30)
+        if sys.platform=="linux" and engine=="magnitude" and os.environ.get("REFLOW_RUNNER_TYPE")=="github-hosted":
+            # Only look after shutdown. Do not insert any request or copy the cache.
+            from research.frozen import snapshot
+            from tools.live import cpu_name
+            census=dict(cpu=cpu_name(),available=len(os.sched_getaffinity(0)),threads=None,
+                         tuning_seconds=2,worker=cli_binary["sha256"])
+            try:
+                census["inventory"]=snapshot(home/"kernels")
+            except (ValueError,OSError):
+                census["inventory"]=None
+            print("Installed CPU",json.dumps(census,sort_keys=True),flush=True)
     verified = verify_profile(launch,home,name,port,plan["sha256"])
     print("Stored model and reversible profile verified",engine,name,flush=True)
     return home, dict(weights=verified, worker=cli_binary["sha256"],
