@@ -1,0 +1,17 @@
+# Returning tool results over three local APIs
+
+The installer exercises two ordered lookups and a structured answer separately. Test whether one conversation survives both turns. This is a compatibility check with synthetic results. A correct reply can come from copying the two values in order. It cannot establish general reasoning, agent reliability, ID-based retrieval in the model or serving speed.
+
+## First attempt protocol
+
+Run one disconnected Ubuntu CPU job on a revision containing [the harness](tool_return.py). Select `qwen35-08b` and `tool-return` in [Disconnected verification](../.github/workflows/live.yml). After preparation the job drops privileges in a network namespace with only loopback. It records the verified GGUF, executable digests, configuration and seed before the first offer. Test the packaged Magnitude path with two seconds of startup tuning, then Portable CPU with the same weights. Each worker gets a fresh process. Send six rounds sequentially, with one offer on each API per round in shuffled order. Both workers receive the same draw. This is a single panel, with no performance comparison or recommendation gate.
+
+1. Stream the existing mandatory request for lookup(4), then lookup(7). Reject missing terminal markers, malformed arguments, duplicate or changed identities, and reordered, extra or missing calls.
+2. Generate the two replies from the seeded draw of twelve distinct three-digit codes. Do not execute any tool. Reconstruct explicit stateless history, retaining visible assistant text and the function names, arguments and call identifiers. Check the outgoing declarations against the original calls. Associate each result with the proper identifier.
+3. Stream the final response with only a JSON schema. It requires two integer fields named `first` and `second`. Neither the schema nor the follow-up question gives the codes. There is no tool choice on this turn. An extra call, malformed JSON, missing terminal or different pair earns zero.
+
+Chat uses [assistant tool calls and tool messages](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). Responses uses [function calls and function call outputs](https://developers.openai.com/api/docs/guides/function-calling/) with `call_id`, distinct from the output item ID. Messages uses [tool use and result blocks](https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use) with results first in the following user message.
+
+The task clock covers both requests, parsing and queueing. Apply a 60 second deadline per exchange and a 128-token cap on each turn. Record startup separately. Require stable service identity, complete tree RSS sampling at gaps of at most 250 ms, a sampled peak of at most 10 GiB and a host p99 wake delay of at most 50 ms during each worker's offers. Keep all 18 offers per worker including start failures, rejections, late replies and incomplete streams. No retries. A missing credit fails the live job. Report such outcomes in the same ledger.
+
+Regrade a downloaded synthetic ledger with `python3 -m research.tool_return --output tool-return.jsonl`. The report retains call ID digests, integer values, request hashes and timings. It deliberately excludes raw assistant prose, tool IDs, HTTP credentials and arbitrary free text. This limits reconstruction of the second request from the public log. Re-run the live job for new wire observations.

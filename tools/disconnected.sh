@@ -26,6 +26,10 @@ if [ "$EXPERIMENT" = "codex-code" ] || [ "$EXPERIMENT" = "codex-format" ]; then
     if [ "$EXPERIMENT" = "codex-format" ]; then flags+=(--examples); fi
     exec python -m research.code_tasks "${flags[@]}" --home work/profile --codex work/codex/codex --output evidence/live/code-tasks.jsonl
 fi
+if [ "$EXPERIMENT" = "tool-return" ]; then
+    test "$MODEL" = qwen35-08b
+    exec python -m research.tool_return --home work/profile --output evidence/live/tool-return.jsonl
+fi
 if [ "$EXPERIMENT" = "tool-order" ]; then
     test "$MODEL" = qwen35-08b
     exec python -m research.tool_order --home work/profile --output evidence/live/tool-order.jsonl
