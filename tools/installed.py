@@ -177,7 +177,7 @@ def interruption_checks(port, key, name):
     return dict(reference=reference, rows=rows)
 
 
-def exercise(cmd, directory, env, name, portable=False):
+def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
     engine = "llama" if portable else CATALOG[name]["engine"]
     home = directory / ("data-" + name)
     arguments = [str(cmd), "--home", str(home)]
@@ -257,7 +257,11 @@ def exercise(cmd, directory, env, name, portable=False):
         print("Installed worker", sys.platform, name, engine, state["startup_seconds"], flush=True)
         extra = {}
         if engine == "magnitude":
+            if inspect_calls:
+                inspect_calls(port,key,state,"before")
             extra["integrity"] = interruption_checks(port, key, name)
+            if inspect_calls:
+                inspect_calls(port,key,state,"after")
         rounds = []
         for attempt in range(3):
             print("Mixed suite",sys.platform,name,attempt+1,flush=True)
