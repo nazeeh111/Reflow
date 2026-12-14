@@ -20,6 +20,10 @@ if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
 python -m unittest discover
+if [ "$EXPERIMENT" = "arithmetic" ]; then
+    test "$MODEL" = qwen3-06b
+    exec python -m research.arithmetic evidence/live/arithmetic.jsonl --home work/profile
+fi
 if [ "$EXPERIMENT" = "variance" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.variance evidence/live/variance.jsonl --home work/profile
