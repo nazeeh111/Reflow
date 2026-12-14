@@ -117,10 +117,14 @@ def diagnose(log):
     """Keep only source locations, failure categories and printed test counts."""
     details=[]
     for line in log:
+        line=line.replace(chr(92),"/")
+        failed=re.match(r"^(?:ERROR|FAIL): (test_[a-z0-9_]{1,160}) [(](?:tests[.])?test_[a-z0-9_]+[.]",line)
+        if failed:
+            details.append(failed[1])
         frame=re.search(r'/(tools|research|reflow|tests)/([a-z_0-9]+\.py)", line (\d+), in ([a-z_0-9<>]+)$',line)
         if frame:
             details.append(list(frame.groups()))
-        failure=re.match(r"^(ValueError|ImportError|RuntimeError|FileNotFoundError|TypeError|AssertionError|KeyError|OSError|NameError|TimeoutError|PermissionError):",line)
+        failure=re.match(r"^(ValueError|ImportError|RuntimeError|FileNotFoundError|TypeError|AssertionError|KeyError|OSError|NameError|TimeoutError|PermissionError|AttributeError|NotImplementedError|ModuleNotFoundError|UnicodeDecodeError|UnicodeEncodeError|IndexError|OverflowError):",line)
         if failure:
             details.append(failure[1])
         if re.fullmatch(r"RuntimeError: (?:reflow|unsampled|stock) failed readiness with exit (?:-?\d+|None)",line):

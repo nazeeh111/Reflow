@@ -5,10 +5,10 @@ on:
       report:
         description: Regrade formatting or reconcile fixed synthetic files with their GitHub receipts
         type: choice
-        options: [format, linux, limits, qualification]
+        options: [format, linux, limits, qualification, native-tests]
         default: format
       trials:
-        description: Comma-separated run IDs at this revision for qualification
+        description: Run IDs at this revision for qualification, or one failed native build for test diagnostics
         type: string
         required: false
 permissions:
@@ -128,3 +128,42 @@ jobs:
           git diff --cached --check
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain public installer checks and verified synthetic task receipts'
           git push origin "HEAD:refs/heads/codex/observations-$GITHUB_RUN_ID"
+
+  native-tests:
+    if: inputs.report == 'native-tests' && github.repository == 'nazeeh111/Reflow'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Identify failing tests in the original native check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.trials }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re
+          from tools.public_trials import REPO, diagnose, github, job_log, strict_json
+          run = os.environ["RUN"]
+          assert re.fullmatch("[1-9][0-9]{7,15}", run)
+          meta = strict_json(github(f"actions/runs/{run}"))
+          assert meta["path"] == ".github/workflows/native.yml" and meta["run_attempt"] == 1
+          assert meta["head_repository"]["full_name"] == REPO and meta["head_branch"] == "main"
+          jobs = strict_json(github(f"actions/runs/{run}/jobs?per_page=100"))["jobs"]
+          failures = [j for j in jobs if j["conclusion"] == "failure"]
+          assert failures
+          for job in failures:
+              assert job["run_id"] == int(run) and job["head_sha"] == meta["head_sha"] and job["run_attempt"] == 1
+              data = diagnose(job_log(dict(run=run, job=job["id"])))
+              assert data
+              for item in data:
+                  print("::notice::Job", job["id"], meta["head_sha"], item)
+          PY

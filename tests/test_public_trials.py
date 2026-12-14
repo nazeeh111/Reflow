@@ -52,3 +52,11 @@ class PublishedTrials(unittest.TestCase):
         self.assertEqual(p.diagnose(["ValueError: personal text","ignore this line",
                   'File "path/to/research/sampling.py", line 51, in verify',"OK"]),
                   ["ValueError",["research","sampling.py","51","verify"],"OK"])
+
+    def test_windows_failure_locations_omit_accounts_and_messages(self):
+        lines=["FAIL: test_grading (tests.test_scores.Trial.test_grading)",
+               r'  File "D:\workspace\tests\test_scores.py", line 42, in test_grading',
+               "PermissionError: private text", "FAIL: private (other.package.name)", "Ran 5 tests in 0.8s",
+               "FAILED (failures=1)"]
+        self.assertEqual(p.diagnose(lines),["test_grading",["tests","test_scores.py","42","test_grading"],
+                                            "PermissionError","Ran 5 tests in 0.8s","FAILED (failures=1)"])
