@@ -449,6 +449,42 @@
     "outcome": "failure",
     "artifact": "observations.jsonl"
   },
+  "serving/repeat-mac-a.jsonl": {
+    "sha256": "aad9e7701f5ee2c37a179ced8cb1dd298a5edbed21aa9782e21245fea768c2b4",
+    "records": 331,
+    "revision": "88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e",
+    "run": 49242408989,
+    "job": 151493328263,
+    "outcome": "failure",
+    "artifact": "platform-calls.jsonl"
+  },
+  "serving/repeat-mac-b.jsonl": {
+    "sha256": "2e5c6dd253c463cf246a947e2092a51b8b5031a8c589440bd4a4fcb1afd68aa8",
+    "records": 331,
+    "revision": "88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e",
+    "run": 49242408989,
+    "job": 151493328280,
+    "outcome": "failure",
+    "artifact": "platform-calls.jsonl"
+  },
+  "serving/repeat-windows-a.jsonl": {
+    "sha256": "159e1f85a1c0c8fbc0e6f462403f6fbf60a8410696cd6a1c617e505b8e850329",
+    "records": 331,
+    "revision": "88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e",
+    "run": 49242408989,
+    "job": 151493328292,
+    "outcome": "failure",
+    "artifact": "platform-calls.jsonl"
+  },
+  "serving/repeat-windows-b.jsonl": {
+    "sha256": "46a234110e2c9ec5c6c8a6fb20ab798c8db2c17fd72ea37e9aea6798c0d253ae",
+    "records": 331,
+    "revision": "88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e",
+    "run": 49242408989,
+    "job": 151493328419,
+    "outcome": "failure",
+    "artifact": "platform-calls.jsonl"
+  },
   "serving/selection-08b-a.jsonl": {
     "sha256": "6531a0c7a7677ee54a9859f0c4108f9521710ee24f333a2a95c762ea8fd49d10",
     "records": 20,

@@ -180,12 +180,18 @@ class Run:
             self.file.close()
 
 
+def valid_call_ids(row):
+    """Validate every observed ID, even in partial or incorrect answers."""
+    ids=[call.get("id_hash") for call in row["calls"]]
+    return (all(isinstance(item,str) and re.fullmatch("[0-9a-f]{64}",item) for item in ids)
+            and len(ids)==len(set(ids)))
+
+
 def correct(row):
     calls=row["calls"]
-    return bool(row["error"] is None and row["http_status"]==200 and
-                len(calls)==len(row["expected"])==len(set(t["id_hash"] for t in calls)) and
+    return bool(valid_call_ids(row) and row["error"] is None and row["http_status"]==200 and
+                len(calls)==len(row["expected"]) and
                 all(t["right_function"] is True and type(t["n"]) is int and t["n"]==n
-                    and re.fullmatch("[0-9a-f]{64}",t["id_hash"])
                     for n,t in zip(row["expected"],calls)))
 
 
@@ -231,7 +237,8 @@ def score(records,spec,generate,policies,*,desktop=False,invalid=()):
             require(observation["round_end"]==i,"lost round")
             mem=observation["memory"]
             host=observation["host"]
-            valid=bool(i not in invalid and mem["samples"]>=2 and not mem["issue"] and 0<=mem["max_gap_s"]<=spec["max_gap_s"]
+            valid=bool(i not in invalid and all(valid_call_ids(row) for row in data)
+                       and mem["samples"]>=2 and not mem["issue"] and 0<=mem["max_gap_s"]<=spec["max_gap_s"]
                        and 0<mem["rss"]<=spec["max_rss"] and type(host["n"]) is int
                        and host["n"]>0 and 0<=host["p99"]<=spec["max_wake_ms"])
             if desktop:

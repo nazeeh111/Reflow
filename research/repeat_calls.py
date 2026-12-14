@@ -162,12 +162,17 @@ def safety_checks(records,desktop):
     calls=[]
     memory_failures=[]
     timer_failures=[]
+    invalid_calls=[]
     for row in records:
         if "offer" in row:
             calls.append(row["offer"])
         if "round_end" not in row:
             continue
         require(len(calls)==24,"incomplete round")
+        if any(not first.valid_call_ids(item) or
+               any(type(c["right_function"]) is not bool or c["n"] is not None and type(c["n"]) is not int
+                   for c in item["calls"]) for item in calls):
+            invalid_calls.append(row["round_end"])
         seconds=sum(item["elapsed_s"] for item in calls)
         m=row["memory"]
         if not (type(m["samples"]) is int and m["samples"]>=2 and m["issue"] is None and
@@ -190,7 +195,7 @@ def safety_checks(records,desktop):
                 changes.append([new["round"],new["pair"]])
         calls.clear()
     return dict(memory_ok=not memory_failures,timers_ok=not timer_failures,
-                invalid_rounds=sorted(set(memory_failures+timer_failures)),changed_or_invalid_failures=changes)
+                invalid_rounds=sorted(set(memory_failures+timer_failures+invalid_calls)),changed_or_invalid_failures=changes)
 
 
 def grade(records):

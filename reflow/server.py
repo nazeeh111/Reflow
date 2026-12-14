@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 
 from .models import HEX
+from .guidance import repeat_turn
 from .events import Completion
 
 MAX_BODY = 4 << 20
@@ -265,8 +266,16 @@ class Gateway:
             if fields.get(b"content-type", b"").split(b";")[0].lower() != b"application/json":
                 raise Problem(415, "expected application/json")
             obj = validate(body, self.model, responses=path == "/v1/responses")
-            if path == "/v1/responses" and "tools" in obj:
-                body = json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+            guided = None
+            if (self.engine == "magnitude" and self.identity.get("repeat_hint") is True
+                    and len(body) <= 1024 and b"x-reflow-tool-hint" not in fields):
+                guided = repeat_turn(path, obj)
+                # A Responses namespace can normalize to one declaration. Only
+                # guide an original, standalone function as in the measured pairs.
+                if guided and path == "/v1/responses" and json.loads(body)["tools"] != obj["tools"]:
+                    guided = None
+            if guided is not None or (path == "/v1/responses" and "tools" in obj):
+                body = json.dumps(guided or obj, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
                 if len(body) > MAX_BODY:
                     raise Problem(413, "request too large")
         elif body:

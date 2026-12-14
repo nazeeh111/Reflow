@@ -1,6 +1,6 @@
 # Can a general instruction restore both requested calls?
 
-The [initial package](qualification.md) missed the second lookup on Windows and macOS. Two short system instructions each restored that one example. The first candidate, which explicitly requested order, **failed the prospective comparison on both platforms**. The application did not adopt it.
+The [initial package](qualification.md) missed the second lookup on Windows and macOS. Two short system instructions each restored that one example. The first candidate, which explicitly requested order, **failed the prospective comparison on both platforms**. The application did not adopt it. The [next experiment](repeat.md) tested the other instruction on a new draw.
 
 [Original protocol](../research/PLATFORM.md) · [First draw](https://github.com/nazeeh111/Reflow/actions/runs/49235023977) · [Windows recovery with original seed](https://github.com/nazeeh111/Reflow/actions/runs/49236020507) · [Grader](../research/platform_calls.py) · [Observations and job links](../evidence/README.md)
 

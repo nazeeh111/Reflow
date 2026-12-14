@@ -2,7 +2,7 @@
 
 [Read the results](../docs/validation.md) · [Reproduce a check](../docs/REPLAY.md) · [Source and digest index](runs.json) · [Mac controls](mac/summary.json)
 
-[Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available.
+[Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available. The [second wording](../docs/repeat.md) uses a [shared draw and four separate installer controls](qualification/repeat-draw.json).
 
 [Live desktop checks](qualification/desktop.json) used real imports and inference on all three systems. See [the separate calibration scores](../docs/qualification.md#a-live-desktop-session-on-each-original-package).
 
@@ -89,3 +89,7 @@ The [Mac library experiment](../docs/evidence.md#mac-cpu-controls) ran separatel
 | [platform-windows-b.jsonl](serving/platform-windows-b.jsonl) | [3a1af5f8](https://github.com/nazeeh111/Reflow/commit/3a1af5f8c272037750451d420534e76724b967ca) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49236020507/job/151470942055) | 156 |
 | [codex-structured-pilot.jsonl](agent/codex-structured-pilot.jsonl) | [d70d3913](https://github.com/nazeeh111/Reflow/commit/d70d39132eaafb87ef23d9a087b48ff3e3cd0d48) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49243141880/job/151494342217) | 6 |
 | [codex-separate-turn.jsonl](agent/codex-separate-turn.jsonl) | [4e05c281](https://github.com/nazeeh111/Reflow/commit/4e05c2814267b809fd9f8aa43450954f2a3b1fda) | [success](https://github.com/nazeeh111/Reflow/actions/runs/49248105370/job/151511047856) | 5 |
+| [repeat-mac-a.jsonl](serving/repeat-mac-a.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328263) | 331 |
+| [repeat-mac-b.jsonl](serving/repeat-mac-b.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328280) | 331 |
+| [repeat-windows-a.jsonl](serving/repeat-windows-a.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328292) | 331 |
+| [repeat-windows-b.jsonl](serving/repeat-windows-b.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328419) | 331 |

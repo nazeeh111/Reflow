@@ -150,3 +150,80 @@ class Confirmation(unittest.TestCase):
         self.assertFalse(result["quality_pass"])
         self.assertEqual(result["groups"]["transfer"]["lost"],1)
         self.assertEqual(result["groups"]["all"]["lost"],0)
+
+    def test_published_draw_installer_controls_and_quality_decision(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]/"evidence"
+        links=r.strict_json((root/"runs.json").read_bytes())
+        draw=r.strict_json((root/"qualification"/"repeat-draw.json").read_bytes())
+        self.assertEqual((draw["run"],draw["draw_job"],draw["seed"]),
+                         (49242408989,151491890267,3873129941932654358))
+        expected={"mac-a":(36,69,12),"mac-b":(42,72,12),
+                  "windows-a":(30,69,12),"windows-b":(24,72,9)}
+        panels=[]
+        for name,(plain,hint,other) in expected.items():
+            mac=name.startswith("mac")
+            filename="serving/repeat-"+name+".jsonl"
+            source=root/filename
+            receipt=links[filename]
+            self.assertEqual(receipt["run"],draw["run"])
+            self.assertEqual(receipt["revision"],draw["revision"])
+            self.assertEqual(r.file_hash(source),receipt["sha256"])
+            self.assertEqual(receipt["outcome"],"failure")
+            records=list(map(r.strict_json,source.read_bytes().splitlines()))
+            panels.append(records)
+            self.assertEqual(records[1],{"seed":draw["seed"]})
+            self.assertEqual(len(records),331)
+            self.assertEqual(records[0]["configuration"]["revision"],draw["revision"])
+            summary=r.grade(records)
+            published=r.strict_json(source.with_name(source.stem+"-summary.json").read_bytes())
+            self.assertEqual(summary,published)
+            self.assertTrue(summary["quality_pass"])
+            self.assertEqual(summary["panel_pass"],not mac)
+            self.assertEqual(summary["invalid_rounds"],[])
+            self.assertEqual(summary["changed_or_invalid_failures"],[])
+            rounds=[row for row in records if "host" in row]
+            self.assertEqual(len(rounds),13)
+            self.assertTrue(all((row["host"]["p99"]>50)==mac for row in rounds))
+            if mac:
+                self.assertTrue(all(row["desktop"]["p99"]>50 for row in rounds))
+            for length,values in {"1":(36,36),"2":(plain,hint),"3":(36,36),"transfer":(other,12)}.items():
+                group=summary["groups"][length]
+                self.assertEqual((group["lost"],group["lost_credit"]),(0,0))
+                for arm,correct in zip(r.POLICIES,values):
+                    data=group["arms"][arm]
+                    self.assertEqual((data["correct"],data["credit"]),(correct,0 if mac else correct))
+                    self.assertEqual(data["late"]+data["rejected"]+data["incomplete"],0)
+            old=draw["original_installer_observations"][str(receipt["job"])]
+            self.assertEqual(sum(s.startswith("Installed pass ") for s in old),45 if mac else 9)
+            self.assertEqual(sum(s.startswith("Installed interruption ") for s in old),6)
+            self.assertEqual(sum(s.count("second lookup missing") for s in old),3)
+            self.assertIn(records[0]["configuration"]["worker"],old[-1])
+        result=r.compare(panels)
+        self.assertEqual(result,draw["decision"])
+        self.assertTrue(result["compatibility_candidate"])
+        self.assertFalse(result["serving_gain"])
+
+    def test_id_failures_block_both_decisions_even_if_a_call_was_missing(self):
+        for case in ("omission","invalid","both","baseline","transfer","argument"):
+            data=panel(17,"win32")
+            offers=[x["offer"] for x in data if "offer" in x]
+            group=12 if case=="transfer" else 0
+            triple=[r for r in offers if r["round"]==group and len(r["expected"])==3][:2]
+            old=next(r for r in offers if r["round"]==group and len(r["expected"])==2
+                     and r["variant"]=="isolated")
+            if case=="omission":
+                del old["calls"][0]["id_hash"]
+            if case=="invalid":
+                old["calls"][0]["id_hash"]="unverified"
+            if case in ("both","transfer"):
+                for row in triple:
+                    row["calls"][1]["id_hash"]=row["calls"][0]["id_hash"]
+            if case=="baseline":
+                old["calls"].append(dict(old["calls"][0],n=old["expected"][1]))
+            if case=="argument":
+                old["calls"][0]["n"]=True
+            report=r.grade(data)
+            self.assertFalse(report["panel_pass"],case)
+            self.assertFalse(report["quality_pass"],case)
+            self.assertEqual(report["invalid_rounds"],[group],case)

@@ -41,7 +41,7 @@ The [diagnostic](https://github.com/nazeeh111/Reflow/commit/14ea509f817e29608f71
 
 [Raw observations](../evidence/qualification/probes.json) · [Prompt variants](../research/package_calls.py) · [Prospective comparison](../research/PLATFORM.md) · [Four installed panels](platform.md)
 
-The first variant that restored the pair asked for all requested calls in the same response, in order. The other allowed repeated use of a function. Neither named a tool, a number, or an answer. These observations concern one familiar prompt in fixed order. The original mixed checks still failed on Windows and macOS. The two successful variants received no installer credit. The different results across builds do not identify a hardware or kernel cause.
+The first variant that restored the pair asked for all requested calls in the same response, in order. The other allowed repeated use of a function. Neither named a tool, a number, or an answer. These observations concern one familiar prompt in fixed order. The original mixed checks still failed on Windows and macOS. The two successful variants received no installer credit. The different results across builds do not identify a hardware or kernel cause. The [first candidate](platform.md) failed its decision rule. A separate [draw of new questions](repeat.md) qualified the second wording for a limited application test. A release still requires the original installation checks.
 
 ## A live desktop session on each original package
 

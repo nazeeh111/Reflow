@@ -8,10 +8,13 @@ from tools.installed import results_of_round
 from tools.release import WORKERS, PROBES, receipt, verify_tag, NAMES, assemble, digest, verify_run, validate_release, TAG
 
 
-def records():
+def records(filename="linux-amd64.deb"):
+    from reflow.guidance import REPEAT_WORKERS
     data = {key:dict(weights=CATALOG[key.split("/")[0]]["sha256"],worker="e"*64,context=4096,
                      prefill=256,concurrency=1,rounds=[dict.fromkeys(PROBES,"pass") for i in range(3)])
             for key in WORKERS}
+    system="win32" if filename.endswith("windows.zip") else "darwin" if filename.endswith("macos.pkg") else "linux"
+    data["qwen35-08b/magnitude"].update(worker=REPEAT_WORKERS.get(system,"f"*64),repeat_hint=system!="linux")
     ref = dict(sha256="d"*64,completion_tokens=4,prompt_tokens=25)
     data["qwen35-08b/magnitude"]["integrity"] = dict(reference=ref,rows=[
         dict(phase=phase,cancellations=1,result=dict(ref),
@@ -56,6 +59,29 @@ class Release(unittest.TestCase):
             change(trial)
             with self.assertRaises(ValueError):
                 check(trial)
+
+    def test_all_installed_worker_profiles_match_their_os(self):
+        for ending in NAMES.values():
+            filename=f"Reflow-{TAG[1:]}-native-{ending}"
+            def verify(data):
+                return receipt("b"*40,17,filename,"5"*64,45,data)
+            verify(records(filename))
+            for error in ("absent","changed","unknown","invalid","portable"):
+                data=records(filename)
+                native=data["qwen35-08b/magnitude"]
+                if error=="absent":
+                    del native["repeat_hint"]
+                elif error=="changed":
+                    native["repeat_hint"]=not native["repeat_hint"]
+                elif error=="unknown":
+                    native["worker"]=("a"*64 if native["repeat_hint"] else
+                        records("windows.zip")["qwen35-08b/magnitude"]["worker"])
+                elif error=="invalid":
+                    native["repeat_hint"]=int(native["repeat_hint"])
+                elif error=="portable":
+                    data["qwen3-06b/llama"]["worker"]="9"*64
+                with self.assertRaises(ValueError,msg=error):
+                    verify(data)
 
     def test_installed_interruption_requires_observed_boundary_and_exact_follow_up(self):
         from unittest.mock import patch
@@ -114,7 +140,7 @@ class Release(unittest.TestCase):
                 (path/"SHA256SUMS").write_text(digest(asset)+"  "+asset.name+"\n")
                 folder_for_check = checks/("verified-"+name)
                 folder_for_check.mkdir(parents=True)
-                (folder_for_check/"receipt.json").write_text(json.dumps(receipt(sha,17,asset.name,digest(asset),45,records())))
+                (folder_for_check/"receipt.json").write_text(json.dumps(receipt(sha,17,asset.name,digest(asset),45,records(ending))))
             assemble(root, dest, sha,checks=checks,build=17,verification_run=45)
             report = json.loads((dest/"CHECKS.json").read_bytes())
             self.assertEqual((report["source"],report["verification_run"],report["build"]), (sha,45,17))
@@ -122,7 +148,7 @@ class Release(unittest.TestCase):
             self.assertEqual((dest/"RESULTS.html").read_bytes(),
                              (Path(__file__).resolve().parents[1]/"evidence/simulation/results.html").read_bytes())
             self.assertIn(digest(dest/"RESULTS.html")+"  RESULTS.html", (dest/"SHA256SUMS").read_text())
-            self.assertEqual(report["installers"][asset.name]["checks"],records())
+            self.assertEqual(report["installers"][asset.name]["checks"],records(ending))
             self.assertIn(digest(dest/"CHECKS.json")+"  CHECKS.json", (dest/"SHA256SUMS").read_text())
             with self.assertRaisesRegex(ValueError,"exact bytes tested"):
                 assemble(root, Path(folder)/"other-run", sha, checks=checks, build=17,verification_run=46)

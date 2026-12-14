@@ -271,6 +271,13 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
         if engine == "magnitude":
             if inspect_calls:
                 inspect_calls(port,key,state,"before")
+            else:
+                # Historical diagnostic packages predate the hint. The current
+                # installation must expose its actual eligibility on this session.
+                require(state.get("repeat_hint") is (sys.platform in ("win32","darwin")),
+                        "installed tool profile mismatch")
+                extra["repeat_hint"]=state["repeat_hint"]
+                print("Installed hint",sys.platform,state["worker_sha256"],state["repeat_hint"],flush=True)
             extra["integrity"] = interruption_checks(port, key, name)
             if inspect_calls:
                 inspect_calls(port,key,state,"after")

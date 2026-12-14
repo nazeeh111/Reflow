@@ -115,3 +115,11 @@ Before the [second draw](../research/REPEAT_CALLS.md), the reviewer identified t
 A fresh-context AI reviewer reconstructed all sixteen mixes, 640 [Mac arrivals](fallback.md), 960 token and fingerprint comparisons and six interruption trials. The reviewer identified five lost deadlines on already incorrect JSON responses. The report now compares all five to their paired serial runs and distinguishes 155 timely completions from 96 credited completions. It also records the timing of the loaded-library checks relative to the draw.
 
 For the [Linux two-turn check](tool-return.md) the reviewer confirmed the seeded values, first-request hashes, 72 distinct call ID hashes, recorded result bindings, counts and maximum exchange times. The review used the recorded outcomes. It could not reparse unretained response frames or reproduce numerical inference.
+
+## Repeated tool calls on installed workers
+
+A fresh-context AI reviewer reconstructed the 193 earlier exclusions, 1,248 request hashes, the 52 resource intervals, the paired estimates and the [joint decision](repeat.md). The reviewer also compared all 624 request pairs with the gateway change and bypass cases. The two systems shared a draw. Each had one remaining omission repeated across all three APIs. Only the Windows panels met the responsiveness threshold.
+
+The reviewer found that the original grader could miss malformed or duplicate ID hashes when the answer was already wrong. Damaging the baseline alone could inflate an apparent improvement. [The correction](../research/platform_calls.py) checks every observed ID before eligibility, including partial replies. [Mutation tests](../tests/test_repeat_calls.py) cover both arms, transfer and damaged baselines. All 3,414 recorded calls from both instruction studies passed independent ID checks. The observations and estimates are unchanged.
+
+The reviewer did not qualify the original installers. The [release check](../tools/release.py) now binds the Mac and Windows result to the measured Magnitude executable digest and checks the [live hint status](../tools/installed.py). Linux must report the hint disabled. Both portable paths must report the same separate worker. The three complete mixed rounds per route and the additional cancellation checks remain mandatory.

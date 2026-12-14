@@ -87,6 +87,7 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
                       tuning_seconds=tuning_seconds) as state:
         process, worker_port, worker_key, startup = state
         identity = dict(worker_sha256=worker_sha, session=secrets.token_hex(10), model=name, engine=info["engine"], sha256=info["sha256"], device=device,
+                        repeat_hint=guidance.repeat_profile(sys.platform,worker_sha,info,work,device),
                         workload=asdict(work), startup_seconds=startup, threads=threads,
                         batch_threads=batch_threads, tuning_seconds=tuning_seconds, queue_order=queue_order, queue=queue)
         gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,

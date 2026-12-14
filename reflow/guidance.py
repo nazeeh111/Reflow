@@ -42,10 +42,10 @@ def tool_observation(spec, work, device):
             or (work.context,work.concurrency,work.prefill)!=(4096,1,256)):
         return None
     if tested_tool_profile(spec,work,device):
-        return dict(summary="Linux CPU passed both panels. Mac and Windows missed calls in early builds.",
+        return dict(summary="Linux passed. Mac and Windows missed fewer calls with a hint. Mac missed timer limits.",
                     engine="magnitude",first_pass=[18,18],requests_per_job=18,distinct_prompts=12,
                     scope="Required two-call lookups in Linux CPU research builds. No speed or Codex claim.",
-                    source="docs/tool-instruction.md",platform_checks="docs/platform.md")
+                    source="docs/tool-instruction.md",platform_checks="docs/repeat.md")
     summary = "Portable CPU passed two-call checks on Linux. No Codex file trial."
     return dict(summary=summary,engine=spec["engine"],first_pass=[18,18],
                 requests_per_job=18,distinct_prompts=11,
@@ -73,3 +73,74 @@ def compare(plans, work: Workload, device):
                 basis=("Fits the memory estimate. Earlier Magnitude CPU file tasks had mixed results and the worker comparison had no exact code diagnoses."
                        if candidate else "No applicable Codex sample for this worker, workload and capacity."),
                 limits="Historical Linux CPU samples used different checks. Your local worker can differ. No model ranking or serving gain is established.")
+
+
+# Only these two worker binaries were tested with this instruction.
+REPEAT_HINT = "You may call the same function multiple times. Make every requested call."
+REPEAT_WORKERS = {
+    "darwin":"104b7a79bd202573a1b48a1a6d0c39ea2f939ab941a8773a877b3328807451b1",
+    "win32":"0b8dd11ccb559c30306d98c77e1970d9815b7017b6ebec4794578beac2875e6a",
+}
+
+
+def repeat_profile(platform, worker, info, workload, device):
+    return bool(worker and REPEAT_WORKERS.get(platform)==worker and tested_tool_profile(info,workload,device))
+
+
+def repeat_turn(path, obj):
+    """Add a fixed template to a short, mandatory, single-integer function request.
+
+    The gateway checks the original byte bound. No question or answer inspection.
+    Leave unknown fields, opt-outs and instructions supplied by callers alone.
+    """
+    tools=obj.get("tools")
+    if (obj.get("stream") is not True or type(obj.get("temperature")) not in (int,float)
+            or obj["temperature"]!=0 or obj.get("parallel_tool_calls",True) is not True
+            or not isinstance(tools,list) or len(tools)!=1 or not isinstance(tools[0],dict)):
+        return None
+    path=path.removeprefix("/anthropic")
+    choice=obj.get("tool_choice")
+    allowed={"model","tools","tool_choice","temperature","stream","cache_salt","parallel_tool_calls"}
+    tool=tools[0]
+    nested=path=="/v1/chat/completions"
+    msg=path in ("/v1/messages","/v1/messages/count_tokens")
+    if nested:
+        if set(tool)!={"type","function"} or tool["type"]!="function" or not isinstance(tool["function"],dict):
+            return None
+        tool=tool["function"]
+    field="input_schema" if msg else "parameters"
+    if (not isinstance(tool.get("name"),str) or not tool["name"] or
+            not set(tool)<={"name","description",field,"type"} or
+            not isinstance(tool.get("description",""),str)):
+        return None
+    schema=tool.get(field)
+    keys=schema.get("required") if isinstance(schema,dict) else None
+    if (not isinstance(keys,list) or len(keys)!=1 or not isinstance(keys[0],str) or not keys[0]
+            or schema.get("additionalProperties") is not False
+            or schema!={"type":"object","additionalProperties":False,"required":keys,
+                        "properties":{keys[0]:{"type":"integer"}}}):
+        return None
+    limit=obj.get("max_output_tokens" if path=="/v1/responses" else "max_tokens")
+    if type(limit) is not int or limit!=128:
+        return None
+    if path=="/v1/responses":
+        if (set(obj)<=allowed|{"input","max_output_tokens","reasoning","store"}
+                and tool.get("type")=="function" and choice=="required" and obj.get("store",False) is False
+                and obj.get("reasoning")=={"effort":"none"}
+                and isinstance(obj.get("input"),str) and obj["input"].strip()):
+            return dict(obj,instructions=REPEAT_HINT)
+        return None
+    messages=obj.get("messages")
+    if (not isinstance(messages,list) or len(messages)!=1 or not isinstance(messages[0],dict)
+            or set(messages[0])!={"role","content"} or messages[0]["role"]!="user"
+            or not isinstance(messages[0]["content"],str) or not messages[0]["content"].strip()
+            or "type" in tool):
+        return None
+    allowed.update(("max_tokens","messages"))
+    if (nested and set(obj)<=allowed|{"enable_thinking"} and obj.get("enable_thinking") is False
+            and choice=="required"):
+        return dict(obj,messages=[dict(role="system",content=REPEAT_HINT),*messages])
+    if (msg and set(obj)<=allowed|{"thinking"} and obj.get("thinking")=={"type":"disabled"}
+            and choice=={"type":"tool","name":tool["name"]}):
+        return dict(obj,system=REPEAT_HINT)
+    return None

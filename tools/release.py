@@ -12,6 +12,7 @@ import subprocess
 
 from reflow import __version__
 from reflow.models import CATALOG
+from reflow.guidance import REPEAT_WORKERS
 
 TAG = "v" + __version__
 NAMES = {
@@ -89,10 +90,16 @@ def receipt(sha, build, filename, checksum, verification_run, checks, *, histori
             continue
         fields = {"weights","worker","context","prefill","concurrency","rounds"}
         if engine == "magnitude" and not historical:
-            fields.add("integrity")
+            fields.update(("integrity","repeat_hint"))
         require(isinstance(record,dict) and set(record)==fields, "invalid check record")
         if "integrity" in fields:
             verify_integrity(record["integrity"])
+            system=("darwin" if filename.endswith("macos.pkg") else
+                    "win32" if filename.endswith("windows.zip") else "linux")
+            expected=REPEAT_WORKERS.get(system)
+            require(record["repeat_hint"] is (expected is not None) and
+                    (record["worker"]==expected if expected else record["worker"] not in REPEAT_WORKERS.values()),
+                    "unverified worker or tool hint")
         require(record["weights"] == CATALOG[model]["sha256"] and
                 re.fullmatch("[0-9a-f]{64}",record["worker"]), "incorrect model or worker")
         allowed = {(4096,256)}
@@ -107,6 +114,10 @@ def receipt(sha, build, filename, checksum, verification_run, checks, *, histori
                 require(outcome == "pass" or (historical and engine == "magnitude"
                         and key.endswith(".tools") and outcome == "second lookup missing"),
                         "unexpected installed failure")
+    if not historical:
+        require(checks["qwen3-06b/llama"]["worker"]==checks["qwen35-08b/llama"]["worker"] and
+                checks["qwen35-08b/magnitude"]["worker"]!=checks["qwen35-08b/llama"]["worker"],
+                "inconsistent worker identities")
     return dict(source=sha, build=build, asset=filename, sha256=checksum,
                 verification_run=verification_run, checks=checks)
 
