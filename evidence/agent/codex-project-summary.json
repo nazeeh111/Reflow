@@ -1,0 +1,50 @@
+{
+  "correct": 3,
+  "credits": 3,
+  "gpu_measured": false,
+  "rows": [
+    {
+      "cancelled": 0,
+      "context": 2877,
+      "correct": true,
+      "credit": 1,
+      "elapsed_s": 28.43870490500001,
+      "eligible": true,
+      "error": null,
+      "expected_kv": 37748736,
+      "rejected": 0,
+      "responses_completed": 2,
+      "responses_started": 2,
+      "slots": 1
+    },
+    {
+      "cancelled": 0,
+      "context": 1331,
+      "correct": true,
+      "credit": 1,
+      "elapsed_s": 29.29532770999998,
+      "eligible": true,
+      "error": null,
+      "expected_kv": 37748736,
+      "rejected": 0,
+      "responses_completed": 2,
+      "responses_started": 2,
+      "slots": 2
+    },
+    {
+      "cancelled": 0,
+      "context": 4849,
+      "correct": true,
+      "credit": 1,
+      "elapsed_s": 21.88167586200001,
+      "eligible": true,
+      "error": null,
+      "expected_kv": 239075328,
+      "rejected": 0,
+      "responses_completed": 2,
+      "responses_started": 2,
+      "slots": 4
+    }
+  ],
+  "serving_gain": false
+}

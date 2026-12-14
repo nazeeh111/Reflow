@@ -53,3 +53,14 @@ class PlannerProject(unittest.TestCase):
             self.assertFalse(grade(bad))
         for change in (dict(responses_started=3),dict(rejected=1),dict(cancelled=1)):
             self.assertFalse(grade([first,answer,terminal],dict(counts,**change)))
+
+    def test_recount_public_disconnected_plans(self):
+        root=p.ROOT/"evidence/agent"
+        data=list(map(p.strict_json,(root/"codex-project.jsonl").read_bytes().splitlines()))
+        report=p.review(data)
+        self.assertEqual(report,p.strict_json((root/"codex-project-summary.json").read_bytes()))
+        self.assertEqual((report["correct"],report["credits"]),(3,3))
+        self.assertEqual([r["expected_kv"] for r in report["rows"]],[37748736,37748736,239075328])
+        self.assertEqual([r["responses_completed"] for r in report["rows"]],[2]*3)
+        data[3]["result"]["reply_sha256"]="0"*64
+        self.assertEqual(p.review(data)["credits"],2)

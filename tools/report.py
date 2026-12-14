@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "variance.jsonl": {"configuration","calibrated","trial","verified_end"},
     "project.jsonl": {"configuration","ready_s","draw","attempt","verified_end"},
     "sampling.jsonl": {"configuration","calibrated","integrity","draw","trial","verified_end"},
     "platform-calls.jsonl": {"configuration","seed","start","offer","round_end","end"},
