@@ -6,7 +6,7 @@ import unittest
 from reflow.models import CATALOG
 from research.measure import identity, distribution
 from research.gpu_report import summarize, validate
-from research.gpu_inputs import TOKENIZER_SHA, expected_pins
+from research.gpu_inputs import MATCHED_TEMPLATE, TOKENIZER_SHA, expected_pins
 from research.nvidia import ENGINE_SHA, VLLM, check_body, comparators, draw, gpu_trace, grid
 
 
@@ -34,7 +34,7 @@ class GPUAccounting(unittest.TestCase):
         config = dict(magnitude_pin=ENGINE_SHA, vllm=VLLM, weights=CATALOG["qwen35-08b"]["sha256"],
                       rounds=5, tuning_repeats=2, integrity_repeats=3, sampling_gap_s=1., gpu={"name":"GeForce test fixture","capacity":8<<30},
                       stock="a"*64,reflow="b"*64,harness="c"*64,context=4096,
-                      loader=expected_pins(),tokenizer=TOKENIZER_SHA,
+                      loader=expected_pins(),tokenizer=TOKENIZER_SHA,vllm_template=MATCHED_TEMPLATE,
                       concurrency=2,cache_ceiling=1<<30,ram_limit_mib=8000,vram_limit_mib=8000,
                       host_limit_ms=50,grid=[asdict(a) | {"name":a.name} for a in candidates])
         data = [dict(configuration=config,id=identity(config))]
@@ -65,6 +65,9 @@ class GPUAccounting(unittest.TestCase):
         self.assertFalse(result["gain_claim"])
         self.assertEqual(result["performance"][candidates[0].name]["cold"]["rejected"],35)
         self.assertEqual(result["comparisons"]["stock to reflow"]["warm"]["paired_95"],[0,0])
+        wrong=dict(config,vllm_template="0"*64)
+        with self.assertRaisesRegex(ValueError,"unmatched comparator"):
+            summarize([dict(configuration=wrong,id=identity(wrong)),*data[1:]])
         data[-2]["phases"][0]["max_sample_gap_s"] = 30.
         with self.assertRaises(ValueError):
             summarize(data)

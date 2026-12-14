@@ -19,16 +19,8 @@ from tools.offline_codex import isolation
 
 OBSERVED=original.build.ROOT/"evidence"/"encoding.json"
 RECORD_SHA="67c19e5f0d526b93c0614a2440ff698d9156a3f408b23e7d5a7dba490c6188a5"
-# The exact instruction for a required parallel call in the locked engine's
-# inference/engine/chat/src/templates.rs. The comparison has no other tool case.
-REQUIRED="Call at least one of the supplied tools to answer this request."
-
-
-def trial_template(publisher):
-    # Only for the supplied one-user, required-tool benchmark. Neither the
-    # shipped template nor the reference user's message is modified on disk.
-    return ("{%- if tools -%}{%- set messages = [{'role':'system','content':"+
-            json.dumps(REQUIRED)+"}] + messages -%}{%- endif -%}"+publisher)
+REQUIRED=inputs.REQUIRED
+trial_template=inputs.trial_template
 
 
 def stage():

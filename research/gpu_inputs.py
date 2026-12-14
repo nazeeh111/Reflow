@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
 from importlib import metadata
 from pathlib import Path
 
@@ -17,6 +19,9 @@ QWEN = "2fc06364715b967f1860aea9cf38778875588b17"
 MODEL = "qwen35-08b"
 PROJECTOR = "d312c4d02fd46eea7a16e4f3bbb58840e6222209322ca1e33ca03247ad8935d6"
 TOKENIZER_SHA = "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa"
+PUBLISHER_TEMPLATE = "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+MATCHED_TEMPLATE = "78a5f69fecd5d59b0917fc5ff2995f149678ab99d45a5035ae988bcf5b06dcbb"
+REQUIRED = "Call at least one of the supplied tools to answer this request."
 MAP_SHA = "d6240d416b2526212d144152937f3faaa284fc135fa42dabf1ae278c79b5a2fa"
 ADAPTER = "vllm_gguf_plugin/weights_adapter/qwen3_5.py"
 TOKENIZER = ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja",
@@ -34,6 +39,24 @@ SOURCES = {
     "vllm_gguf_plugin/plugin.py": "f414bfc427b5e9142408bb1be23a71d23fb451327ff9182142f1aa5f91f05f1a",
     "vllm_gguf_plugin/weights_adapter/qwen3_5.py": "ed19007102c518a50e89a92fa2084c4034980f59aabd0881ce13df78df1fa2d5"
 }
+
+
+
+def trial_template(publisher):
+    # The benchmark only sends plain first user turns and mandatory parallel
+    # tool cases. Match the native required-call instruction in templates.rs.
+    return ("{%- if tools -%}{%- set messages = [{'role':'system','content':"+
+            json.dumps(REQUIRED)+"}] + messages -%}{%- endif -%}"+publisher)
+
+
+def write_template(source, target):
+    before=(source/"chat_template.jinja").read_bytes()
+    require(hashlib.sha256(before).hexdigest()==PUBLISHER_TEMPLATE,"publisher template changed")
+    prepared=trial_template(before.decode("utf-8")).encode("utf-8")
+    require(hashlib.sha256(prepared).hexdigest()==MATCHED_TEMPLATE,"unverified comparator template")
+    with target.open("xb") as out:
+        out.write(prepared)
+    require(digest(target)==MATCHED_TEMPLATE,"template write failed")
 
 
 def sources(root=None):

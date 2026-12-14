@@ -72,6 +72,7 @@ def command(arm, args, port):
         cmd = [sys.executable, "-m", "vllm.entrypoints.launchers.api_server.entry",
                "--model", str(args.weights), "--tokenizer", str(args.tokenizer),
                "--hf-config-path", str(args.tokenizer), "--enable-prompt-tokens-details",
+               "--chat-template", str(args.trial_dir / "matched.jinja"),
                "--model-loader-extra-config", json.dumps({"mm_proj": str(args.projector)}),
                "--served-model-name", "fixed", "--max-model-len", str(args.context),
                "--dtype", "half", "--kv-cache-dtype", "auto", "--seed", "11",
@@ -426,6 +427,8 @@ def isolated_worker(args, arm, index, stage):
     env.update(XDG_CACHE_HOME=str(args.trial_dir / "xdg"), CUDA_CACHE_PATH=str(args.trial_dir / "cuda"),
                TORCHINDUCTOR_CACHE_DIR=str(args.trial_dir / "inductor"),
                VLLM_CACHE_ROOT=str(args.trial_dir / "vllm"))
+    if arm.engine == "vllm":
+        gpu_inputs.write_template(args.tokenizer, args.trial_dir / "matched.jinja")
     with (args.trial_dir / "worker.log").open("xb") as log:
         process = subprocess.Popen(command(arm, args, port), stdout=log, stderr=log,
                                    stdin=subprocess.DEVNULL, env=env, start_new_session=True)
@@ -451,6 +454,8 @@ def isolated_worker(args, arm, index, stage):
                 time.sleep(.1)
             else:
                 raise IncompleteShutdown("worker group still active")
+            if arm.engine == "vllm" and file_hash(args.trial_dir / "matched.jinja") != gpu_inputs.MATCHED_TEMPLATE:
+                raise ValueError("comparator template changed")
 
 
 def check_body(prompt):
@@ -460,11 +465,17 @@ def check_body(prompt):
                 stream_options={"include_usage":True})
 
 
+def interruption_inputs(index,context):
+    base = f"Interruption check {index}. " + "Local test. " * 32
+    follow = check_body(base+"Write only the numbers 1 to 5, separated by commas.")
+    return follow, (("prefill",check_body(base+"Check all numbers. "*min(500,context//6)+"What is twelve plus three?")),
+                    ("decode",check_body(base+"Count from one to a hundred in words.")))
+
+
 def interruption(args, arm, index):
     """Run reference and disconnect tests outside the scored process."""
     from .direct_integrity import check_completion, interrupt
-    base = f"Interruption check {index}. " + "Local test. " * 32
-    follow = check_body(base+"Write only the numbers 1 to 5, separated by commas.")
+    follow, interruptions = interruption_inputs(index,args.context)
     data = dict(integrity=arm.name, repeat=index, probe=identity(follow), checks=[], launches=[])
     begin = CLOCK()
     try:
@@ -473,14 +484,12 @@ def interruption(args, arm, index):
             data["launches"].append("reference")
             reference = check_completion(port, key, follow)
             data["fresh"] = reference
-        for boundary, prompt in (
-                ("prefill", "Check all numbers. "*min(500, args.context//6)+"What is twelve plus three?"),
-                ("decode", "Count from one to a hundred in words.")):
+        for boundary, body in interruptions:
             with isolated_worker(args, arm, index, "interrupt-"+boundary) as (worker, port, key):
                 wait_ready(worker, port, key, args.startup_timeout)
                 data["launches"].append(boundary)
                 try:
-                    position = interrupt(port, key, check_body(base+prompt), boundary)
+                    position = interrupt(port, key, body, boundary)
                 except ValueError as exc:
                     # vLLM does not expose Magnitude's partial-prefill progress.
                     # Keep this missing observation explicit, never infer it from a timer.
@@ -620,6 +629,7 @@ def run(args):
     meta = dict(weights=file_hash(args.weights), tokenizer=tokenizer, loader=gpu_inputs.pins(*maps),
                 stock=file_hash(args.stock), reflow=file_hash(args.reflow), gpu=gpu, vllm=VLLM,
                 magnitude_pin=ENGINE_SHA, context=args.context, concurrency=args.concurrency,
+                vllm_template=gpu_inputs.MATCHED_TEMPLATE,
                 grid=[asdict(a) | {"name": a.name} for a in arms], host_limit_ms=args.host_ms,
                 cache_ceiling=args.kv_mib << 20, sampling_gap_s=1.0,
                 vram_limit_mib=args.vram_mib, ram_limit_mib=args.ram_mib, rounds=args.rounds,

@@ -139,3 +139,61 @@ class ServerInput(unittest.TestCase):
             self.assertEqual(r["match"],n not in (2,6))
             self.assertEqual(r["decoding"],dict(temperature=0.,top_p=None,max_tokens=96,seed=11))
             self.assertFalse(r["decoding_match"])
+
+    def test_both_real_http_runs_preserve_the_initial_token_sequences(self):
+        from tools import renderer as m
+        path=m.control.OBSERVED
+        prior=m.strict_json(path.with_name("renderer-first.json").read_bytes())
+        stored=m.strict_json(path.with_name("renderer.json").read_bytes())
+        self.assertEqual((stored["run"],stored["job"],stored["outcome"]),(49268933669,151581858005,"success"))
+        head,*rows,end=stored["observations"]
+        self.assertEqual(head,dict(prior["observations"][0],revision="39e7fe4992ba255adc2bef3d5b70782836b6d799",
+                                   parser=m.identity(m.PARSER)))
+        self.assertEqual(end,dict(verified_end=True,passed=True))
+        native=m.control.controls()
+        self.assertEqual(len(rows),18)
+        for n,(a,b) in enumerate(zip(prior["observations"][1:-1],
+                                     (r for r in rows if "index" in r),strict=True)):
+            self.assertEqual(b,dict(a,omitted=["top_p"],decoding_match=True,decoding=dict(a["decoding"],top_p=1.)))
+            if n>=8:
+                self.assertEqual(b["ids"],native[n%8]["native_ids"])
+        body=dict(m.gpu_trace(m.native.SEED,4)[0]["body"],temperature=.5,top_p=.875)
+        for i,variant in ((8,"original"),(17,"instruction")):
+            self.assertEqual(rows[i],dict(nondefault=variant,body=m.identity(body),ids=native[0]["native_ids"],
+                            decoding=dict(temperature=.5,seed=11,top_p=.875,max_tokens=96),omitted=[],decoding_match=True))
+
+    def test_refuse_template_drift_and_destination_reuse(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from tools import renderer as m
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            source=root/"chat_template.jinja"
+            source.write_bytes(b"test")
+            target=root/"matched.jinja"
+            with self.assertRaisesRegex(ValueError,"publisher"):
+                m.gpu_inputs.write_template(root,target)
+            with patch.object(m.gpu_inputs,"PUBLISHER_TEMPLATE",m.digest(source)):
+                with self.assertRaisesRegex(ValueError,"comparator"):
+                    m.gpu_inputs.write_template(root,target)
+                self.assertFalse(target.exists())
+                target.write_bytes(m.control.trial_template("test").encode())
+                with patch.object(m.gpu_inputs,"MATCHED_TEMPLATE",m.digest(target)),self.assertRaises(FileExistsError):
+                    m.gpu_inputs.write_template(root,target)
+
+    def test_formatted_bodies_span_every_sampled_shape_and_integrity_probe(self):
+        from collections import Counter
+        from tools import renderer_coverage as c
+        cases=c.domain()
+        self.assertEqual(Counter(k for k,_ in cases),{"schema":80,"tools":80,"long-text":80,
+                         "short-text":80,"follow":3,"prefill":3,"decode":3})
+        keys={c.identity(b) for _,b in cases}
+        for slots in (2,4,8):
+            for seed in (0,100,101,2**63-1):
+                self.assertTrue(all(c.identity(t["body"]) in keys for t in c.gpu_trace(seed,slots)))
+        for k,b in cases:
+            self.assertEqual([m["role"] for m in b["messages"]],["user"])
+            if k=="tools":
+                self.assertEqual(b["tool_choice"],"required")
+                self.assertTrue(b.get("parallel_tool_calls",True))

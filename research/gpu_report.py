@@ -13,7 +13,7 @@ from .measure import distribution, identity, paired_interval
 from .nvidia import ENGINE_SHA, VLLM, check_body, comparators, gpu_trace, grade, grid, select
 from reflow.models import CATALOG
 from reflow.client import strict_json
-from .gpu_inputs import TOKENIZER_SHA, expected_pins
+from .gpu_inputs import MATCHED_TEMPLATE, TOKENIZER_SHA, expected_pins
 
 
 def require(condition, why):
@@ -170,6 +170,7 @@ def summarize(data):
             and cfg["tuning_repeats"] >= 2 and cfg["sampling_gap_s"] == 1.0
             and "GeForce" in cfg["gpu"]["name"], "invalid device manifest")
     require(cfg["loader"]==expected_pins() and cfg["tokenizer"]==TOKENIZER_SHA
+            and cfg.get("vllm_template")==MATCHED_TEMPLATE
             and cfg["stock"]!=cfg["reflow"] and all(re.fullmatch("[a-f0-9]{64}",cfg[k])
                                                      for k in ("stock","reflow","harness"))
             and type(cfg["context"]) is int and cfg["context"]>=1024

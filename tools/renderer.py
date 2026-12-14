@@ -43,7 +43,7 @@ PARSER = {
 LOCK = Path(__file__).with_name("renderer-requirements.txt")
 SOURCE = native.INPUTS / "tokenizer"
 ENDPOINT = "/v1/chat/completions/render"
-VARIANT = "78a5f69fecd5d59b0917fc5ff2995f149678ab99d45a5035ae988bcf5b06dcbb"
+VARIANT = gpu_inputs.MATCHED_TEMPLATE
 
 
 def verify():
@@ -187,9 +187,7 @@ def measure():
             template = None
             if label == "instruction":
                 template = folder/"matched.jinja"
-                original = (SOURCE/"chat_template.jinja").read_text(encoding="utf-8")
-                template.write_bytes(control.trial_template(original).encode("utf-8"))
-                require(digest(template) == VARIANT, "unverified template")
+                gpu_inputs.write_template(SOURCE, template)
             with launch(folder, template) as (port, key):
                 for job, ref in zip(jobs, native_rows, strict=True):
                     row = compare(label, job, ref, *request(port, key, job["body"]))

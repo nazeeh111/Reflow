@@ -96,11 +96,7 @@ def publisher(cases,*,template=None):
     return type(tok).__name__,output
 
 
-def measure():
-    require(isolation() and os.geteuid()!=0,"requires unprivileged loopback-only CPU test")
-    verify(INPUTS)
-    cases=[job["body"] for job in gpu_trace(SEED,4)]
-    tokenizer,reference=publisher(cases)
+def prepared(cases):
     observations={}
     for arm in ARMS:
         with tempfile.TemporaryDirectory(dir=HOME) as tmp:
@@ -111,7 +107,16 @@ def measure():
                 subprocess.run([str(BIN/(arm+"-"+name)),"reflow_encoding_"+name,"--test-threads=1"],
                                cwd=work,env=env,timeout=240,check=True)
             d=strict_json((work/"encoded.json").read_bytes())
-            observations[arm]=summary(d,reference)
+            observations[arm]=d
+    return observations
+
+
+def measure():
+    require(isolation() and os.geteuid()!=0,"requires unprivileged loopback-only CPU test")
+    verify(INPUTS)
+    cases=[job["body"] for job in gpu_trace(SEED,4)]
+    tokenizer,reference=publisher(cases)
+    observations={arm:summary(d,reference) for arm,d in prepared(cases).items()}
     require(isolation() and tokenizer_identity(INPUTS/"tokenizer")==gpu_inputs.TOKENIZER_SHA,"changed environment")
     info=dict(revision=os.environ["REFLOW_REVISION"],magnitude=build.LOCK["magnitude"]["commit"],
               patch=digest(build.PATCH),wheels=digest(build.ROOT/"tools/encoding-requirements.txt"),

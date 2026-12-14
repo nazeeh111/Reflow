@@ -1,0 +1,387 @@
+{
+  "run": 49268933669,
+  "job": 151581858005,
+  "outcome": "success",
+  "observations": [
+    {
+      "core": "db9527a46873454610df6dbedf79a36d6bf1a7f6",
+      "cpu_renderer": "0.31.0+cpu",
+      "endpoint": "/v1/chat/completions/render",
+      "gpu_measured": false,
+      "inference": false,
+      "instruction": "78a5f69fecd5d59b0917fc5ff2995f149678ab99d45a5035ae988bcf5b06dcbb",
+      "parser": "599baafbcc9940a5e3816c92c8256217e575d751c8526bb4bb0167529a8ddc33",
+      "reference": "67c19e5f0d526b93c0614a2440ff698d9156a3f408b23e7d5a7dba490c6188a5",
+      "revision": "39e7fe4992ba255adc2bef3d5b70782836b6d799",
+      "sources": "ca4af6b6aceade2fe33345a4e9c7d58fda910bd66888cf50e43d6bd2fa16a892",
+      "tokenizer": "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa",
+      "wheels": "5c9faf8fd5299fd25423f885a30f51bb7d53dc10329d7b0dc17f89bc3b26419e"
+    },
+    {
+      "body": "3a2de48f2d3dcb093237d68475252ad04588d27cb2072b966ba3477a8c00bb65",
+      "count": 290,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "144d7bc49c1136f4f6544edf3623bf5781b0ae0469eaa8bf775fde91aa7d0c15",
+      "index": 0,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "4f6bf0ef5567e6e8981bd2b8e6528893d6d7e5660e04af4fb86b0cfaec073cd4",
+      "count": 289,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "bd8cfee2c01e8fdd9bf077b28a8ccf666576eaeaa486172e0395ea7a5d966b9f",
+      "index": 1,
+      "match": true,
+      "mode": "schema",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "e57477759cd803c0998f299eba16b9026a8aa5b6caf2d9beaf3efcb60d47ea27",
+      "count": 288,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "a44bd3e26d64307b92adee1788fb241378a74a9252f569c12c9945756a887d2b",
+      "index": 2,
+      "match": false,
+      "mode": "tools",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "1db441f7ea4950ddf54842c8d5799343f1484e5a0f2e2b598487cc33256b8764",
+      "count": 26,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "d97abfe665568b20810070c3fc03f93de685bd3b1d05a69ee163fdb7b6273d98",
+      "index": 3,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "61a776f52426e2cc40c4d35cecf87aee41c3197d9c9fdae2962b6e037c57dd94",
+      "count": 290,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "62441336557cd1dd6805404ebb057ec81830d6b30644310759d5c6840f3b2f81",
+      "index": 4,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "25cd5708d79504e7afd38ef66ef58d689a056e88c89a0c77b26c3a956e8564aa",
+      "count": 289,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "d5d86e86c80a9b613d76e67a1aa2e473497775dc7d193d3ccc87341d34ee6b9c",
+      "index": 5,
+      "match": true,
+      "mode": "schema",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "dd5b1c9b20d710f17efd90cddef24f7a52300a7ac6c2c4d0ac223cd95ad9d4d9",
+      "count": 288,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "67929fc042bd8e7b0187f72f823c85362bd173d8ba7bf67c7084c43a259fb3bf",
+      "index": 6,
+      "match": false,
+      "mode": "tools",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "f54204a25f4d469ad63b927ad28a12fff0bd005cfd494efd71cff58de3c52bb8",
+      "count": 26,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "5932e5e12f4527401793f591109cbc85b65068b48e61821fc084b9272a183894",
+      "index": 7,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "original"
+    },
+    {
+      "body": "8940c929dd489d3a7bf4ed55da4ba8bed6a235b9467ec91313ca072fe0c58caa",
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0.5,
+        "top_p": 0.875
+      },
+      "decoding_match": true,
+      "ids": "144d7bc49c1136f4f6544edf3623bf5781b0ae0469eaa8bf775fde91aa7d0c15",
+      "nondefault": "original",
+      "omitted": []
+    },
+    {
+      "body": "3a2de48f2d3dcb093237d68475252ad04588d27cb2072b966ba3477a8c00bb65",
+      "count": 290,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "144d7bc49c1136f4f6544edf3623bf5781b0ae0469eaa8bf775fde91aa7d0c15",
+      "index": 0,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "4f6bf0ef5567e6e8981bd2b8e6528893d6d7e5660e04af4fb86b0cfaec073cd4",
+      "count": 289,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "bd8cfee2c01e8fdd9bf077b28a8ccf666576eaeaa486172e0395ea7a5d966b9f",
+      "index": 1,
+      "match": true,
+      "mode": "schema",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "e57477759cd803c0998f299eba16b9026a8aa5b6caf2d9beaf3efcb60d47ea27",
+      "count": 302,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "0b812d1f3ff1d27ca5b3f8d87abc59a345465a5b033af4f521827ef82decf31c",
+      "index": 2,
+      "match": true,
+      "mode": "tools",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": false,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "1db441f7ea4950ddf54842c8d5799343f1484e5a0f2e2b598487cc33256b8764",
+      "count": 26,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "d97abfe665568b20810070c3fc03f93de685bd3b1d05a69ee163fdb7b6273d98",
+      "index": 3,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "61a776f52426e2cc40c4d35cecf87aee41c3197d9c9fdae2962b6e037c57dd94",
+      "count": 290,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "62441336557cd1dd6805404ebb057ec81830d6b30644310759d5c6840f3b2f81",
+      "index": 4,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "25cd5708d79504e7afd38ef66ef58d689a056e88c89a0c77b26c3a956e8564aa",
+      "count": 289,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "d5d86e86c80a9b613d76e67a1aa2e473497775dc7d193d3ccc87341d34ee6b9c",
+      "index": 5,
+      "match": true,
+      "mode": "schema",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "dd5b1c9b20d710f17efd90cddef24f7a52300a7ac6c2c4d0ac223cd95ad9d4d9",
+      "count": 302,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "db50335c15fad9003e56df097de809d3af41000e3924dd632757f15a581f16f2",
+      "index": 6,
+      "match": true,
+      "mode": "tools",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": false,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "f54204a25f4d469ad63b927ad28a12fff0bd005cfd494efd71cff58de3c52bb8",
+      "count": 26,
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0,
+        "top_p": 1
+      },
+      "decoding_match": true,
+      "ids": "5932e5e12f4527401793f591109cbc85b65068b48e61821fc084b9272a183894",
+      "index": 7,
+      "match": true,
+      "mode": "text",
+      "omitted": [
+        "top_p"
+      ],
+      "publisher": true,
+      "status": 200,
+      "variant": "instruction"
+    },
+    {
+      "body": "8940c929dd489d3a7bf4ed55da4ba8bed6a235b9467ec91313ca072fe0c58caa",
+      "decoding": {
+        "max_tokens": 96,
+        "seed": 11,
+        "temperature": 0.5,
+        "top_p": 0.875
+      },
+      "decoding_match": true,
+      "ids": "144d7bc49c1136f4f6544edf3623bf5781b0ae0469eaa8bf775fde91aa7d0c15",
+      "nondefault": "instruction",
+      "omitted": []
+    },
+    {
+      "passed": true,
+      "verified_end": true
+    }
+  ]
+}

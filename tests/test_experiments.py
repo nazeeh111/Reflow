@@ -25,6 +25,7 @@ class Experiments(unittest.TestCase):
             self.assertIn("127.0.0.1", cmd)
             if arm.engine == "vllm":
                 self.assertEqual(cmd[2],"vllm.entrypoints.launchers.api_server.entry")
+                self.assertEqual(Path(cmd[cmd.index("--chat-template")+1]),args.trial_dir/"matched.jinja")
                 self.assertEqual(cmd[cmd.index("--hf-config-path")+1],"local-tokenizer")
                 self.assertEqual(json.loads(cmd[cmd.index("--model-loader-extra-config")+1]),
                                  {"mm_proj":str(args.projector)})
