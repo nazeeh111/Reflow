@@ -70,11 +70,14 @@ class PlannerProject(unittest.TestCase):
         path=p.ROOT/"evidence/agent/codex-project.jsonl"
         rows=list(map(p.strict_json,path.read_bytes().splitlines()))
         p.require_live_success(p.review(rows))
-        for change in ("deadline","rss","gap","wake"):
+        for change in ("deadline","rss","gap","wake","impossible"):
             data=copy.deepcopy(rows)
             r=data[4]["reading"]
             if change=="deadline":
-                r.update(elapsed_s=61,rss_samples=1250)
+                # Leave a credible 50 ms sample period while crossing 60 s.
+                r.update(elapsed_s=61,rss_samples=1100)
+                r["host_ms"]["n"]=1216
+            elif change=="impossible":
                 r["host_ms"]["n"]=1250
             elif change=="rss":
                 r["peak_rss"]=(6<<30)+1

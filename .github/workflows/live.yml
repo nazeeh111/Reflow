@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
+      - name: Check experiment and reporting imports before preparing weights
+        run: |
+          python -m compileall -q tools research reflow tests
+          python -m unittest tests.test_report tests.test_project_check
       - name: Restore the exact tested worker set
         id: restore
         if: inputs.experiment != 'inputs' && inputs.experiment != 'surface'

@@ -9,6 +9,20 @@ from tools.report import render
 
 
 class TestReport(unittest.TestCase):
+    def test_stopped_ledger_is_exportable_for_both_prefill_studies(self):
+        from research.prefill import design, stopped
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for mode in (False, True):
+                spec, _, arms = design(mode)
+                path = folder / (spec["study"] + ".jsonl")
+                raw = (json.dumps(stopped(arms, 0)) + "\n").encode()
+                path.write_bytes(raw)
+                out = io.StringIO()
+                render(folder, out)
+                self.assertIn(hashlib.sha256(raw).hexdigest(), out.getvalue())
+                self.assertIn(f"END_LEDGER {path.name} 1", out.getvalue())
+
     def test_public_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
