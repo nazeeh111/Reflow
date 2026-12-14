@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "hint-pilot.jsonl": {"configuration","ready_s","integrity","offer","window_s","verified_end"},
     "backlog.jsonl": {"configuration","calibrated","integrity","draw","trial","verified_end"},
     "host-calls.jsonl": {"configuration","seed","start","offer","round_end","end","interruptions","panel_s",
                          "probe","probe_interruptions","guard","verified_end"},

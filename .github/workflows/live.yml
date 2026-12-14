@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, backlog, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, tool-return]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, backlog, hint-pilot, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, tool-return]
         default: smoke
 permissions:
   contents: read
@@ -40,8 +40,8 @@ jobs:
             build/stock-magnitude-engine
           key: workers-v2-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('runtime/reflow.patch', 'runtime/llama.patch', 'runtime/lock.json', 'tools/build.py', 'tools/notices.py', 'research/build_instruction.py', 'research/selection_test.rs', 'reflow/protocols.py') }}
           fail-on-cache-miss: false
-      - name: Recover the identical backlog worker from its tested package on a cache miss
-        if: inputs.experiment == 'backlog' && steps.restore.outputs.cache-hit != 'true'
+      - name: Recover the identical single-worker executable from its tested package on a cache miss
+        if: (inputs.experiment == 'backlog' || inputs.experiment == 'hint-pilot') && steps.restore.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: reflow-linux-X64
@@ -49,8 +49,8 @@ jobs:
           github-token: ${{ github.token }}
           path: work/deb
           digest-mismatch: error
-      - name: Verify the only executable required for the queue study before transfer
-        if: inputs.experiment == 'backlog'
+      - name: Verify the single required executable before transfer
+        if: (inputs.experiment == 'backlog' || inputs.experiment == 'hint-pilot')
         run: |
           if [[ "${{ steps.restore.outputs.cache-hit }}" != "true" ]]; then
             package=work/deb/Reflow-0.1.0-native-linux-amd64.deb
@@ -91,7 +91,7 @@ jobs:
             case "$EXPERIMENT" in
               arithmetic) test "$MODEL" = qwen3-06b; context=1024; count=1 ;;
               sampling|variance|prefill|backlog) test "$MODEL" = qwen35-4b; context=4096; count=1 ;;
-              tool-order|tool-return) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
+              tool-order|tool-return|hint-pilot) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
@@ -100,7 +100,7 @@ jobs:
             if [[ "$EXPERIMENT" == prefill ]]; then prefill=512; fi
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" --prefill "$prefill" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
-            if [[ "$EXPERIMENT" == "backlog" ]]; then
+            if [[ "$EXPERIMENT" == "backlog" || "$EXPERIMENT" == "hint-pilot" ]]; then
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
