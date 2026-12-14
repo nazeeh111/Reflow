@@ -129,6 +129,33 @@ class Advice(unittest.TestCase):
                 workload_options(launch,"qwen35-08b","darwin")
             self.assertEqual(len(calls),3)
 
+    def test_mac_handoff_checks_current_capacity_without_lowering_the_reserve(self):
+        from tools.installed import mac_handoff,CapacityRefusal
+        from reflow.models import MiB
+        plan={"ram_needed":2800*MiB,"workload":{"reserve":384*MiB}}
+        limit=(2800+384+256)*MiB
+        with patch("tools.installed.available_ram",side_effect=[limit,limit-1,limit,limit,limit]) as ram, \
+                patch("tools.installed.time.sleep"),patch("builtins.print"):
+            mac_handoff(plan)
+            self.assertEqual(ram.call_count,5)
+        with patch("tools.installed.available_ram",return_value=limit-1), \
+                patch("tools.installed.time.monotonic",side_effect=[0,0,121]), \
+                patch("tools.installed.time.sleep"),patch("builtins.print"):
+            with self.assertRaises(CapacityRefusal):
+                mac_handoff(plan)
+
+    def test_stale_worker_log_cannot_explain_a_new_refusal(self):
+        from tools.installed import startup_reason,log_identity
+        from reflow.models import atomic_write
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            path=p/"startup-worker.log"
+            path.write_text("old portable worker")
+            old=log_identity(p)
+            self.assertEqual(startup_reason(p,old),[])
+            atomic_write(path,b"new process")
+            self.assertEqual(startup_reason(p,old),["new process"])
+
     def test_hosted_diagnostics_omit_credentials_and_paths(self):
         from tools.installed import startup_reason
         with tempfile.TemporaryDirectory() as d:
