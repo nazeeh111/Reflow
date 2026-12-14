@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 import os
 from pathlib import Path
@@ -46,19 +46,23 @@ def cases(seed,panel):
             ("fetch_entry",[x,y],f"Call fetch_entry twice in order, first n={x} then n={y}."),
             ("read_number",[one],f"Call read_number once with n={one}."),
             ("lookup",[j,k,m],f"Call lookup three times in order, first n={j}, then n={k}, then n={m}.")]
-        jobs=[(api,*case) for api in PATHS for case in tasks]
-        rng.shuffle(jobs)
-        phase="before" if i<ROUNDS//2 else "after"
-        for pair,(api,name,ns,question) in enumerate(jobs):
-            for variant in POLICIES[::(-1 if (i+pair)%2 else 1)]:
-                request=pilot.body(api,variant,phase,question)
-                request["cache_salt"]=f"panel-{panel}-{i}-{pair}-{variant}"
-                tool=request["tools"][0]
-                tool.get("function",tool)["name"]=name
-                if api=="messages":
-                    request["tool_choice"]["name"]=name
-                yield dict(phase=phase,api=api,variant=variant,round=i,pair=pair,
-                           function=name,expected=ns,request_id=identity(request)),request
+        yield from paired_jobs(tasks,panel,i,rng,ROUNDS,POLICIES)
+
+
+def paired_jobs(tasks,panel,i,rng,rounds,policies):
+    jobs=[(api,*case) for api in PATHS for case in tasks]
+    rng.shuffle(jobs)
+    phase="before" if i<rounds//2 else "after"
+    for pair,(api,name,ns,question) in enumerate(jobs):
+        for variant in policies[::(-1 if (i+pair)%2 else 1)]:
+            request=pilot.body(api,variant,phase,question)
+            request["cache_salt"]=f"panel-{panel}-{i}-{pair}-{variant}"
+            tool=request["tools"][0]
+            tool.get("function",tool)["name"]=name
+            if api=="messages":
+                request["tool_choice"]["name"]=name
+            yield dict(phase=phase,api=api,variant=variant,round=i,pair=pair,
+                       function=name,expected=ns,request_id=identity(request)),request
 
 
 def ask(port,key,case,body):
@@ -69,7 +73,8 @@ def ask(port,key,case,body):
             result=decode(events,case["api"])
         for call in result["calls"]:
             args=call["arguments"]
-            n=args["n"] if set(args)=={"n"} and type(args["n"]) is int and 0<=args["n"]<=99999 else None
+            param=case.get("parameter","n")
+            n=args[param] if set(args)=={param} and type(args[param]) is int and 0<=args[param]<=99999 else None
             r["calls"].append(dict(id_hash=identity(call["id"]),right_function=call["name"]==case["function"],n=n))
     except Exception as e:
         r["error"]=type(e).__name__
@@ -132,6 +137,8 @@ def resume_seed(cfg):
 
 
 class Run:
+    timer=None
+
     def __init__(self,path,panel,recover=False):
         self.file=path.open("x",encoding="ascii",newline="\n")
         self.cfg=dict(SPEC,panel=panel,revision=os.environ["GITHUB_SHA"],system=sys.platform,
@@ -154,14 +161,17 @@ class Run:
                 and [state["workload"][k] for k in ("context","concurrency","prefill")]==[4096,1,256],
                 "wrong installed worker")
         self.emit(dict(start=when,session_hash=identity(state["session"]),ready_s=state["startup_seconds"]))
-        for i in range(ROUNDS):
+        for i in range(self.cfg["rounds"]+self.cfg.get("transfer_rounds",0)):
             jobs=[(t,b) for t,b in self.jobs if t["round"]==i and t["phase"]==when]
             if not jobs:
                 continue
-            with Resident() as memory,Pulse() as pulse:
+            with self.timer or nullcontext(), Resident() as memory, Pulse() as pulse:
                 for case,request in jobs:
                     self.emit(dict(offer=ask(port,key,case,request)))
-            self.emit(dict(round_end=i,host=distribution(pulse.delay),memory=memory.result()))
+            end=dict(round_end=i,host=distribution(pulse.delay),memory=memory.result())
+            if self.timer:
+                end["desktop"]=self.timer.delay
+            self.emit(end)
         end=status_at(port,key)
         require(end["session"]==state["session"] and end["worker_sha256"]==state["worker_sha256"],
                 "worker changed")
@@ -180,23 +190,32 @@ def correct(row):
 
 
 def grade(records):
+    return score(records,SPEC,cases,POLICIES)
+
+
+def score(records,spec,generate,policies,*,desktop=False,invalid=()):
+    rounds=spec["rounds"]
+    total=rounds+spec.get("transfer_rounds",0)
+    _,candidate=policies
     cfg=records[0]["configuration"]
-    require(records[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in SPEC.items()) and
+    require(records[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in spec.items()) and
             cfg["worker"]==WORKERS[cfg["system"]] and cfg["device"]=="cpu" and
             re.fullmatch("[a-f0-9]{40}",cfg["revision"]),"changed configuration")
     if "resumed" in cfg:
         require((cfg["resumed"],records[1]["seed"])==resume_seed(cfg),"recovery changed the draw")
-    jobs=list(cases(records[1]["seed"],cfg["panel"]))
+    jobs=list(generate(records[1]["seed"],cfg["panel"]))
     iterator=iter(records[2:])
     first=None
     results=[]
     coverage=[]
+    callbacks=[]
     for phase in ("before","after"):
         header=next(iterator)
         first=first or header
         require(header["start"]==phase and 0<header["ready_s"]==first["ready_s"]
+                and re.fullmatch("[0-9a-f]{64}",header["session_hash"])
                 and header["session_hash"]==first["session_hash"],"unmatched session")
-        for i in range(ROUNDS):
+        for i in range(total):
             tasks=[t for t,_ in jobs if t["round"]==i and t["phase"]==phase]
             if not tasks:
                 continue
@@ -212,42 +231,52 @@ def grade(records):
             require(observation["round_end"]==i,"lost round")
             mem=observation["memory"]
             host=observation["host"]
-            valid=bool(mem["samples"]>=2 and not mem["issue"] and 0<=mem["max_gap_s"]<=SPEC["max_gap_s"]
-                       and 0<mem["rss"]<=SPEC["max_rss"] and host["n"] and 0<=host["p99"]<=SPEC["max_wake_ms"])
+            valid=bool(i not in invalid and mem["samples"]>=2 and not mem["issue"] and 0<=mem["max_gap_s"]<=spec["max_gap_s"]
+                       and 0<mem["rss"]<=spec["max_rss"] and type(host["n"]) is int
+                       and host["n"]>0 and 0<=host["p99"]<=spec["max_wake_ms"])
+            if desktop:
+                ui=observation["desktop"]
+                valid=bool(valid and type(ui["n"]) is int and ui["n"]>0 and 0<=ui["p99"]<=spec["max_wake_ms"])
+                callbacks.append(ui["p99"])
             coverage.append((valid,mem["rss"],host["p99"]))
             for row in data:
                 right=correct(row)
-                results.append(dict(row,correct=right,credit=right and valid and row["elapsed_s"]<=SPEC["budget_s"]))
+                results.append(dict(row,correct=right,credit=right and valid and row["elapsed_s"]<=spec["budget_s"]))
         require(next(iterator)==dict(end=phase,stable=True),"missing boundary")
-    require(not list(iterator) and len(results)==144,"incomplete outcome")
+    require(not list(iterator) and len(results)==24*total,"incomplete outcome")
     groups={}
-    for k in ("all",1,2,3):
+    for k in (["all",1,2,3]+(["transfer"] if total>rounds else [])):
+        selected=range(rounds,total) if k=="transfer" else range(rounds)
         arms={}
         scores={}
-        for variant in POLICIES:
-            subset=[r for r in results if r["variant"]==variant and (k=="all" or len(r["expected"])==k)]
+        for variant in policies:
+            subset=[r for r in results if r["round"] in selected and r["variant"]==variant
+                    and (k in ("all","transfer") or len(r["expected"])==k)]
             arms[variant]=dict(offers=len(subset),correct=sum(r["correct"] for r in subset),
                 credit=sum(r["credit"] for r in subset),
                 incomplete=sum(r["error"] is not None for r in subset),
                 rejected=sum(r["http_status"] not in (None,200) for r in subset),
-                late=sum(r["elapsed_s"]>SPEC["budget_s"] for r in subset),
+                late=sum(r["elapsed_s"]>spec["budget_s"] for r in subset),
                 elapsed=distribution(r["elapsed_s"] for r in subset),
                 queue_ms=distribution(r["queue_ms"] for r in subset))
             scores[variant]={(r["round"],r["pair"]):r for r in subset}
-        a,b=(scores[v] for v in POLICIES)
+        a,b=(scores[v] for v in policies)
         require(set(a)==set(b),"unpaired")
-        delta=[sum(int(b[j]["credit"])-int(a[j]["credit"]) for j in a if j[0]==i) for i in range(ROUNDS)]
+        delta=[sum(int(b[j]["credit"])-int(a[j]["credit"]) for j in a if j[0]==i) for i in selected]
         groups[str(k)] = dict(arms=arms,delta=delta,paired_95=paired_interval(delta),
             lost=sum(r["correct"] and not b[j]["correct"] for j,r in a.items()),
             lost_credit=sum(r["credit"] and not b[j]["credit"] for j,r in a.items()))
     all_cases=groups["all"]
     eligible=all(x[0] for x in coverage)
-    order=all_cases["arms"]["order"]
+    order=all_cases["arms"][candidate]
     gate=bool(eligible and groups["2"]["paired_95"][0]>0 and
               not all_cases["lost"] and not all_cases["lost_credit"] and
               not order["late"] and not order["incomplete"] and not order["rejected"])
-    return dict(groups=groups,eligible=eligible,panel_pass=gate,serving_gain=False,ready_s=first["ready_s"],
+    result=dict(groups=groups,eligible=eligible,panel_pass=gate,serving_gain=False,ready_s=first["ready_s"],
                 peak_rss=max(x[1] for x in coverage),host=distribution(x[2] for x in coverage))
+    if desktop:
+        result["desktop"]=distribution(callbacks)
+    return result
 
 
 if __name__=="__main__":

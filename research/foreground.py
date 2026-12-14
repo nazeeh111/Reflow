@@ -19,7 +19,7 @@ class DesktopTimer:
 
     def schedule(self):
         due=time.perf_counter()+.05
-        self.root.after(50,self.tick,due)
+        self.callback=self.root.after(50,self.tick,due)
 
     def tick(self,due):
         actual=time.perf_counter()
@@ -62,7 +62,15 @@ def run(fn):
         if not root.winfo_viewable():
             raise RuntimeError("desktop unavailable")
         timer=DesktopTimer(root)
-        app.job(measure,lambda _:app.close(),"Measuring local responsiveness…")
+        def finish(_):
+            root.after_cancel(timer.callback)
+            app.close()
+        def begin():
+            if app.busy:
+                root.after(60,begin)
+            else:
+                app.job(measure,finish,"Measuring local responsiveness…")
+        begin()
         root.mainloop()
         [(ok,out)]=result
         if not ok:

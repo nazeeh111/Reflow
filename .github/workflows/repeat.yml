@@ -1,0 +1,58 @@
+name: Confirm repeated tool use across installed workers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  draw:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      seed: ${{ steps.common.outputs.seed }}
+    steps:
+      - name: Draw the shared 63-bit seed once
+        id: common
+        run: |
+          python3 -c 'import secrets; print("seed=" + str(secrets.randbits(63)))' | tee -a "$GITHUB_OUTPUT"
+  observe:
+    needs: draw
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+        panel: [a, b]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.os == 'macos-15' && 'reflow-macos-ARM64' || 'reflow-windows-X64' }}
+          run-id: 49231661688
+          github-token: ${{ github.token }}
+          path: dist
+          digest-mismatch: error
+      - name: Verify the monitoring package
+        run: |
+          mkdir -p evidence/live
+          python -m pip install --disable-pip-version-check --no-cache-dir --force-reinstall --no-deps --only-binary=:all: --require-hashes -r tools/panel-requirements.txt
+          python -m unittest tests.test_platform_calls tests.test_repeat_calls tests.test_foreground
+      - name: Compare new tasks and then run the original mixed check
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+          PANEL: ${{ matrix.panel }}
+          SHARED_DRAW: ${{ needs.draw.outputs.seed }}
+        run: python -m research.repeat_calls evidence/live/platform-calls.jsonl --panel "$PANEL"
+      - name: Keep all synthetic observations even when the original package fails
+        if: always()
+        run: python -m tools.report evidence/live
