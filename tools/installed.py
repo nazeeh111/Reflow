@@ -15,7 +15,7 @@ import zipfile
 
 from reflow import __version__
 from reflow.client import status_at
-from reflow.models import CATALOG, MiB, digest
+from reflow.models import CATALOG, digest
 from reflow.plan import MAC_MARGIN_REASON, available_ram
 from research.conformance import replay
 from research.direct_integrity import check_completion, interrupt, request_body
@@ -117,21 +117,16 @@ def workload_options(launch, name, platform, portable=False):
     raise CapacityRefusal("insufficient measured memory or disk on this runner")
 
 
-def mac_handoff(plan, timeout=120):
-    """Wait for the existing Mac plan to fit after the portable process exits."""
-    required = plan["ram_needed"] + plan["workload"]["reserve"] + 256*MiB
-    begin = time.monotonic()
-    consecutive = 0
-    while True:
-        available = available_ram()
-        elapsed = time.monotonic()-begin
-        print("Mac handoff",round(elapsed,2),"seconds available",available,"required",required,flush=True)
-        if available is None or elapsed>timeout:
-            raise CapacityRefusal("no stable measured capacity after worker handoff")
-        consecutive = consecutive+1 if available>=required else 0
-        if consecutive==3:
-            return
-        time.sleep(2)
+def verify_profile(launch, home, name, port, expected):
+    """Recheck the stored file and exercise reversible setup after the worker exits."""
+    info = json.loads(launch("list"))
+    require(len(info)==1 and info[0]["sha256"]==expected and info[0]["name"]==name,
+            "download mismatch")
+    launch("connect", name, "--port", str(port))
+    require((home / "codex/config.toml").is_file(), "missing isolated profile")
+    launch("disconnect")
+    require(not (home / "codex/config.toml").exists(), "profile retained")
+    return info[0]["sha256"]
 
 
 def capacity_exit(exit_code, diagnostic, native_lines):
@@ -201,6 +196,13 @@ def exercise(cmd, directory, env, name, portable=False):
              "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
              "sys.argv=[sys.argv[2]]; runpy.run_path(sys.argv[0],run_name='__main__')",
              app, desktop_probe], env=env, cwd=directory)
+    # Keep the fit sample adjacent to service startup on the second
+    # worker. Repeated full-file reads and long idle delays changed
+    # available RAM between successful plans and the next admission.
+    key = launch("key").strip()
+    with socket.socket() as finder:
+        finder.bind(("127.0.0.1", 0))
+        port = finder.getsockname()[1]
     plan, workload = workload_options(launch, name, sys.platform, portable)
     require(plan["engine"] == engine, "installer selected wrong worker")
     route = ["--portable"] if portable else []
@@ -219,20 +221,9 @@ def exercise(cmd, directory, env, name, portable=False):
                 print("Fetch exit", exc.returncode, "attempt", attempt+1, flush=True)
                 if attempt == 2:
                     raise
-    info = json.loads(launch("list"))
-    require(len(info) == 1 and info[0]["sha256"] == plan["sha256"], "download mismatch")
-    with socket.socket() as finder:
-        finder.bind(("127.0.0.1", 0))
-        port = finder.getsockname()[1]
-    launch("connect", name, "--port", str(port))
-    require((home / "codex/config.toml").is_file(), "missing isolated profile")
-    launch("disconnect")
-    require(not (home / "codex/config.toml").exists(), "profile retained")
-    key = launch("key").strip()
     options = ["--tuning-seconds","2"] if engine == "magnitude" else route
     if engine == "magnitude" and sys.platform=="darwin":
         options += ["--threads","2"]
-        mac_handoff(plan)
     previous = log_identity(home)
     diagnostic = home / "launch-check.log"
     with diagnostic.open("wb") as log:
@@ -240,6 +231,8 @@ def exercise(cmd, directory, env, name, portable=False):
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=log,
                                   env=dict(env,REFLOW_DIAGNOSTICS="1"),cwd=directory)
     try:
+        if sys.platform=="darwin":
+            print("Mac capacity at dispatch",engine,name,available_ram(),flush=True)
         due = time.monotonic() + (630 if engine == "magnitude" else 180)
         while worker.poll() is None and time.monotonic() < due:
             try:
@@ -257,7 +250,7 @@ def exercise(cmd, directory, env, name, portable=False):
                 print("Startup capacity refusal",stage,"available now",available_ram(),flush=True)
                 raise CapacityRefusal("capacity refused at service startup")
             raise RuntimeError("installed service failed readiness")
-        require(state["sha256"] == info[0]["sha256"] and state["device"] == "cpu"
+        require(state["sha256"] == plan["sha256"] and state["device"] == "cpu"
                 and state["worker_sha256"] == cli_binary["sha256"],
                 "served model or CPU mismatch")
         require(get(port, "", "/v1/models")[0] == 401, "unprotected service")
@@ -283,7 +276,7 @@ def exercise(cmd, directory, env, name, portable=False):
             else:
                 report = replay(port,key,name,mixed=True,timeout=180)
             require(report["stable"] and report["worker"]==cli_binary["sha256"]
-                    and report["sha256"]==info[0]["sha256"] and report["device"]=="cpu"
+                    and report["sha256"]==plan["sha256"] and report["device"]=="cpu"
                     and all(report["workload"][k] == plan["workload"][k]
                             for k in ("context","prefill","concurrency")), "worker changed during replay")
             failures = []
@@ -309,7 +302,9 @@ def exercise(cmd, directory, env, name, portable=False):
             else:
                 worker.terminate()
             worker.wait(timeout=30)
-    return home, dict(weights=info[0]["sha256"], worker=cli_binary["sha256"],
+    verified = verify_profile(launch,home,name,port,plan["sha256"])
+    print("Stored model and reversible profile verified",engine,name,flush=True)
+    return home, dict(weights=verified, worker=cli_binary["sha256"],
                       context=plan["workload"]["context"], prefill=plan["workload"]["prefill"],
                       concurrency=plan["workload"]["concurrency"], rounds=rounds, **extra)
 

@@ -129,20 +129,27 @@ class Advice(unittest.TestCase):
                 workload_options(launch,"qwen35-08b","darwin")
             self.assertEqual(len(calls),3)
 
-    def test_mac_handoff_checks_current_capacity_without_lowering_the_reserve(self):
-        from tools.installed import mac_handoff,CapacityRefusal
-        from reflow.models import MiB
-        plan={"ram_needed":2800*MiB,"workload":{"reserve":384*MiB}}
-        limit=(2800+384+256)*MiB
-        with patch("tools.installed.available_ram",side_effect=[limit,limit-1,limit,limit,limit]) as ram, \
-                patch("tools.installed.time.sleep"),patch("builtins.print"):
-            mac_handoff(plan)
-            self.assertEqual(ram.call_count,5)
-        with patch("tools.installed.available_ram",return_value=limit-1), \
-                patch("tools.installed.time.monotonic",side_effect=[0,0,121]), \
-                patch("tools.installed.time.sleep"),patch("builtins.print"):
-            with self.assertRaises(CapacityRefusal):
-                mac_handoff(plan)
+    def test_handoff_rechecks_the_stored_model_and_profile(self):
+        from tools.installed import verify_profile
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            profile=root/"codex"/"config.toml"
+            calls=[]
+            def launch(*args):
+                calls.append(args[0])
+                if args[0]=="list":
+                    return json.dumps([{"name":"local","sha256":"a"*64}])
+                if args[0]=="connect":
+                    profile.parent.mkdir()
+                    profile.write_text("temporary")
+                if args[0]=="disconnect":
+                    profile.unlink()
+            with self.assertRaisesRegex(RuntimeError,"mismatch"):
+                verify_profile(launch,root,"local",11,"b"*64)
+            self.assertEqual(calls,["list"])
+            self.assertEqual(verify_profile(launch,root,"local",11,"a"*64),"a"*64)
+            self.assertEqual(calls,["list","list","connect","disconnect"])
+            self.assertFalse(profile.exists())
 
     def test_stale_worker_log_cannot_explain_a_new_refusal(self):
         from tools.installed import startup_reason,log_identity
