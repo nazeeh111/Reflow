@@ -176,3 +176,26 @@ class InstallerFindings(unittest.TestCase):
             for row in data["rows"]:
                 for key in ("event_ms","tk_ms"):
                     self.assertTrue(row[key]["n"]>0 and row[key]["p99"]>50)
+
+    def test_second_release_rehearsal_retains_ubuntu_failure_despite_prior_pass(self):
+        report=self.records("rehearsal-two.json")
+        self.assertEqual(len(report),3)
+        self.assertEqual({r["run"] for r in report},{49264419157})
+        self.assertEqual({r["revision"] for r in report},{self.records("x64.json")["source"]})
+        self.assertEqual({r["system"]:self.recount(r) for r in report},
+                         {"windows-2025":(108,0,6),"macos-15":(108,0,6),"ubuntu-24.04":(45,3,6)})
+        for row in report:
+            lines=row["observations"]
+            ok=row["system"]!="ubuntu-24.04"
+            self.assertEqual(row["outcome"],"success" if ok else "failure")
+            [hint]=[l for l in lines if l.startswith("Installed hint ")]
+            self.assertEqual(hint.split()[-1],str(ok))
+            ui=[json.loads(l.removeprefix("DESKTOP_LIVE ")) for l in lines if l.startswith("DESKTOP_LIVE ")]
+            self.assertEqual(len(ui),int(ok))
+            if ok:
+                self.assertEqual((ui[0]["mixed"],ui[0]["cancelled"],ui[0]["calibration_correct"]),(12,3,0))
+            else:
+                self.assertIn("RuntimeError: installed interoperability failure",lines)
+                previous=self.records("x64.json")
+                [earlier]=[j["lines"] for j in previous["jobs"] if j["system"]=="linux"]
+                self.assertIn(hint,earlier)

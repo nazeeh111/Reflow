@@ -224,3 +224,43 @@ class Sampling(unittest.TestCase):
         self.assertEqual(row["e2e_ms"],359000)
         self.assertEqual(row["status"],"TimeoutError")
         self.assertFalse(row["correct"])
+
+
+class ObservedSampling(unittest.TestCase):
+    def test_recompute_every_record_and_contrast(self):
+        folder=Path(__file__).resolve().parents[1]/"evidence/serving"
+        counts={mode:[0]*4 for mode in s.MODES}
+        wrong=[]
+        draws=set()
+        for study in ("sampling-a","sampling-b"):
+            data=s.read(folder/(study+".jsonl"))
+            report=s.review(data)
+            self.assertEqual(report,s.strict_json((folder/(study+"-summary.json")).read_bytes()))
+            self.assertTrue(report["matched_references"])
+            self.assertFalse(report["passed"])
+            for group in report["comparisons"].values():
+                for mode,values in group["metrics"].items():
+                    self.assertEqual((values["eligible"],values["rejected"],values["incomplete"]),(6,0,0))
+                    for n,k in enumerate(("arrivals","credits","late","correct")):
+                        counts[mode][n]+=values[k]
+            for entry in data:
+                if "draw" in entry:
+                    seed=entry["seed"]
+                    for h in sum(entry["wire"],[]):
+                        self.assertNotIn(h,draws)
+                        draws.add(h)
+                if "trial" not in entry:
+                    continue
+                self.assertEqual(entry["before"],data[1]["calibrated"])
+                self.assertEqual(entry["after"]["bytes"],entry["before"]["bytes"])
+                self.assertEqual(entry["after"]["count"]-entry["before"]["count"],int(entry["mode"]=="reflow"))
+                for phase in entry["trial"]["phases"]:
+                    for r in phase["rows"]:
+                        if not r["correct"]:
+                            self.assertEqual((study,seed,entry["reuse"],r["id"],r["answer"],r["cached_tokens"]),
+                                             ("sampling-b",2685594352523877604,False,0,["69",[]],0))
+                            wrong.append((entry["mode"],phase["phase"]))
+        self.assertEqual(len(draws),192)
+        self.assertCountEqual(wrong,[("reflow","cold"),("reflow","warm"),("unsampled","warm")])
+        self.assertEqual(counts,dict(default=[384,167,217,384],unsampled=[384,202,182,383],
+                                     reflow=[384,200,184,382]))

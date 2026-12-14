@@ -67,3 +67,17 @@ While two Mac builds waited for a runner, a [separate check](https://github.com/
 | [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49261625340/job/151556793407) | 108/108 | 27 | 6/6 | 12/12 | 0/3 |
 
 Each desktop also cancelled three requests, undid its temporary agent profile and stopped the worker. The three arithmetic replies on each platform contained unexpected text. Only the verified Windows Magnitude worker used the [repeated-call instruction](repeat.md) here. This check excluded Apple Silicon and supplied no release attestation. [Installer observations](../evidence/qualification/x64.json) · [Recount](../tests/test_package_calls.py)
+
+## Second full rehearsal
+
+[Rehearsal 49264419157](https://github.com/nazeeh111/Reflow/actions/runs/49264419157) verified the [three-platform build](https://github.com/nazeeh111/Reflow/actions/runs/49253353727) at [6662d776](https://github.com/nazeeh111/Reflow/tree/6662d7769740a26568c75bf516b1b272b7215a70). The publication step was skipped. The 261 passes, three errors and 60 unreached checks comprise all 324 scheduled tests. All 18 additional prefill and decode interruptions passed.
+
+| Installed system | Mixed passes | Errors | Unreached | Additional desktop checks |
+| --- | ---: | ---: | ---: | --- |
+| [Apple Silicon](https://github.com/nazeeh111/Reflow/actions/runs/49264419157/job/151567088308) | 108 | 0 | 0 | 12/12 |
+| [Windows x64](https://github.com/nazeeh111/Reflow/actions/runs/49264419157/job/151567088145) | 108 | 0 | 0 | 12/12 |
+| [Ubuntu x64](https://github.com/nazeeh111/Reflow/actions/runs/49264419157/job/151567088298) | 45 | 3 | 60 | Unreached |
+
+The Mac and Windows checks now observed the repeated-call instruction enabled. The installed desktop on each passed three cancellations within its 12 checks, stopped the worker and undid setup. The imported 0.6B model again returned unexpected text for all three arithmetic questions on each system. Both 0.8B workers passed both calibration questions on each of these hosts.
+
+The Ubuntu worker used the same binary as in the interim x64 check and the hint was off in both. It passed the first portable suite and all text, JSON and interruption checks in the first Magnitude round. It omitted the second call on all three APIs. The job stopped there. Neither observation establishes which CPU setting caused the difference. [Raw results](../evidence/qualification/rehearsal-two.json) · [Recount](../tests/test_package_calls.py) · [Linux follow-up design](../research/REPEAT_CALLS.md#independent-linux-application-check)

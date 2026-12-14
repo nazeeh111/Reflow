@@ -8,6 +8,8 @@ These are Linux CPU observations on separate four-vCPU hosted runners. Compare a
 
 ## Real Codex tasks
 
+On a fresh [planner exercise](project-check.md), the disconnected CLI ran the real source command and reported the correct KV byte estimate within the deadline on all three attempts. The single worker took 199.876 seconds to start before the first task. These command checks are separate from the arithmetic and diagnosis exercises.
+
 [First pilot](../evidence/agent/codex-pilot.jsonl) · [Paired run](https://github.com/nazeeh111/Reflow/actions/runs/48961265387) · [Paired observations](../evidence/agent/codex-pairs.jsonl) · [Reconstruction](../evidence/agent/codex-pairs-summary.json)
 
 On a Xeon 6973P-C, Codex CLI 0.177.1 had to read a random local file and return either its ticket or the ticket and a sum. Each phase covered eight files, four tasks of each kind. The CLI ran in a new isolated profile with a read-only shell. The client, gateway and worker were unprivileged in a network namespace containing only loopback. Each credited exercise required the verified file contents in successful tool output, at least two complete local Responses calls, an unchanged input and an exact final answer. The grader preserves hashes and execution outcomes. It omits the transcript, arguments and shell output.
@@ -290,3 +292,8 @@ A post hoc split of the first trial motivated a check by task type before the se
 | Repeat | 0.63 ms | 833.81 ms | 859.10 ms |
 
 Every JSON and tool pair benefited in both trials. The plain text effect was small and changed sign. This isolates a latency cost in the closed-endpoint configuration. Neither trial demonstrates more correct tasks by deadline. The release keeps the trace provider off for offline operation.
+
+
+### Is switching off trace sampling enough?
+
+In [two further CPU runs](sampling.md), default Magnitude earned 167 credits on 384 offers, unmodified Magnitude with sampling disabled earned 202, and Reflow earned 200. All three incorrect responses came from one scheduling mix with reuse disabled. The simple setting tied Reflow on all 96 warm arrivals with reuse enabled. The full comparison failed the quality and repeatability rules.
