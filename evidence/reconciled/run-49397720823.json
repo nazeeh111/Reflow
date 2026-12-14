@@ -1,0 +1,60 @@
+{
+  "jobs": [
+    {
+      "diagnostics": [
+        "Ran 6 tests in 0.709s",
+        "OK",
+        "Ran 439 tests in 75.906s",
+        "OK"
+      ],
+      "facts": [
+        "Ran 6 tests in 0.709s",
+        "OK",
+        "f13b1a456066e11bc978b2a173e770729ef4d6c6c6401c87c0d7fcd452d7c0f4  CHECKS.json",
+        "2d8f7c24012b45c78d246815f1bc5d7537263dea283ef1125d1796f94ccb3bb1  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 439 tests in 75.906s",
+        "OK",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}"
+      ],
+      "id": 152038761801,
+      "outcome": "success",
+      "trial": {
+        "archive": "disconnected-qwen35-08b-guidance-a",
+        "assignments": {
+          "a": 49397720823,
+          "b": 49397739908
+        },
+        "attempt": 1,
+        "bytes": 93265,
+        "digest": "sha256:081ab9d76a6929185c6e44b406bf6feb2569539258d9713dff27cbf8d426def9",
+        "file": "guidance.jsonl",
+        "id": 16817372424,
+        "job": 152038761801,
+        "outcome": "success",
+        "records": 560,
+        "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+        "run": 49397720823,
+        "sha256": "1f67465ae31af0acc0327dd4a383854b1d434a94b975375cc9739e22e7aaa941"
+      }
+    }
+  ],
+  "outcome": "success",
+  "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+  "run": 49397720823,
+  "workflow": "live"
+}
