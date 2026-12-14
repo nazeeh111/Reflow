@@ -1,0 +1,103 @@
+{
+  "gpu_measured": false,
+  "processor": "Apple M1 (Virtual)",
+  "results": {
+    "qwen3-06b": {
+      "default": [
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 11,
+          "passed": true,
+          "prefix_tokens": 3
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 11,
+          "passed": true,
+          "prefix_tokens": 3
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 11,
+          "passed": true,
+          "prefix_tokens": 3
+        }
+      ],
+      "plain": [
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 3
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 3
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 3
+        }
+      ]
+    },
+    "qwen35-08b": {
+      "default": [
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 0
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 0
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 6,
+          "passed": false,
+          "prefix_tokens": 0
+        }
+      ],
+      "plain": [
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 8,
+          "passed": false,
+          "prefix_tokens": 0
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 8,
+          "passed": false,
+          "prefix_tokens": 0
+        },
+        {
+          "cleared": true,
+          "greedy": 11,
+          "identical": 8,
+          "passed": false,
+          "prefix_tokens": 0
+        }
+      ]
+    }
+  },
+  "serving_gain": false
+}

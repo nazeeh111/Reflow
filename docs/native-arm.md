@@ -57,3 +57,26 @@ python3 -m unittest tests.test_replication tests.test_apple_controls
 ```
 
 To run the instrument on a licensed local copy of these weights, use [the native build options](../research/apple_controls.py) with `GGML_CPU_REPACK=OFF` in place of `ON`. Use the original [probe](../research/cpu_probe.cpp), the matched dynamic libraries and the [two-panel invocation](../research/cpu_replication.py). The draw program excludes the earlier Rosetta panels. After publication a new draw may overlap the native panels here. Check overlap before describing it as fresh.
+
+## Do the two catalog files behave the same way?
+
+The [first assigned Apple job](https://github.com/nazeeh111/Reflow/actions/runs/49412607737/job/152091682207) used a virtual Apple M1 with three visible CPU cores on macOS 26.7.3. [Three earlier runs](../evidence/mac/native/unassigned.json) were canceled by the host without an assigned runner or any executed step. They are infrastructure failures. The successful collection workflow preserved all nine failed numerical controls.
+
+[Original records](../evidence/mac/native/catalog.jsonl) · [Recounts](../evidence/mac/native/catalog-summary.json) · [Receipt](../evidence/mac/native/catalog-receipt.json) · [Archive readback](https://github.com/nazeeh111/Reflow/actions/runs/49412607737/job/152109538169) · [Frozen instrument](https://github.com/nazeeh111/Reflow/blob/1f16f98cc89c8f0208bf13d29761e2cf5e771ceb/research/apple_controls.py)
+
+The two probes linked the same CPU libraries with Accelerate on and Metal off. Plain disabled extra buffer types when loading the GGUF. Each trial used two 512-token slots, one decode thread and four prefill threads. Three trials per setting gave the same counts and predictions. Counts in the first three result columns are **per trial**. Each full record includes the greedy token, its bytes, logit, end status, slot and a fingerprint of the numerical vector.
+
+| Catalog file | CPU path | Greedy / 11 | Full records / 11 | Prefix tokens reused | Controls passed / 3 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Qwen3 0.6B Q8_0 | Default | 11 | 11 | 3 | 3 |
+| Qwen3 0.6B Q8_0 | Plain | 11 | 6 | 3 | 0 |
+| Qwen3.5 0.8B Q4_K_M | Default | 11 | 6 | 0 | 0 |
+| Qwen3.5 0.8B Q4_K_M | Plain | 11 | 8 | 0 | 0 |
+
+Across all 12 trials, 132 of 132 greedy tokens and 93 of 132 full records matched their fresh references within the same path. The Q8 plain and 0.8B default differences covered both interrupted tokens and all three survivor tokens. The 0.8B plain differences covered the second interrupted token and last two survivor tokens. All checks after a canceled decode or partial prefill matched exactly. All canceled slots were empty and reported zero post-cancellation hits.
+
+The attempted prefix reuse on Qwen3.5 reported zero tokens. The [probe](../research/cpu_probe.cpp) resets the slot when it cannot establish the expected prefix boundary. Those fresh results matched but cannot demonstrate correct partial reuse. The logs do not identify an allocator or kernel as the cause. Across buffer settings, the fresh greedy predictions matched on each model and all 11 reference fingerprints differed. The local M4 Q4 outcome does not transfer to this Q8 file. These controls support keeping the default and testing exact builds individually. They do not certify portable concurrency on arbitrary inputs. No HTTP route, GPU memory or throughput comparison was involved.
+
+```sh
+python3 -m unittest tests.test_apple_controls
+```

@@ -1,0 +1,24 @@
+{
+  "archive": {
+    "digest": "sha256:9b12af7a200f4255ac3539dbce0a17b28c02de2c8398b98dc49e63d80164ac3a",
+    "expired": false,
+    "id": 16820791977,
+    "name": "apple-controls",
+    "size_in_bytes": 2730
+  },
+  "attempt": 1,
+  "notices": [
+    "qwen3-06b default matched 3 of 3 controls",
+    "qwen3-06b plain matched 0 of 3 controls",
+    "qwen35-08b default matched 0 of 3 controls",
+    "qwen35-08b plain matched 0 of 3 controls"
+  ],
+  "platform": "macos-26",
+  "records": 14,
+  "reference": 152091682207,
+  "review": 152109538169,
+  "revision": "1f16f98cc89c8f0208bf13d29761e2cf5e771ceb",
+  "run": 49412607737,
+  "sha256": "dda767ac8c69c1aca8c4bd81cd24ce4803072cd8e0eb07130467a84fd800d0ae",
+  "source": "c12944b231a52be3edbd187f5ef9f94f0c43496d"
+}

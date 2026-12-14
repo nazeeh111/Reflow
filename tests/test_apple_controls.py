@@ -114,3 +114,41 @@ class AppleCPU(unittest.TestCase):
         self.assertEqual(sum(a["fingerprint"]!=b["fingerprint"] for a,b in pairs),11)
         for r in read("plain-library")[1:4]:
             self.assertEqual(r["checks"],modified)
+
+    def test_hosted_catalog_recounts_greedy_and_full_records_separately(self):
+        import json
+        root=Path(__file__).resolve().parents[1]/"evidence/mac/native"
+        receipt=json.loads((root/"catalog-receipt.json").read_bytes())
+        self.assertEqual(receipt["sha256"],"dda767ac8c69c1aca8c4bd81cd24ce4803072cd8e0eb07130467a84fd800d0ae")
+        self.assertEqual(controls.cpu.file_hash(root/"catalog.jsonl"),receipt["sha256"])
+        rows=read("catalog")
+        cfg=rows[0]["configuration"]
+        self.assertEqual((cfg["run"],cfg["revision"]),(receipt["run"],receipt["revision"]))
+        self.assertEqual((cfg["processor"],cfg["cores"],cfg["system"]),("Apple M1 (Virtual)",3,"26.7.3"))
+        self.assertEqual(len(rows),receipt["records"])
+        score=controls.grade(rows)
+        self.assertEqual(score,json.loads((root/"catalog-summary.json").read_bytes()))
+        counts={"qwen3-06b":{"default":11,"plain":6},"qwen35-08b":{"default":6,"plain":8}}
+        notices=[]
+        for model in controls.MODELS:
+            references=[]
+            for arm in controls.ARMS:
+                subset=[v["control"] for v in rows[1:-1] if (v["model"],v["arm"])==(model,arm)]
+                self.assertEqual(subset,[subset[0]]*3)
+                checks=subset[0]["checks"]
+                references.append([r for left,right in checks.values() for r in right])
+                for name in ("prefill","replay","reused"):
+                    self.assertEqual(*checks[name])
+                expected=counts[model][arm]
+                prefix=3 if model=="qwen3-06b" else 0
+                self.assertEqual(score["results"][model][arm],
+                                 [dict(greedy=11,identical=expected,cleared=True,prefix_tokens=prefix,
+                                       passed=expected==11 and prefix==3)]*3)
+                notices.append(f"{model} {arm} matched {3 if expected==11 else 0} of 3 controls")
+            self.assertTrue(all(a["token"]==b["token"] and a["fingerprint"]!=b["fingerprint"]
+                                for a,b in zip(*references,strict=True)))
+        self.assertEqual(sorted(notices),receipt["notices"])
+        skipped=json.loads((root/"unassigned.json").read_bytes())
+        self.assertEqual([v["run"] for v in skipped],[49393708372,49397354127,49404185249])
+        self.assertTrue(all(v["capacity_notice"] and not v["assigned"] and v["steps"]==0
+                            and v["conclusion"]=="cancelled" for v in skipped))
