@@ -5,7 +5,7 @@ on:
       report:
         description: Regrade formatting or reconcile fixed synthetic files with their GitHub receipts
         type: choice
-        options: [format, linux]
+        options: [format, linux, limits]
         default: format
 permissions:
   contents: read
@@ -66,3 +66,35 @@ jobs:
           git diff --cached --check
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Reconcile six synthetic CPU runs with their original job and archive digests'
           git push origin "HEAD:refs/heads/codex/observations-$GITHUB_RUN_ID"
+
+  limits:
+    if: inputs.report == 'limits'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the engine row bound in both original launch failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tools.public_trials import check, job_log, strict_json
+          import re
+          matched=[]
+          for job in strict_json(Path("evidence/qualification/linux-dispatch.json").read_bytes()):
+              if job["file"]!="wave.jsonl":
+                  continue
+              check(job)
+              lines=job_log(job)
+              matches=re.findall(r"service policy requires (\d{1,5}) rows but the execution contract admits at most (\d{1,5})","\n".join(lines))
+              pair=sorted(set(matches))
+              print(f"::notice::Original run {job['run']} reported requested and admitted rows {pair}")
+              matched.append(pair)
+          assert matched==[[("1024","512")]]*2
+          PY
