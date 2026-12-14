@@ -1,6 +1,12 @@
 name: Serve an imported model through the installed desktop
 on:
   workflow_dispatch:
+    inputs:
+      study:
+        type: choice
+        options: [original, repeat-x64]
+        default: original
+        description: Check the original desktop or both rebuilt x64 packages
 permissions:
   contents: read
   actions: read
@@ -9,10 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: ubuntu-24.04, artifact: reflow-linux-X64}
-          - {os: macos-15, artifact: reflow-macos-ARM64}
-          - {os: windows-2025, artifact: reflow-windows-X64}
+        include: >-
+          ${{ fromJSON(inputs.study == 'repeat-x64'
+            && '[{"os":"ubuntu-24.04","artifact":"reflow-linux-X64"},{"os":"windows-2025","artifact":"reflow-windows-X64"}]'
+            || '[{"os":"ubuntu-24.04","artifact":"reflow-linux-X64"},{"os":"macos-15","artifact":"reflow-macos-ARM64"},{"os":"windows-2025","artifact":"reflow-windows-X64"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -28,7 +34,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ matrix.artifact }}
-          run-id: 49231661688
+          run-id: ${{ inputs.study == 'repeat-x64' && '49253353727' || '49231661688' }}
           github-token: ${{ github.token }}
           path: dist
           digest-mismatch: error
@@ -38,7 +44,20 @@ jobs:
           apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           sudo apt-get "${apt_source[@]}" update -qq
           sudo apt-get "${apt_source[@]}" install -y -qq python3-tk xvfb xauth
+      - name: Verify and exercise available x64 installers without release attestation
+        if: inputs.study == 'repeat-x64'
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "5b12eb4cde528da13115d317fb2daede1459bbc940790fd2fa0edc3e8f59e32f  dist/Reflow-0.1.0-native-linux-amd64.deb" | sha256sum -c
+          else
+            echo "e8da3f3105da08c776af5f14ef96424d8e7e43411612f94d89490e205f365909  dist/Reflow-0.1.0-native-windows.zip" | sha256sum -c
+          fi
+          python -m tools.installed dist --live-desktop
       - name: Exercise the installed desktop using an imported model without a mock
+        if: inputs.study != 'repeat-x64'
         env:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
           PYTHONUTF8: '1'
