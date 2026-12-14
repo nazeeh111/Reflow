@@ -73,10 +73,10 @@ class Structured(unittest.TestCase):
 
     def test_retained_rejections_and_timeouts(self):
         folder=Path(__file__).resolve().parents[1]/"evidence"/"agent"
-        data=list(map(s.strict_json,(folder/"structured-pilot.jsonl").read_bytes().splitlines()))
+        data=list(map(s.strict_json,(folder/"codex-structured-pilot.jsonl").read_bytes().splitlines()))
         self.assertEqual(data[0]["configuration"]["cpu_count"],4)
         report=s.review(data)
-        self.assertEqual(report,s.strict_json((folder/"structured-pilot-summary.json").read_bytes()))
+        self.assertEqual(report,s.strict_json((folder/"codex-structured-pilot-summary.json").read_bytes()))
         self.assertEqual([r["result"]["exit"] for r in data[3]["rows"]],["timeout","timeout"])
         self.assertEqual([r["result"]["responses_completed"] for r in data[3]["rows"]],[39,41])
         self.assertEqual([r["http"] for r in report["rows"]],[[200]*40,[200]*42,[400],[400]])

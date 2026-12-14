@@ -98,6 +98,15 @@
     "outcome": "success",
     "artifact": "codex-pairs.jsonl"
   },
+  "agent/codex-structured-pilot.jsonl": {
+    "sha256": "6f88792babfdeac21654225b676ce5c0cced061910c33d9bd69a584677f8ac6c",
+    "records": 6,
+    "revision": "d70d39132eaafb87ef23d9a087b48ff3e3cd0d48",
+    "run": 49243141880,
+    "job": 151494342217,
+    "outcome": "failure",
+    "artifact": "code-tasks.jsonl"
+  },
   "serving/first-trace.jsonl": {
     "sha256": "aae3d423ef6d74eb2951939d3e7a418364b3a3634ff1de8d355229c27a12f648",
     "records": 25,
@@ -502,15 +511,6 @@
     "job": 150571946184,
     "outcome": "success",
     "artifact": "startup.jsonl"
-  },
-  "agent/structured-pilot.jsonl": {
-    "sha256": "6f88792babfdeac21654225b676ce5c0cced061910c33d9bd69a584677f8ac6c",
-    "records": 6,
-    "revision": "d70d39132eaafb87ef23d9a087b48ff3e3cd0d48",
-    "run": 49243141880,
-    "job": 151494342217,
-    "outcome": "failure",
-    "artifact": "code-tasks.jsonl"
   },
   "serving/tool-order-1.jsonl": {
     "sha256": "149e91cb5acb15726f2ac68c2cdbdd3b60b7ca9561f4cac7f3e7a9ce48b759c4",

@@ -79,7 +79,7 @@ reflow calibrate qwen35-08b --context 4096 --concurrency 1
 reflow plan qwen35-08b --context 4096 --concurrency 1
 ```
 
-Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
+Check the actual answer. A successful connection does not establish model suitability. Calibration runs short local arithmetic prompts at the selected concurrency. Its median covers exact answers only. Zero correct answers leaves that value empty. New records distinguish a different integer spelling or value, a non-integer reply and an incomplete stream without keeping the generated text. Results identify the worker, model, thread settings, device, tuning budget and workload. They cannot predict complex coding ability. Desktop controls operate on the same local store. The CLI also exposes explicit device and worker options. A source build with the corresponding backend and driver is required for acceleration. A failed accelerator launch stops. To retry on CPU, keep the same weights and pass `--device cpu`.
 
 ### Check the running worker
 

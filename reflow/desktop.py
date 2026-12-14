@@ -290,7 +290,7 @@ class Desktop:
                 msg = str(exc)
             if plan.get("calibration"):
                 result = plan["calibration"]
-                msg += f'  Last local calibration passed {result["correct"]}/{result["attempts"]}.'
+                msg += "  " + client.calibration_summary(result)
         self.note.configure(text=msg, fg=MUTED if fits else RED)
         self.draw()
         self.controls()
@@ -414,8 +414,7 @@ class Desktop:
         name, w = self.current()
         def show(result):
             t = result["timing"]
-            self.note.configure(text=f'Calibration passed {t["correct"]} of {t["attempts"]} tasks '
-                                     f'in {t["calibration_seconds"]:.1f} seconds.')
+            self.note.configure(text=client.calibration_summary(t), fg=BLUE if t["correct"] else RED)
         self.job(lambda: client.calibrate(self.home, 9527, self.library.load(name), w, "cpu"),
                  show, "Running local calibration at the selected concurrency…")
 

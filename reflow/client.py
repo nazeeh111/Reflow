@@ -4,6 +4,7 @@ from __future__ import annotations
 import concurrent.futures
 import http.client
 import json
+import re
 import statistics
 import time
 from dataclasses import asdict
@@ -95,6 +96,16 @@ def status_at(port, key):
         return json.loads(response.read())
 
 
+def calibration_summary(timing):
+    """Show a latency only for exact arithmetic results, including earlier saved records."""
+    count = timing["correct"]
+    lead = f'Calibration matched {count}/{timing["attempts"]} answers.'
+    if not count:
+        return lead + " No correct-answer timing."
+    median = timing.get("p50_accepted_ms")
+    return lead if median is None else lead + f" Median {median:,.0f} ms for correct answers."
+
+
 def calibrate(home, port, info, work, device, samples=3):
     """Measure the verified active worker at this concurrency."""
     key = token(home)
@@ -116,7 +127,16 @@ def calibrate(home, port, info, work, device, samples=3):
                 text += piece
         except (OSError, http.client.HTTPException, ValueError) as exc:
             failure = type(exc).__name__
-        return {"correct": failure is None and text.strip() == str(a + b), "error": failure,
+        reply = text.strip()
+        if failure is not None:
+            outcome = "incomplete"
+        elif reply == str(a + b):
+            outcome = "correct"
+        elif re.fullmatch(r"[+-]?[0-9]+", reply):
+            outcome = "other_integer"
+        else:
+            outcome = "unexpected_text"
+        return {"correct": outcome == "correct", "outcome": outcome, "error": failure,
                 "ttft_ms": first, "elapsed_ms": (time.perf_counter() - started) * 1000}
 
     if not 1 <= samples <= 20:
@@ -128,6 +148,8 @@ def calibrate(home, port, info, work, device, samples=3):
             rows.extend(pool.map(once, range(i * work.concurrency, (i + 1) * work.concurrency)))
     timing = {"attempts": len(rows), "correct": sum(r["correct"] for r in rows),
               "p50_accepted_ms": None, "calibration_seconds": time.perf_counter() - start}
+    timing["outcomes"] = {key: sum(r["outcome"] == key for r in rows)
+                          for key in ("correct", "other_integer", "unexpected_text", "incomplete")}
     correct_times = [r["elapsed_ms"] for r in rows if r["correct"]]
     if correct_times:
         timing["p50_accepted_ms"] = statistics.median(correct_times)

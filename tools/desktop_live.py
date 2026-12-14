@@ -5,7 +5,7 @@ import sys
 import time
 import tkinter as tk
 
-from reflow import agent, desktop
+from reflow import agent, client, desktop
 from reflow.client import status_at
 from reflow.models import CATALOG, digest, token
 
@@ -81,7 +81,11 @@ def exercise(app, home):
                 and measured["workload"]==ui.plan["workload"] and timing["attempts"]==len(measured["rows"])==3
                 and timing["correct"]==sum(x["correct"] for x in measured["rows"])
                 and all(not row["error"] for row in measured["rows"])
-                and ui.note.cget("text").startswith("Calibration passed "), "calibration not observed")
+                and ui.note.cget("text").startswith("Calibration "), "calibration not observed")
+        if hasattr(client, "calibration_summary"):
+            require(ui.note.cget("text")==client.calibration_summary(timing) and
+                    sum(timing["outcomes"].values())==3 and timing["outcomes"]["correct"]==timing["correct"] and
+                    (timing["p50_accepted_ms"] is None)==(timing["correct"]==0), "wrong calibration summary")
         press("server")
         wait(lambda: ui.server_thread is None, "shutdown")
         require(not ui.ready and ui.keys["check"].instate(["disabled"]), "controls retained a stopped worker")
@@ -90,7 +94,8 @@ def exercise(app, home):
         require(ui.plan["calibration"]==timing, "desktop lost local calibration")
         return dict(platform=sys.platform, model="checked", weights=weights, worker=manifest["sha256"],
                     context=1024, slots=1, profile_undone=True, stopped=True, mixed=12, **delta,
-                    calibration_attempts=3, calibration_correct=timing["correct"])
+                    calibration_attempts=3, calibration_correct=timing["correct"],
+                    calibration_outcomes=timing.get("outcomes"))
     finally:
         ui.stop.set()
         if ui.server_thread:
