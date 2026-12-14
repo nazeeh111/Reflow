@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),33)
+        self.assertEqual(len(self.report.tables),34)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -171,3 +171,29 @@ class OfflineReport(unittest.TestCase):
         self.assertEqual([r[1] for r in tasks[1:]],["5/8","5/8","5/8","6/8"])
         self.assertEqual(sum(int(r[2]) for r in tasks[1:]),11)
         self.assertIn("3 of 3 on time",self.page)
+
+    def test_corrected_allocator_and_native_measurements(self):
+        import math
+        self.assertIn("184 of 3,200 phases",self.page)
+        self.assertIn("512 simulated histories",self.page)
+        self.assertIn("111 histories",self.page)
+        series=self.report.tables["Native Apple CPU replay"]
+        self.assertEqual(len(series),17)
+        rows=iter(series[1:])
+        for index in (1,2):
+            path=ROOT/f"mac/native/replication/panel-{index}.jsonl"
+            records=list(map(json.loads,path.read_bytes().splitlines()))
+            for phase in ("cold","warm"):
+                for policy in ("serial","batched","prefix","chunked"):
+                    label,credit,wrong,wait,finish,rss,wake=next(rows)
+                    selected=[r for r in records if r.get("phase")==phase and r["policy"]==policy]
+                    tasks=[t for item in selected for t in item["rows"]]
+                    self.assertEqual(label,f"{index} · {phase} · {policy.title()}")
+                    self.assertEqual(len(tasks),40)
+                    self.assertEqual(sum(t["correct"] for t in tasks),int(credit))
+                    self.assertEqual(sum(not t["correct"] for t in tasks),int(wrong))
+                    for limit,field in ((wait,"queue_ms"),(finish,"latency_ms")):
+                        ordered=sorted(t[field] for t in tasks)
+                        self.assertAlmostEqual(float(limit),ordered[math.ceil(.95*40)-1]/1000,delta=.0051)
+                    self.assertAlmostEqual(float(rss),max(r["summary"]["peak_worker_rss_bytes"] for r in selected)/2**20,delta=.0051)
+                    self.assertAlmostEqual(float(wake),max(r["summary"]["host_wake_delay_ms"]["p99"] for r in selected),delta=.0051)

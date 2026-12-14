@@ -216,6 +216,54 @@ def measured(root):
                  ["History","Two active","Four active","p95 queue, two","p95 queue, four","95% change per 8"], rows)
 
 
+def memory_check(root):
+    folder=root/"simulation"
+    occupancy=folder/"occupancy.json"
+    pools=folder/"allocator-check.json"
+    require(file_hash(occupancy)=="582a3aacf0f65e61264ddd47df354b47a4ad586050028fb345d9fe2918da1e1d"
+            and file_hash(pools)=="92f60fba0e744d88f5bc0934fa25e992bafa775a886f7a2fcf9c86fef32d63ac",
+            "changed allocation audit")
+    fix=json.loads(occupancy.read_bytes())
+    audit=json.loads(pools.read_bytes())["replay"]
+    require(fix["source"]==audit["source"]==file_hash(folder/"replays.jsonl")
+            and not audit["gpu_measured"] and audit["physical_bytes_reclaimed"] is None
+            and all(m["peak"]==m["recorded"] for m in fix["groups"].values()),"different audit scope")
+    count=sum(m["phases"] for m in fix["groups"].values())
+    high=max(c["peak"]-c["recorded"] for c in fix["changes"])
+    blocks=sum(x["phases"] for x in audit["groups"].values())
+    graphs=audit["graph_histories"]+audit["boundary_probes"]
+    return (f'<p class="sub">Checking every grant found {len(fix["changes"])} of {count:,} phases '
+            f'briefly held up to {high} more KV pages than the end-of-batch reading. '
+            'The reserved pool size, group maxima and deadline counts stayed the same.</p>'
+            f'<p class="sub">On CPU, the vLLM block pool checked {blocks} simulated histories with '
+            f'externally chosen reservations. Magnitude’s graph accounting checked {graphs} histories '
+            'with synthetic launch counts. Neither test measured free VRAM or ran GPU kernels.</p>')
+
+
+def native(root):
+    folder=root/"mac/native/replication"
+    path=folder/"report.json"
+    require(file_hash(path)=="4a8c9ef706629deb6f2ae52a2c2a2df5aae5105abd21b03f2be7c525db8aa5f3",
+            "changed Apple CPU report")
+    summary=json.loads(path.read_bytes())
+    require(summary["draw"]==file_hash(folder/"draw.jsonl") and not summary["runtime_gain"],
+            "changed Apple CPU inputs")
+    rows=[]
+    for index,panel in enumerate(summary["panels"],1):
+        require(panel["sha256"]==file_hash(folder/f"panel-{index}.jsonl") and panel["compared"]==480
+                and panel["differences"]==0,"changed native panel")
+        for phase in ("cold","warm"):
+            for key in ("serial","batched","prefix","chunked"):
+                m=panel["results"]["phases"][phase]["split/"+key]
+                require(m["tasks"]==40 and m["valid_runs"]==8 and m["correct"]==m["credited"]
+                        and not m["late"] and not m["rejected"],"unverified native outcomes")
+                rows.append([f"{index} · {phase} · {key.title()}",m["credited"],m["failed"],
+                             fmt(m["queue_ms"]["p95"]/1000),fmt(m["latency_ms"]["p95"]/1000),
+                             fmt(m["peak_worker_rss_bytes"]["max"]/MIB),fmt(m["host_p99_ms"]["max"])])
+    return table("Native Apple CPU replay",
+                 ["Panel · Phase · Policy","Credited / 40","Wrong","Wait p95 s","Finish p95 s","RSS MiB","Wake ms"],rows)
+
+
 def render(root=ROOT):
     location = root/"simulation"
     receipt = json.loads((location/"receipt.json").read_bytes())
@@ -255,7 +303,8 @@ def render(root=ROOT):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
-    values = dict(SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
+    values = dict(ALLOCATOR=memory_check(root), NATIVE=native(root),
+                  SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
                   PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])
     for name,value in values.items():
         marker = f"@@{name}@@"

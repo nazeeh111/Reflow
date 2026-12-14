@@ -61,10 +61,10 @@ tr.emphasize th{color:var(--accent)}
 .effect{font-size:24px;font-weight:600;letter-spacing:-.02em}
 summary{cursor:pointer;font-weight:600;padding:14px 0}
 details{border-top:1px solid var(--line)}
-#measured{margin-top:36px;border-top:1px solid var(--ink);padding-top:22px}
-#measured p{margin-top:6px}
-#measured h2{margin-top:20px}
-#measured .kicker+h2{margin-top:4px}
+.measured{margin-top:36px;border-top:1px solid var(--ink);padding-top:22px}
+.measured p{margin-top:6px}
+.measured h2{margin-top:20px}
+.measured .kicker+h2{margin-top:4px}
 footer{padding-top:24px;overflow-wrap:anywhere;letter-spacing:0}
 code{font-size:12px}
 [hidden]{display:none!important}
@@ -1993,12 +1993,15 @@ code{font-size:12px}
 </div>
 </div>
 </fieldset>
+<details><summary>How the KV and graph accounting was checked</summary>
+<p class="sub">Checking every grant found 184 of 3,200 phases briefly held up to 8 more KV pages than the end-of-batch reading. The reserved pool size, group maxima and deadline counts stayed the same.</p><p class="sub">On CPU, the vLLM block pool checked 512 simulated histories with externally chosen reservations. Magnitude’s graph accounting checked 111 histories with synthetic launch counts. Neither test measured free VRAM or ran GPU kernels.</p>
+</details>
 <details><summary>Reading the simulation</summary>
 <p class="sub">Each policy faces 32 streams of 31 productive tasks. One assumed invalid answer per stream tests the grader. A separate intentional cancellation never earns credit. On-time counts are a proxy. Latency uses completed productive requests. Queue percentiles include every productive arrival and immediate rejection. Peak space includes the KV pool, graph storage and scratch, excluding fixed commitments and the 64 MiB reserve.</p>
 <p class="sub">The cost model uses published BF16 Qwen3 0.6B step timings and synthetic assumptions for capture and headroom. The two panels each have eight paired crossovers. Intervals resample complete pairs. Estimated performance cannot establish a GPU gain or prove numerical agreement.</p>
 </details>
 </section>
-<section id="measured"><span class="kicker">Measured separately · Linux CPU</span>
+<section id="measured" class="measured"><span class="kicker">Measured separately · Linux CPU</span>
 <h2>Did more requests finish correctly on time?</h2>
 <p class="sub">No repeatable serving gain. With the same Qwen3.5 4B Q4_K_M file, stock Magnitude with trace sampling off earned 202 credits on 384 requests. Reflow earned 200 and stock with default sampling earned 167. None of the requests was rejected.</p>
 <table aria-label="CPU arrivals by worker"><thead><tr>
@@ -2305,6 +2308,152 @@ code{font-size:12px}
 </tr>
 </tbody></table>
 <p class="sub">Four active requests gained 13 timely answers after common priming and lost two. These runs did not compare against another engine. No general serving advantage has been demonstrated.</p></section>
+<section class="measured"><span class="kicker">Measured separately · Apple M4 CPU</span>
+<h2>Did a different cache policy rescue a wrong answer?</h2>
+<p class="sub">All four policies earned 94 credits out of 160. All 640 requests finished on time. The model answered 264 incorrectly, including every JSON and code continuation. Each of 960 paired checks matched on text, token IDs and logit fingerprints.</p>
+<details><summary>Compare native CPU policies, waiting time and memory</summary>
+<p class="sub">The two panels used one M4 with 32 GiB of memory. Each row covers eight rounds on Qwen3 0.6B Q4_K_M in llama.cpp with repacking disabled. Metal was off. Cold includes process startup. The next burst used the same process. Changing host load limits timing comparisons. RSS is peak worker memory. Wake is the largest p99 host timer overshoot across rounds.</p>
+<table aria-label="Native Apple CPU replay"><thead><tr>
+<th scope="col">Panel · Phase · Policy</th>
+<th scope="col">Credited / 40</th>
+<th scope="col">Wrong</th>
+<th scope="col">Wait p95 s</th>
+<th scope="col">Finish p95 s</th>
+<th scope="col">RSS MiB</th>
+<th scope="col">Wake ms</th>
+</tr></thead><tbody>
+<tr><th scope="row">1 · cold · Serial</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">37.88</td>
+<td data-label="Finish p95 s">47.57</td>
+<td data-label="RSS MiB">666.73</td>
+<td data-label="Wake ms">9.62</td>
+</tr>
+<tr><th scope="row">1 · cold · Batched</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">34.51</td>
+<td data-label="Finish p95 s">53.19</td>
+<td data-label="RSS MiB">667.28</td>
+<td data-label="Wake ms">13.52</td>
+</tr>
+<tr><th scope="row">1 · cold · Prefix</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">32.12</td>
+<td data-label="Finish p95 s">55.6</td>
+<td data-label="RSS MiB">666.94</td>
+<td data-label="Wake ms">20.29</td>
+</tr>
+<tr><th scope="row">1 · cold · Chunked</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">55.78</td>
+<td data-label="Finish p95 s">73.93</td>
+<td data-label="RSS MiB">668.48</td>
+<td data-label="Wake ms">25.45</td>
+</tr>
+<tr><th scope="row">1 · warm · Serial</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">27.5</td>
+<td data-label="Finish p95 s">39.73</td>
+<td data-label="RSS MiB">666.78</td>
+<td data-label="Wake ms">16.33</td>
+</tr>
+<tr><th scope="row">1 · warm · Batched</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">37.44</td>
+<td data-label="Finish p95 s">57.44</td>
+<td data-label="RSS MiB">667.28</td>
+<td data-label="Wake ms">13.55</td>
+</tr>
+<tr><th scope="row">1 · warm · Prefix</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">34.98</td>
+<td data-label="Finish p95 s">58.53</td>
+<td data-label="RSS MiB">666.97</td>
+<td data-label="Wake ms">11.42</td>
+</tr>
+<tr><th scope="row">1 · warm · Chunked</th>
+<td data-label="Credited / 40">24</td>
+<td data-label="Wrong">16</td>
+<td data-label="Wait p95 s">42.13</td>
+<td data-label="Finish p95 s">69.52</td>
+<td data-label="RSS MiB">668.55</td>
+<td data-label="Wake ms">15.24</td>
+</tr>
+<tr><th scope="row">2 · cold · Serial</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">3.78</td>
+<td data-label="Finish p95 s">4.33</td>
+<td data-label="RSS MiB">667.31</td>
+<td data-label="Wake ms">23.65</td>
+</tr>
+<tr><th scope="row">2 · cold · Batched</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">3.77</td>
+<td data-label="Finish p95 s">4.94</td>
+<td data-label="RSS MiB">667.33</td>
+<td data-label="Wake ms">6.16</td>
+</tr>
+<tr><th scope="row">2 · cold · Prefix</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">4.07</td>
+<td data-label="Finish p95 s">4.55</td>
+<td data-label="RSS MiB">667.38</td>
+<td data-label="Wake ms">7.56</td>
+</tr>
+<tr><th scope="row">2 · cold · Chunked</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">3.48</td>
+<td data-label="Finish p95 s">4.74</td>
+<td data-label="RSS MiB">667.89</td>
+<td data-label="Wake ms">10.39</td>
+</tr>
+<tr><th scope="row">2 · warm · Serial</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">2.44</td>
+<td data-label="Finish p95 s">3.12</td>
+<td data-label="RSS MiB">667.33</td>
+<td data-label="Wake ms">8.77</td>
+</tr>
+<tr><th scope="row">2 · warm · Batched</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">1.99</td>
+<td data-label="Finish p95 s">3.34</td>
+<td data-label="RSS MiB">667.36</td>
+<td data-label="Wake ms">9.66</td>
+</tr>
+<tr><th scope="row">2 · warm · Prefix</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">3.33</td>
+<td data-label="Finish p95 s">3.85</td>
+<td data-label="RSS MiB">667.39</td>
+<td data-label="Wake ms">9.06</td>
+</tr>
+<tr><th scope="row">2 · warm · Chunked</th>
+<td data-label="Credited / 40">23</td>
+<td data-label="Wrong">17</td>
+<td data-label="Wait p95 s">2.57</td>
+<td data-label="Finish p95 s">4.63</td>
+<td data-label="RSS MiB">668.02</td>
+<td data-label="Wake ms">6.74</td>
+</tr>
+</tbody></table>
+</details>
+<div class="insight"><strong>Why the CPU default stayed unchanged</strong><p class="sub">The first control matched 11 of 11 greedy tokens but only 4 numerical records against fresh contexts. Disabling repacking restored agreement within that setting and changed one greedy prediction across settings. This probe used a different file from the catalog’s Q8_0 model.</p></div>
+</section>
 <footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>45681791be73986bfa782c0039b4d429e78e0ccaf85a05a0b82878d5af7d45c8</span></footer>
 </main>
 </body>
