@@ -123,3 +123,9 @@ A fresh-context AI reviewer reconstructed the 193 earlier exclusions, 1,248 requ
 The reviewer found that the original grader could miss malformed or duplicate ID hashes when the answer was already wrong. Damaging the baseline alone could inflate an apparent improvement. [The correction](../research/platform_calls.py) checks every observed ID before eligibility, including partial replies. [Mutation tests](../tests/test_repeat_calls.py) cover both arms, transfer and damaged baselines. All 3,414 recorded calls from both instruction studies passed independent ID checks. The observations and estimates are unchanged.
 
 The reviewer did not qualify the original installers. The [release check](../tools/release.py) now binds the Mac and Windows result to the measured Magnitude executable digest and checks the [live hint status](../tools/installed.py). Linux must report the hint disabled. Both portable paths must report the same separate worker. The three complete mixed rounds per route and the additional cancellation checks remain mandatory.
+
+## Stock sampling as a control
+
+Before the [additional CPU comparison](../research/SAMPLING.md), a fresh-context AI reviewer verified the three settings, the six order permutations and 18 historical draws. The reviewer found that an invalid token count could pass, a missing count could interrupt grading and a rejected request could appear to save time. The reviewer also reproduced impossible timing, mismatched executable and reference hashes between comparisons and a late end marker.
+
+The [fixed scorer](../research/sampling.py) charges an invalid observation to its offer, requires matched executable maps and complete interruption references, and withholds timing differences on incomplete pairs. [Tests](../tests/test_sampling.py) include a blocked HTTP reader, a delayed end marker and 48 rapid rejections. The review used earlier observations and synthetic inputs. It did not measure a serving effect.

@@ -1,0 +1,32 @@
+{
+  "gpu_measured": false,
+  "model": "qwen35-08b",
+  "runtime_attempted": false,
+  "sglang": {
+    "gguf": "qwen35",
+    "model_types": {
+      "qwen3_5": {
+        "custom_builder": false,
+        "lookup": "qwen3_5",
+        "recognized": false
+      },
+      "qwen3_5_text": {
+        "custom_builder": false,
+        "lookup": "qwen3_5_text",
+        "recognized": false
+      }
+    }
+  },
+  "tensorrt_llm": {
+    "custom_registration": true,
+    "formats": [
+      "HF",
+      "MX",
+      "mistral",
+      "mistral_large_3"
+    ],
+    "gguf_in_enum": false
+  },
+  "tokenizer": "0faa04270eb0bc16830a7af371d08cd8f8bf31bbc47a0b7c92dee856ddfc37fa",
+  "weights": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+}

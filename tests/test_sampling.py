@@ -1,0 +1,226 @@
+"""Synthetic errors, fixed clocks and known inputs test the CPU study, without inference."""
+from pathlib import Path
+from unittest.mock import patch
+import copy
+import json
+import unittest
+
+from tools.live import upstream_control
+from research import sampling as s
+
+
+def report(start=1):
+    info=dict(s.SPEC,revision="0"*40,hardware="test",cpu_count=4,
+              binaries=dict(default="d"*64,unsampled="d"*64,reflow="a"*64))
+    cache=dict(sha256="e"*64,bytes=11,count=1)
+    data=[dict(configuration=info,id=s.identity(info)),dict(calibrated=cache,seconds=10)]
+    ref=dict(completion_tokens=6,prompt_tokens=38,sha256="f"*64)
+    for mode in s.MODES:
+        rows=[dict(repeat=i//2,passed=True,actual=ref,expected=ref,seconds=2,
+                   boundary="decode" if i%2 else "prefill",
+                   observed=dict(visible_chunks=2) if i%2 else dict(prefill=256,prompt=1111)) for i in range(6)]
+        data.append(dict(integrity=mode,seconds=14,check=dict(passed=True,repeat_count=3,
+                         direct_integrity=s.arm(mode).name,results=rows)))
+    def reading(t):
+        return dict(elapsed_s=t,peak_rss=1<<30,host_ms=dict(n=t*20,min=0,p50=.5,p95=1,p99=2,max=3),
+                    rss_complete=True,rss_samples=t*20,max_rss_gap_s=.06,sampler_error=None)
+    for i in range(6):
+        seed=start+i
+        data.append(s.draw(i,seed))
+        for reuse,mode in s.schedule(i):
+            phases=[]
+            tasks=s.workload(seed,reuse)
+            for phase in s.PHASES:
+                rows=[]
+                for job in tasks:
+                    n=job["expected"]
+                    tool=job["mode"]=="tools"
+                    answer=["",[["lookup",{"n":n}]]] if tool else [
+                        json.dumps({"n":n}) if job["mode"]=="schema" else str(n),[]]
+                    rows.append(dict(id=job["id"],budget_ms=job["budget_ms"],http=200,status="complete",
+                         correct=True,answer=answer,output_hash=s.identity(answer),tool_ids=["id"] if tool else [],
+                         e2e_ms=500,first_ms=70,dispatch_wait_ms=.4,stream_gaps_ms=[10,5],
+                         cached_tokens=0,input_tokens=34,output_tokens=3))
+                phases.append(dict(reading(1),phase=phase,rows=rows,arrivals=8,failed=0,late=0,
+                                   rejected=0,eligible=True,correct=8,credited=8,on_time=8))
+            trial=dict(index=i,stage="sampling",workload_id=s.identity(tasks),failure=None,cost_s=4,
+                       name=s.arm(mode).name,settings=vars(s.arm(mode)),phases=phases,memory=[{}]*3,startup_s=1)
+            data.append(dict(trial=trial,mode=mode,reuse=reuse,coverage=reading(5),before=cache,after=cache))
+    data.append(dict(verified_end=True))
+    return data
+
+
+class Sampling(unittest.TestCase):
+    def test_sampling_control_uses_exact_stock_binary_and_no_cli_changes(self):
+        observed=[]
+        with patch.object(Path,"resolve",lambda self,strict:self):
+            for mode in s.MODES[:2]:
+                commands=["reflow","--model","f","--prefill-tokens","256"]
+                env={"REFLOW_CONVERSATIONS":"1","REFLOW_WORKER_KEY":"test","OTEL_TRACES_SAMPLER":"other"}
+                upstream_control(commands,env,mode)
+                observed.append((commands,env))
+            with self.assertRaises(ValueError):
+                upstream_control(["reflow"],{},"reflow")
+        self.assertEqual(observed[0][0],observed[1][0])
+        self.assertEqual(Path(observed[0][0][0]).name,"stock-magnitude-engine")
+        self.assertNotIn("--telemetry",observed[1][0])
+        self.assertEqual([r[1] for r in observed],[{},{"OTEL_TRACES_SAMPLER":"always_off"}])
+
+    def test_balanced_order_and_new_bodies_on_both_modes(self):
+        self.assertEqual(len(s.previous()),18)
+        for enabled in (False,True):
+            self.assertEqual({tuple(m for reuse,m in s.schedule(i) if enabled==reuse) for i in range(6)},
+                             set(s.ORDERS))
+        with patch.object(s.secrets,"randbits",side_effect=[1,10,3]):
+            # First used seed, then a repeated request inside the burst.
+            self.assertEqual(s.distinct_draw(0,{1}),s.draw(0,3))
+
+    def test_each_offer_and_controls_are_bound_at_readback(self):
+        data=report()
+        baseline=s.review(data)
+        self.assertFalse(baseline["passed"])
+        for mode in baseline["comparisons"].values():
+            for entry in mode["metrics"].values():
+                self.assertEqual((entry["credits"],entry["arrivals"]),(48,48))
+        for fault in ("corrupt","wrong arm","counts","sessions","input","dispatch","time","order","metadata"):
+            modified=copy.deepcopy(data)
+            phase=modified[6]["trial"]["phases"][0]
+            if fault=="corrupt":
+                phase["rows"][0]["answer"]=["bad",[]]
+            if fault=="wrong arm":
+                modified[6]["mode"]="reflow"
+            if fault=="counts":
+                phase["rows"].pop()
+            if fault=="sessions":
+                modified[2]["check"]["results"][1]["observed"]={"visible_chunks":1}
+            if fault=="input":
+                modified[5]["wire"][0][2]="c"*64
+            if fault=="dispatch":
+                phase["rows"][0]["dispatch_wait_ms"]=300
+            if fault=="time":
+                phase["rows"][0]["first_ms"]=550
+            if fault=="order":
+                modified[6],modified[7]=modified[7],modified[6]
+            if fault=="metadata":
+                cfg=modified[0]["configuration"]
+                cfg["binaries"]["unsampled"]="f"*64
+                modified[0]["id"]=s.identity(cfg)
+            with self.assertRaises(ValueError,msg=fault):
+                s.review(modified)
+
+    def test_unobserved_offers_and_unreliable_measurements_never_earn_credit(self):
+        data=report()
+        data[6]["coverage"]["rss_samples"]=3
+        measurements=data[7]["trial"]
+        measurements.update(startup_s=None,failure="RuntimeError",memory=[])
+        for phase in measurements["phases"]:
+            rows=[dict(id=r["id"],budget_ms=r["budget_ms"],status="worker_error",correct=False,
+                       abort_ms=420) for r in phase["rows"]]
+            label=phase["phase"]
+            phase.clear()
+            phase.update(phase=label,rows=rows,eligible=False,credited=0,failed=8,arrivals=8)
+        result=s.review(data)
+        cold=result["comparisons"]["disabled-cold"]
+        self.assertEqual(cold["metrics"]["default"]["credits"],40)
+        observed=cold["metrics"]["unsampled"]
+        self.assertEqual(observed["missing"],8)
+        self.assertEqual(observed["e2e_ms"]["n"],40)
+        self.assertEqual(observed["arrivals"],48)
+        self.assertIsNone(cold["changes"]["reflow-unsampled"]["mean_time_saved_ms"]["e2e_ms"]["mean"])
+        self.assertFalse(result["passed"])
+
+    def test_usage_failures_are_observations_not_exceptions(self):
+        data=report()
+        tasks=s.workload(1,False)
+        for key,value in (("cached_tokens",3),("cached_tokens",None),("input_tokens",None),
+                          ("input_tokens",34.2),("output_tokens",True),("output_tokens",None)):
+            phase=copy.deepcopy(data[6]["trial"]["phases"][0])
+            row=phase["rows"][0]
+            if value is None:
+                del row[key]
+            else:
+                row[key]=value
+            graded=s.score_phase(phase,tasks,False,True)
+            self.assertEqual(graded["credited"],7)
+            stats=s.summarize([graded])
+            self.assertEqual((stats["invalid_usage"],stats["incomplete"],stats["arrivals"]),(1,1,8))
+            self.assertEqual(stats["tokens_s"]["n"],0)
+        phase=copy.deepcopy(data[6]["trial"]["phases"][0])
+        del phase["rows"][0]["dispatch_wait_ms"]
+        with self.assertRaises(ValueError):
+            s.score_phase(phase,tasks,False,True)
+
+    def test_rejected_work_cannot_appear_as_lower_latency(self):
+        phase=s.score_phase(report()[6]["trial"]["phases"][0],s.workload(1,False),False,True)
+        failed=copy.deepcopy(phase)
+        failed["credited"]=0
+        for r in failed["rows"]:
+            r.update(http=503,status="rejected",e2e_ms=1,correct=False,first_ms=None,credit=0)
+        for measurement in s.contrast([phase]*6,[failed]*6)["mean_time_saved_ms"].values():
+            self.assertEqual(measurement,dict(matched=0,mean=None,paired_95=None))
+        self.assertEqual(s.summarize([failed])["failure_ms"]["n"],8)
+
+    def test_binaries_and_interruption_results_cannot_be_swapped(self):
+        first,second=report(),report(21)
+        cfg=second[0]["configuration"]
+        cfg["binaries"]["reflow"]="9"*64
+        second[0]["id"]=s.identity(cfg)
+        with self.assertRaisesRegex(ValueError,"executables"):
+            s.compare([first,second])
+        for r in first[4]["check"]["results"]:
+            r.update(expected=dict(r["expected"],sha256="b"*64),actual=dict(r["actual"],sha256="b"*64))
+        self.assertFalse(s.review(first)["matched_references"])
+
+    def test_absolute_deadline_interrupts_an_unfinished_terminal_event(self):
+        import http.client
+        import socket
+        import threading
+        from research import nvidia
+        done=threading.Event()
+        entered=threading.Event()
+        # No listener or service required. The real HTTP decoder reads the
+        # response over a connected pair with no per-read timeout.
+        client,peer=socket.socketpair()
+        def stalled():
+            with peer:
+                peer.settimeout(5)
+                if peer.recv(16384):
+                    peer.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                                 b"Content-Length: 200\r\n\r\ndata: [DON")
+                    entered.set()
+                    done.wait(6)
+        worker=threading.Thread(target=stalled,daemon=True)
+        worker.start()
+        try:
+            with client,patch.object(http.client.HTTPConnection,"connect",lambda conn:setattr(conn,"sock",client)):
+                start=nvidia.CLOCK()
+                job=dict(s.workload(1,False)[0],observation_s=.8)
+                row=nvidia.request(0,"test",job,start,start)
+                self.assertTrue(entered.is_set())
+                self.assertEqual(row["status"],"TimeoutError")
+                self.assertFalse(row["correct"])
+                self.assertLess(row["e2e_ms"],5000)
+        finally:
+            done.set()
+            worker.join(7)
+
+    def test_delayed_done_does_not_convert_a_timeout_into_a_completion(self):
+        import http.client
+        from unittest.mock import MagicMock
+        from research import nvidia
+        now=[0]
+        def events(response):
+            now[0]=179.5
+            yield dict(choices=[dict(index=0,delta=dict(content="42"))])
+            now[0]=359.0
+            yield "[DONE]"
+        client=MagicMock(timeout=180,sock=None)
+        response=client.getresponse.return_value
+        response.status=200
+        response.getheader.return_value=None
+        with patch.object(http.client,"HTTPConnection",return_value=client), \
+             patch.object(nvidia,"sse",events),patch.object(nvidia,"CLOCK",lambda:now[0]):
+            row=nvidia.request(0,"test",s.workload(1,False)[0],0,0)
+        self.assertEqual(row["e2e_ms"],359000)
+        self.assertEqual(row["status"],"TimeoutError")
+        self.assertFalse(row["correct"])

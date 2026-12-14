@@ -66,6 +66,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-schema-pilot`, `codex-final-turn` | `qwen35-4b` | Can [Codex and structured answers](code-tasks.md#one-separate-formatting-request) work together on a known fixture? |
 | `codex-extract` | `qwen35-4b` | Does a [separate formatting request](../research/CODE.md#compare-direct-and-separately-formatted-answers-on-unseen-modules) improve exact on-time diagnosis under the same deadline? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
+| `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) on two mixed bursts per worker. |
 
 Use the [pinned study revision](https://github.com/nazeeh111/Reflow/tree/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) if you need the original application behavior for the worker comparison. The [paired instruction test](../.github/workflows/selection.yml) isolates the earlier instruction from its experimental replacement.
 

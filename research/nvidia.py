@@ -147,15 +147,34 @@ def request(port, key, job, origin, ready):
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=job.get("socket_timeout_s",30))
     events, stamps, queued_at, queued_ms = [], [], None, 0.0
     row["dispatch_wait_ms"] = max(0, (CLOCK()-arrived)*1000)
+    alarm = None
+    deadline = max(arrived,ready)+job["observation_s"] if "observation_s" in job else None
+    def interrupt_reader(connection):
+        # Only the synthetic client's own socket. Do not await another SSE
+        # event to notice the deadline, even in the middle of a line.
+        try:
+            connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
     try:
+        if deadline is not None:
+            client.timeout=min(client.timeout,deadline-CLOCK())
+            if client.timeout<=0:
+                raise TimeoutError()
         headers = {"Content-Type": "application/json", "Authorization": "Bearer "+key,
                    "Magnitude-Include-Progress": "true"}
         if job.get("send_target"):
             row["target_ms"] = max(1, int(job["budget_ms"] - row["dispatch_wait_ms"]))
             headers["X-Reflow-Target-Ms"] = str(row["target_ms"])
         client.request("POST", "/v1/chat/completions", json.dumps(job["body"]).encode(), headers)
+        if deadline is not None and client.sock is not None:
+            alarm=threading.Timer(max(0,deadline-CLOCK()),interrupt_reader,args=(client.sock,))
+            alarm.daemon=True
+            alarm.start()
         response = client.getresponse()
         row["http"] = response.status
+        if deadline is not None and CLOCK()>=deadline:
+            raise TimeoutError()
         if response.getheader("X-Reflow-Queue-Ms"):
             row["server_queue_ms"] = float(response.getheader("X-Reflow-Queue-Ms"))
         if response.status != 200:
@@ -193,6 +212,8 @@ def request(port, key, job, origin, ready):
                 if CLOCK() - max(arrived, ready) > job.get("stream_timeout_s",60):
                     raise TimeoutError()
             finished = CLOCK()
+            if deadline is not None and finished>=deadline:
+                raise TimeoutError()
             result = decode(events, "chat")
             row["status"] = "complete"
             row["tool_ids"] = [x["id"] for x in result["calls"]]
@@ -202,6 +223,10 @@ def request(port, key, job, origin, ready):
     except Exception as e:
         row.update(status=type(e).__name__, correct=False)
     finally:
+        if alarm is not None:
+            alarm.cancel()
+        if deadline is not None and row["status"]!="complete" and CLOCK()>=deadline:
+            row.update(status="TimeoutError",correct=False)
         client.close()
     row["e2e_ms"] = ((finished if row["status"] == "complete" else CLOCK()) - arrived)*1000
     if stamps:

@@ -28,6 +28,22 @@ from .offline_codex import exercise, isolation
 
 clock = time.perf_counter
 DIRECT_TUNING_SECONDS = 2
+UPSTREAM=("stock","quiet","default","unsampled")
+
+
+def upstream_control(cmd, env, mode):
+    """Only for synthetic benchmarks run inside a disposable network namespace."""
+    if mode not in UPSTREAM:
+        raise ValueError("expected upstream research control")
+    label="quiet" if mode=="quiet" else "stock"
+    cmd[0]=str(Path(f"build/{label}-magnitude-engine").resolve(strict=True))
+    for name in ("REFLOW_WORKER_KEY","REFLOW_CONVERSATIONS","OTEL_TRACES_SAMPLER"):
+        env.pop(name,None)
+    if mode=="unsampled":
+        env["OTEL_TRACES_SAMPLER"]="always_off"
+    if mode in ("stock","quiet"):
+        # Preserve the earlier studies' explicit, closed local endpoint.
+        cmd+=["--telemetry","http://127.0.0.1:9/v1/traces"]
 
 
 def free_port():
@@ -74,18 +90,15 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
             cmd += ["--tuning-seconds", str(tuning)]
         env = dict(os.environ, REFLOW_DIAGNOSTICS="1", PYTHONUNBUFFERED="1")
     else:
-        if info["engine"] != "magnitude" or mode not in ("stock", "quiet", "reflow"):
+        if info["engine"] != "magnitude" or mode not in (*UPSTREAM,"reflow"):
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")
         cmd, env = launch(home, info, work, "cpu", home/"server.key", port, threads=threads,
                           tuning_seconds=tuning)
         cache = (private_dir(exact_cache) if exact_cache is not None else
                  private_dir((cache_root or home) / f"cache-{mode}-{slots}-{prefill}-{threads}-{tuning}"))
         cmd[cmd.index("--cache-dir")+1] = str(cache)
-        if mode in ("stock","quiet"):
-            cmd[0] = str(Path(f"build/{mode}-magnitude-engine").resolve(strict=True))
-            env.pop("REFLOW_WORKER_KEY", None)
-            env.pop("REFLOW_CONVERSATIONS", None)
-            cmd += ["--telemetry", "http://127.0.0.1:9/v1/traces"]
+        if mode in UPSTREAM:
+            upstream_control(cmd,env,mode)
     started = clock()
     with output.open("wb") as log:
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
@@ -110,7 +123,7 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
                             print(line[:420], file=sys.stderr)
             raise RuntimeError(f"{mode} failed readiness with exit {proc.poll()}")
         readiness = clock()-started
-        if mode not in ("stock","quiet") and get(port, "", "/v1/models")[0] != 401:
+        if mode not in UPSTREAM and get(port, "", "/v1/models")[0] != 401:
             raise RuntimeError("unauthenticated access unexpectedly succeeded")
         yield port, secret, proc.pid, readiness
     finally:

@@ -10,7 +10,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, tool-return]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, tool-return]
         default: smoke
 permissions:
   contents: read
@@ -67,6 +67,7 @@ jobs:
             context=32768
             count=2
             case "$EXPERIMENT" in
+              sampling) test "$MODEL" = qwen35-4b; context=4096; count=1 ;;
               tool-order|tool-return) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
@@ -86,7 +87,11 @@ jobs:
               exit 0
             fi
             test -x reflow/bin/llama-server
-            if [[ "$EXPERIMENT" == "tool-order" || "$EXPERIMENT" == "tool-return" ]]; then
+            if [[ "$EXPERIMENT" == "sampling" ]]; then
+              sha256sum build/stock-magnitude-engine reflow/bin/reflow-engine
+              echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
+            fi
+            if [[ "$EXPERIMENT" == "sampling" || "$EXPERIMENT" == "tool-order" || "$EXPERIMENT" == "tool-return" ]]; then
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
