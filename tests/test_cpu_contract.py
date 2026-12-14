@@ -19,9 +19,27 @@ def ledger(name):
 
 def renew_partial_hash(history, index):
     gap = history[index]["interruption"]
-    prefix = [*history[:index], gap["unpaired_cold"]]
+    prefix = history[:index]
+    if gap.get("unpaired_cold"):
+        prefix.append(gap["unpaired_cold"])
     encoded = "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in prefix)
     gap["partial_sha256"] = hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def insert_gap(history, index, run, retained):
+    tasks = next(r["workload"] for r in history if "workload" in r and r["round"] == run)
+    gap = {
+        "complete_phases": sum("phase" in r for r in history[:index]) + int(bool(retained)),
+        "next_pair": [run, *history[0]["configuration"]["order"][run][0]],
+        "unpaired_cold": retained, "interrupted_phase": "warm" if retained else "cold",
+        "reason": "synthetic gap", "gap_seconds": None, "promotion": False,
+        "unobserved_arrivals": [{"name": t["name"], "status": "interrupted", "credited": 0,
+                                 "latency_ms": None} for t in tasks],
+    }
+    history.insert(index, {"interruption": gap})
+    for i in range(index, len(history)):
+        if "interruption" in history[i]:
+            renew_partial_hash(history, i)
 
 
 class CPUContract(unittest.TestCase):
@@ -216,8 +234,24 @@ class RecorderConsistency(unittest.TestCase):
         self.assertEqual(result["arrivals_including_interruption"], 10)
         self.assertEqual(result["phases"]["cold"]["split/prefix"]["credited"], 0)
         self.assertEqual(arrivals(warm)["code"]["latency_ms"], 0)
-        cold["launches"][0]["tokens"] = old["sum"]["prompt"] - 1
-        with self.assertRaisesRegex(ValueError, "surviving completions"):
+        for batch, tokens in ((2, 5), (2, 6), (1, 17)):
+            altered = deepcopy(history)
+            phase(altered)["launches"][0].update(batch=batch, tokens=tokens)
+            with self.assertRaisesRegex(ValueError, "surviving completions"):
+                analyze(altered)
+        warm["summary"]["peak_worker_rss_bytes"] += 1
+        with self.assertRaisesRegex(ValueError, "worker peak"):
+            analyze(history)
+        warm["summary"]["peak_worker_rss_bytes"] -= 1
+        inactive = deepcopy(history)
+        dead = phase(inactive, "warm")
+        arrivals(dead)["json"]["queue_ms"] = 0
+        refresh_summary(inactive, dead, .02)
+        with self.assertRaisesRegex(ValueError, "warm trial"):
+            analyze(inactive)
+        arrivals(cold)["related"]["queue_ms"] = 88_000
+        refresh_summary(history, cold, 88_751)
+        with self.assertRaisesRegex(ValueError, "slot availability"):
             analyze(history)
 
     def test_controls_require_typed_tokens_and_shared_references(self):
@@ -285,3 +319,107 @@ class RecorderConsistency(unittest.TestCase):
             history[0]["id"] = identity(history[0]["configuration"])
             with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, "configuration"):
                 analyze(history)
+
+    def test_identical_ids_cannot_change_text_or_deadline_credit(self):
+        history = ledger("replay")
+        warm = next(t for t in history if t.get("phase") == "warm"
+                    and t["round"] == 4 and t["policy"] == "serial")
+        row = arrivals(warm)["sum"]
+        self.assertEqual((row["ids"], row["output"]), ([21], "6"))
+        row.update(output="7", correct=False)
+        refresh_summary(history, warm, warm["summary"]["wall_seconds"] * 1000)
+        with self.assertRaisesRegex(ValueError, "token text"):
+            analyze(history)
+        # A genuinely different sampled ID may give a different answer.
+        row["ids"] = [777]
+        self.assertEqual(analyze(history)["phases"]["warm"]["split/serial"]["credited"], 3)
+
+    def test_control_pieces_decode_independently_even_across_byte_boundaries(self):
+        history = ledger("candidate")
+        for side in history[1]["checks"]["survivor"]:
+            side[0].update(token=700, bytes="c3")
+            side[1].update(token=701, bytes="a9")
+        row = arrivals(phase(history))["json"]
+        row.update(ids=[700, 701], output="\ufffd\ufffd")
+        analyze(history)
+        row["output"] = "é"  # Only if the bytes had been joined first.
+        with self.assertRaisesRegex(ValueError, "token text"):
+            analyze(history)
+
+    def test_early_terminal_is_possible_without_a_known_end_flag(self):
+        history = ledger("recheck")
+        cold = phase(history)
+        rows = arrivals(cold)
+        row = rows["json"]
+        row.update(tokens=1, ids=[777], logits=row["logits"][:1], itl_ms=[],
+                   latency_ms=row["ttft_ms"], output="?")
+        cold["launches"] = cold["launches"][:1]
+        # Both slots are free after the first sample in this control.
+        rows["sequence"].update(slot=1, previous="json")
+        rows["code"].update(slot=0, previous=None)
+        refresh_summary(history, cold, cold["summary"]["wall_seconds"] * 1000)
+        analyze(history)
+        # 18 is nonterminal in a control. The warm JSON output continues
+        # after 20, so 20 cannot be a terminal token either.
+        for token, output in ((18, "3"), (20, "5")):
+            row.update(ids=[token], output=output)
+            with self.assertRaisesRegex(ValueError, "token end flag"):
+                analyze(history)
+
+    def test_control_vocabulary_is_shared_by_repetitions(self):
+        for key, value in (("bytes", "00"), ("eog", True)):
+            history = ledger("candidate")
+            for side in history[1]["checks"]["survivor"]:
+                side[0][key] = value
+            with self.assertRaisesRegex(ValueError, "control token bytes|token end flag"):
+                analyze(history)
+
+    def test_consistent_launch_totals_cannot_mask_changed_prompt_identity(self):
+        for prompt, hit in ((5, 2), (6, 2), (6, 0)):
+            history = ledger("candidate")
+            cold = phase(history)
+            arrivals(cold)["related"].update(prompt=prompt, hit=hit)
+            cold["launches"][1]["tokens"] = prompt - hit + 1
+            cold["intended_reuse"] = False
+            if hit:
+                with self.assertRaisesRegex(ValueError, "prompt length|positive prefix hit"):
+                    analyze(history)
+            else:
+                self.assertEqual(analyze(history)["phases"]["cold"]["split/prefix"]["prefix_exercised"], 0)
+
+    def test_same_prompt_reuses_all_but_last_input_or_resets(self):
+        for hit in (9, 0):
+            history = ledger("recheck")
+            warm = phase(history, "warm")
+            arrivals(warm)["json"]["hit"] = hit
+            warm["launches"][0]["tokens"] += 10 - hit
+            if hit:
+                with self.assertRaisesRegex(ValueError, "identical prompt"):
+                    analyze(history)
+            else:
+                analyze(history)
+
+    def test_rejection_cannot_occur_while_recorder_is_blocked(self):
+        history = ledger("recheck")
+        cold = phase(history)
+        arrivals(cold)["related"].update(queue_ms=120001, latency_ms=120001)
+        refresh_summary(history, cold, cold["summary"]["wall_seconds"] * 1000)
+        with self.assertRaisesRegex(ValueError, "synchronous processing"):
+            analyze(history)
+
+    def test_resume_needs_initial_draw_and_any_retained_workload(self):
+        for retained in (True, False):
+            history = ledger("candidate")
+            draw = next(i for i, r in enumerate(history) if "workload" in r)
+            insert_gap(history, draw, 0, deepcopy(phase(history)) if retained else None)
+            with self.assertRaisesRegex(ValueError, "workload draw"):
+                analyze(history)
+        history = ledger("candidate")
+        insert_gap(history, history.index(phase(history)), 0, deepcopy(phase(history)))
+        self.assertEqual(analyze(history)["arrivals_including_interruption"], 20)
+
+    def test_later_cold_gap_can_precede_its_own_draw(self):
+        history = ledger("replay")
+        draw = next(i for i, r in enumerate(history) if "workload" in r and r["round"] == 4)
+        insert_gap(history, draw, 4, None)
+        self.assertEqual(analyze(history)["unobserved_at_interruption"], 15)

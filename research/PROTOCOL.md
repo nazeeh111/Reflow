@@ -33,7 +33,9 @@ tokens and leaves the previous completion in place. The reader allows
 0.00001 ms for clock subtraction and up to five parts per million for
 rounding of printed process durations. First-token time plus the
 subsequent intervals must agree with elapsed time within one
-floating-point spacing per token.
+floating-point spacing per token. While a synchronous step is running,
+the recorder cannot admit or reject another task. Its printed process
+duration gives a lower bound on the occupied interval before the sample.
 
 **Reconcile each launch.** A completed request consumes
 `prompt − hit + output tokens − 1` inputs. The final sampled token
@@ -45,11 +47,27 @@ one JSON input with three uncached inputs from the related prompt.
 Changing that prompt's hit count from three to two would require a
 fifth input in that launch.
 
+**Compare like observations.** Across the entire ledger, the same prompt
+text has one token count. A positive hit must agree whenever the previous
+prompt, committed generated IDs and new prompt agree. The final generated
+ID stays out of that comparison. For an identical 11-token prompt, the
+reader accepts a ten-token hit or a reset to zero.
+
+The recorder decodes each token piece separately. The same ID sequence
+must give the same text, including when it occurs in a different arm or
+in a retained cold phase. Control bytes and known pieces constrain the
+split of a two-token output. Different sampled IDs remain possible.
+An output ending before its cap requires a possible end token. A control
+or a later observation continuing past that ID can rule it out.
+
 **Preserve partial evidence.** A worker failure can leave recorded
 launches for unfinished requests. The recorder omits their prompts
 and slots, so the reader checks bounds from the surviving completions,
-context and output caps. Requests scheduled after the failure retain
-zero elapsed time. A failed phase earns no credit.
+context and output caps. Each extra slot visit must explain at least one
+input and at most one quantum. An admitted unfinished request occupies
+a slot through failure. Later scheduled requests can have zero elapsed
+time. A forced warm failure keeps the prior peak because no new reading
+was taken. A failed phase earns no credit.
 
 The reader also checks cancellation after the prompt and one generated
 input, the partial prefill boundary, typed token pieces and end flags,
@@ -62,7 +80,9 @@ can contribute to first-offer counts.
 The ledger retains timer quantiles and a sample count. Replay checks
 their order, repeated ranks and eligibility against the recorded limits.
 Raw timer observations and independent measurements of worker RSS are
-unavailable from these summaries. A consistent ledger cannot establish
+unavailable from these summaries. The reader cannot recover the full
+vocabulary, uniquely split every output into pieces, or identify the
+exact unfinished requests in a launch. A consistent ledger cannot establish
 that a particular binary actually ran or that any other workload is faster.
 The [offline memory planner](../docs/PLANNING.md) has a separate purpose.
 
@@ -73,7 +93,10 @@ The [measured ledger](../evidence/mac/replay.jsonl) contains two interruptions. 
 Each interruption has one list of unobserved arrivals. Older cold
 entries use `unobserved_cold_arrivals`. The [resume writer](resume_cpu.py)
 uses `unobserved_arrivals` and names the phase. A surviving cold record
-belongs to a warm interruption. In the published ledger, 200 paired
+belongs to a warm interruption. The first workload must already exist
+when an interruption is recorded. A later cold interruption may precede
+the next draw, but a retained observation requires its own workload.
+In the published ledger, 200 paired
 arrivals, 10 unobserved arrivals and five retained unpaired arrivals
 account for all 215 offers.
 

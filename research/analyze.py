@@ -45,6 +45,106 @@ def check_delay(delay):
         verify(ranks[i] != ranks[i-1] or values[i] == values[i-1], "inconsistent timer ranks")
 
 
+class LedgerFacts:
+    """Facts shared by every observation of this recorder and vocabulary."""
+
+    def __init__(self):
+        self.raw = {}
+        self.terminal = {}
+        self.outputs = {}
+        self.lengths = {}
+        self.hits = {}
+
+    @staticmethod
+    def bind(table, key, value, field):
+        verify(table.setdefault(key, value) == value, f"inconsistent {field}")
+
+    def integrity(self, item, context):
+        prompt, prefix = item["prompt"], item["prefix_tokens"]
+        verify(item["integrity"] is True and item["greedy_equal"] is True
+               and item["fingerprint_equal"] is True, "failed KV control")
+        # Two samples consume the prompt and one generated token. The next
+        # prompt must leave at least its final input token to compute logits.
+        verify(count(prompt) and 0 < prompt < context and count(prefix)
+               and 3 <= prefix <= min(prompt + 1, context - 2)
+               and identity(item["cancel"]) == identity({"kv_before": prompt + 1, "retained": 0})
+               and identity(item["partial"]) == identity({"kv_before": 2, "retained": 0})
+               and identity(item["post_cancel_hits"]) == identity([0, 0]), "invalid cancellation or prefix")
+        checks = item["checks"]
+        for first, second in (("interrupted", "replay"), ("reused", "prefill")):
+            verify(identity(checks[first][1]) == identity(checks[second][1]),
+                   f"{first} and {second} disagree on their shared reference")
+        for name in ("interrupted", "replay", "survivor", "reused", "prefill"):
+            left, right = checks[name]
+            survivor = name == "survivor"
+            verify(isinstance(left, list) and len(left) == (3 if survivor else 2)
+                   and identity(left) == identity(right), f"{name} fresh-context mismatch")
+            for token in left:
+                self.control(name, token)
+        # integrity() uses the same first prompt and the same reuse pair on
+        # each repetition. Only the first generated token is committed.
+        self.prompt("1 + 2 = ", prompt, 0)
+        first = checks["replay"][0][0]["token"]
+        self.bind(self.hits, ("1 + 2 = ", (first,), "1 + 3 = "), prefix, "control prefix hit")
+
+    def control(self, name, token):
+        piece = token.get("bytes")
+        verify(count(token.get("token")) and fingerprint(token.get("fingerprint"))
+               and type(token.get("logit")) in (int, float) and math.isfinite(token["logit"])
+               and count(token.get("slot")) and token["slot"] == int(name == "survivor")
+               and type(token.get("eog")) is bool and isinstance(piece, str)
+               and len(piece) <= 8192 and re.fullmatch(r"(?:[0-9a-f]{2})*", piece),
+               f"invalid {name} control token")
+        tid = token["token"]
+        self.bind(self.raw, tid, piece, "control token bytes")
+        self.bind(self.terminal, tid, token["eog"], "token end flag")
+        # The recorder decodes each piece separately, including replacement
+        # characters. Joining the raw bytes before decoding can change text.
+        text = bytes.fromhex(piece).decode("utf-8", "replace")
+        self.bind(self.outputs, (tid,), text, "token text")
+
+    def prompt(self, text, length, hit, prior=None, generated=()):
+        self.bind(self.lengths, text, length, "prompt length")
+        if hit:
+            # Retention can reset to zero. A positive hit is fixed by
+            # the committed sequence and the new prompt.
+            self.bind(self.hits, (prior, generated, text), hit, "positive prefix hit")
+            if prior == text:
+                verify(hit == length - 1, "short hit on identical prompt")
+
+    def completion(self, tasks, row, previous):
+        task = tasks[row["name"]]
+        ids = tuple(row["ids"])
+        self.bind(self.outputs, ids, row["output"], "token text")
+        for tid in ids[:-1]:
+            self.bind(self.terminal, tid, False, "token end flag")
+        if len(ids) < task["cap"]:
+            self.bind(self.terminal, ids[-1], True, "token end flag")
+
+        self.prompt(task["prompt"], row["prompt"], row["hit"],
+                    tasks[previous["name"]]["prompt"] if previous else None,
+                    tuple(previous["ids"][:-1]) if previous else ())
+
+    def reconcile_text(self):
+        # The v2 generator emits at most two samples. Knowing either
+        # decoded piece fixes the other. Leave ambiguous splits unresolved.
+        pairs = [(ids, text) for ids, text in self.outputs.items() if len(ids) == 2]
+        seen = -1
+        while seen != len(self.outputs):
+            seen = len(self.outputs)
+            for (first, last), text in pairs:
+                left, right = self.outputs.get((first,)), self.outputs.get((last,))
+                if first == last:
+                    left = text[:len(text) // 2]
+                    self.bind(self.outputs, (first,), left, "repeated token text")
+                if left is not None:
+                    verify(text.startswith(left), "inconsistent first token text")
+                    self.bind(self.outputs, (last,), text.removeprefix(left), "last token text")
+                elif right is not None:
+                    verify(text.endswith(right), "inconsistent last token text")
+                    self.bind(self.outputs, (first,), text.removesuffix(right), "first token text")
+
+
 def check_generation(row, task, policy, failure):
     status, tokens = row["status"], row["tokens"]
     queue, elapsed = row["queue_ms"], row["latency_ms"]
@@ -64,6 +164,8 @@ def check_generation(row, task, policy, failure):
         return
 
     first, intervals = row["ttft_ms"], row["itl_ms"]
+    verify(all(isinstance(row[k], list) for k in ("ids", "logits", "itl_ms")),
+           "invalid generation arrays")
     verify(queue < task["budget"] and nonnegative(first) and queue <= first <= elapsed
            and len(intervals) == tokens - 1 and all(map(nonnegative, intervals))
            and abs(math.fsum([first, *intervals]) - elapsed) <= tokens * math.ulp(elapsed),
@@ -97,7 +199,7 @@ def request_steps(row, offset, quantum):
     return steps
 
 
-def check_launches(trial, work, policy, deadline, unfinished, context):
+def check_launches(trial, work, policy, deadline, unfinished, context, admissions):
     launches, ready = trial["launches"], trial["load_ms"]
     width, _, quantum = policy
     verify(isinstance(launches, list), "invalid launch history")
@@ -110,19 +212,33 @@ def check_launches(trial, work, policy, deadline, unfinished, context):
     # Use the lower bound when fitting those rounded durations to the clock.
     durations = [launch["ms"] * (1 - 5e-6) for launch in launches]
     verify(ready + math.fsum(durations) <= deadline + CLOCK_EPS_MS, "launches exceed phase duration")
+
+    def check_busy(end, duration):
+        # step() is synchronous. Only the final, known process interval
+        # before a sample is certainly occupied. IPC time is unmeasured.
+        verify(not any(end - duration + CLOCK_EPS_MS < t < end - CLOCK_EPS_MS for t in admissions),
+               "admission or rejection during synchronous processing")
+
     if unfinished:
-        # preserve() strips prompts and slots from unfinished requests. An
-        # observed launch can include their work alongside a completed row.
-        known = sum(n for _, _, steps in work for n, _ in steps)
-        observed = sum(launch["tokens"] for launch in launches)
-        visits = sum(launch["batch"] for launch in launches)
-        completed = sum(len(steps) for _, _, steps in work)
+        # Each unexplained slot visit must consume 1..quantum inputs.
+        visits = sum(item["batch"] for item in launches) - sum(len(steps) for _, _, steps in work)
+        inputs = sum(item["tokens"] for item in launches) - sum(n for _, _, steps in work for n, _ in steps)
         max_prefill = math.ceil((context - 1) / quantum)
-        unknown = sum(max_prefill + task["cap"] - 1 for task in unfinished)
-        verify(known <= observed <= known + len(unfinished) * context
-               and completed <= visits <= completed + unknown,
+        # At failure at most one unfinished request per slot can have run.
+        caps = sorted((task["cap"] for task in unfinished), reverse=True)[:width]
+        max_visits = sum(max_prefill + cap - 1 for cap in caps)
+        max_inputs = sum(min(context, context - 1 + cap - 1) for cap in caps)
+        verify(0 <= visits <= max_visits and visits <= inputs <= min(visits * quantum, max_inputs),
                "launches inconsistent with surviving completions")
-        return
+        if visits:
+            # Unknown slot assignments prevent matching every sample to a
+            # launch. Even the shortest possible duration must fit.
+            shortest = min(durations)
+            for _, _, steps in work:
+                for _, sample in steps:
+                    if sample is not None:
+                        check_busy(sample, shortest)
+            return
 
     active = {}
     earliest = ready
@@ -150,10 +266,11 @@ def check_launches(trial, work, policy, deadline, unfinished, context):
             verify(max(earliest, *samples) <= min(samples) + CLOCK_EPS_MS,
                    "launch duration or shared sample time is inconsistent")
             earliest = max(samples)
+            check_busy(earliest, elapsed)
     verify(not active and not work, "missing launches for completed requests")
 
 
-def check_schedule(trial, tasks, config, slots, deadline):
+def check_schedule(trial, tasks, config, slots, deadline, facts):
     """Reconcile elapsed milliseconds and retained slots in one phase."""
     # Rows are saved by name, but slots are assigned in workload order.
     by_name = {r["name"]: r for r in trial["rows"]}
@@ -162,8 +279,11 @@ def check_schedule(trial, tasks, config, slots, deadline):
     context = config["context"]
     if slots is None:
         slots = {}
-    admitted = trial["load_ms"]
+    # An unfinished request loses its slot number. If we observed its
+    # admission, it still holds one place until the worker stops.
+    admissions = [trial["load_ms"]]
     free_at, work, unfinished = {}, deque(), []
+    held = 0
     last_rejection = None
     for name, task in tasks.items():
         row = by_name[name]
@@ -171,39 +291,45 @@ def check_schedule(trial, tasks, config, slots, deadline):
         start = task["at"] + row["queue_ms"]
         finish = task["at"] + row["latency_ms"]
         if row["status"] == failure:
-            # A worker may die even before this request's scheduled arrival.
             unfinished.append((task, row))
-            if row["queue_ms"] < row["latency_ms"]:
-                verify(start + CLOCK_EPS_MS >= admitted and row["queue_ms"] < task["budget"],
-                       "invalid interrupted admission")
-                admitted = start
+            if row["queue_ms"] == row["latency_ms"]:
+                continue  # preserve() fills unobserved queue times this way
+            verify(row["queue_ms"] < task["budget"], "invalid interrupted admission")
+
+        busy = sum(end > start + CLOCK_EPS_MS for end in free_at.values())
+        verify(start + CLOCK_EPS_MS >= admissions[-1] and busy + held < policy[0],
+               f"{name} admitted before readiness or slot availability")
+        admissions.append(start)
+        if row["status"] == failure:
+            held += 1
             continue
 
         slot = row["slot"]
-        previous, retained = slots.get(slot, (None, 0))
-        verify(count(slot) and slot < policy[0] and row["previous"] == previous,
+        previous = slots.get(slot)
+        verify(count(slot) and slot < policy[0] and row["previous"] == (previous and previous["name"]),
                "inconsistent slot history")
-        verify(start + CLOCK_EPS_MS >= max(admitted, free_at.get(slot, 0)),
-               f"{name} admitted before readiness or slot availability")
+        verify(start + CLOCK_EPS_MS >= free_at.get(slot, 0), f"{name} admitted before slot availability")
         verify(finish <= deadline + CLOCK_EPS_MS, f"{name} exceeds phase duration")
         # The recorder scans the two slots in order. Slot zero may already
         # be busy or may have rejected the preceding arrival in this scan.
-        if slot == 1 and not unfinished and last_rejection != 0:
+        if slot == 1 and not held and last_rejection != 0:
             verify(0 in free_at and free_at[0] + CLOCK_EPS_MS >= start,
                    f"{name} bypasses a free first slot")
         last_rejection = slot if row["status"] == "rejected" else None
-        admitted, free_at[slot] = start, finish
+        free_at[slot] = finish
         if row["status"] == "complete":
-            committed = row["prompt"] + row["tokens"] - 1
-            verify(row["prompt"] < context and committed <= context and row["hit"] <= retained,
-                   f"{name} exceeds context or retained prefix")
-            slots[slot] = name, committed
+            retained = previous["prompt"] + previous["tokens"] - 1 if previous else 0
+            verify(row["prompt"] < context and row["prompt"] + row["tokens"] - 1 <= context
+                   and row["hit"] <= retained, f"{name} exceeds context or retained prefix")
+            if facts is not None:
+                facts.completion(tasks, row, previous)
+            slots[slot] = row
             work.append((slot, start, request_steps(row, task["at"], policy[2])))
 
     if unfinished:
         # preserve() uses one time for all failed requests. Future arrivals
         # have zero latency and may fall beyond the phase wall time.
-        stopped = max([admitted, *free_at.values(),
+        stopped = max([admissions[-1], *free_at.values(),
                        *(t["at"] + r["latency_ms"] for t, r in unfinished if r["latency_ms"])])
         verify(stopped <= deadline + CLOCK_EPS_MS and all(
             abs(max(0, stopped - t["at"]) - r["latency_ms"]) <= CLOCK_EPS_MS for t, r in unfinished),
@@ -211,14 +337,14 @@ def check_schedule(trial, tasks, config, slots, deadline):
         deadline = stopped
     possible = [t for t, r in unfinished
                 if t["at"] <= deadline + CLOCK_EPS_MS and r["queue_ms"] < t["budget"]]
-    check_launches(trial, work, policy, deadline, possible, context)
+    check_launches(trial, work, policy, deadline, possible, context, admissions)
     related = by_name["related"]
     reused = related.get("previous") == "sum" and related.get("hit", 0) >= 3
     verify(trial["intended_reuse"] is reused, "incorrect prefix reuse")
 
 
-def check_trial(trial, workload_record, config, slots=None):
-    """Verify every reported rate and count, including any unpaired cold phase."""
+def check_trial(trial, workload_record, config, slots=None, facts=None):
+    """Validate one phase. The ledger reader shares facts across phases."""
     verify(workload_record["id"] == trial["workload_id"], "unmatched arrivals")
     tasks = {t["name"]: t for t in workload_record["workload"]}
     rows, summary, failure = trial["rows"], trial["summary"], trial["failure"]
@@ -228,7 +354,7 @@ def check_trial(trial, workload_record, config, slots=None):
     wall = summary["wall_seconds"]
     verify(nonnegative(wall) and wall > 0 and nonnegative(trial["load_ms"])
            and trial["load_ms"] <= wall * 1000, "invalid phase duration")
-    check_schedule(trial, tasks, config, slots, wall * 1000)
+    check_schedule(trial, tasks, config, slots, wall * 1000, facts)
 
     limits, delay = config["budgets"], summary["host_wake_delay_ms"]
     check_delay(delay)
@@ -256,16 +382,18 @@ def check_trial(trial, workload_record, config, slots=None):
         verify(field in summary and identity(value) == identity(summary[field]), f"incorrect {field}")
 
 
-def interruptions_in(records, expected, workloads):
+def interruptions_in(records, expected, workloads, facts):
     """Check the exact bytes of both the retained and interrupted prefixes."""
     prefix = hashlib.sha256()
-    count = 0
+    count = draws = 0
     interruptions = []
 
     def encode(row):
         return (json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n").encode()
 
     for record in records:
+        if "workload" in record:
+            draws += 1
         if "interruption" in record:
             gap = record["interruption"]
             orphan = gap.get("unpaired_cold")
@@ -280,6 +408,9 @@ def interruptions_in(records, expected, workloads):
             verify(partial.hexdigest() == gap["partial_sha256"], "interruption prefix changed")
             verify(count % 2 == 0 and count < len(expected), "invalid interruption location")
             i, thread, policy, _ = expected[count]
+            # A later cold gap may precede its draw, but the resume writer
+            # already needs the initial seed and any retained cold workload.
+            verify(draws and (not orphan or i < draws), "interruption before required workload draw")
             verify(gap["complete_phases"] == count + int(bool(orphan))
                    and gap["next_pair"] == [i, thread, policy] and gap["promotion"] is False
                    and gap.get("interrupted_phase", "cold") == ("warm" if orphan else "cold"),
@@ -291,45 +422,13 @@ def interruptions_in(records, expected, workloads):
             verify(identity(lost) == identity(expected_lost), "interrupted arrivals changed")
             if orphan:
                 verify((orphan["round"], orphan["threads"], orphan["policy"], orphan["phase"])
-                       == expected[count] and orphan["workload_id"] == workloads[i]["id"]
-                       and sorted(r["name"] for r in orphan["rows"]) == sorted(j["name"] for j in jobs),
-                       "unpaired history changed")
-                check_trial(orphan, workloads[i], records[0]["configuration"])
+                       == expected[count], "unpaired history changed")
+                check_trial(orphan, workloads[i], records[0]["configuration"], facts=facts)
             interruptions.append(gap)
         prefix.update(encode(record))
         if "summary" in record:
             count += 1
     return interruptions
-
-
-def check_integrity(item, context):
-    prompt, prefix = item["prompt"], item["prefix_tokens"]
-    verify(item["integrity"] is True and item["greedy_equal"] is True
-           and item["fingerprint_equal"] is True, "failed KV control")
-    # Two samples consume the prompt and one generated token. The next
-    # prompt must leave at least its final input token to compute logits.
-    verify(count(prompt) and 0 < prompt < context and count(prefix)
-           and 3 <= prefix <= min(prompt + 1, context - 2)
-           and identity(item["cancel"]) == identity({"kv_before": prompt + 1, "retained": 0})
-           and identity(item["partial"]) == identity({"kv_before": 2, "retained": 0})
-           and identity(item["post_cancel_hits"]) == identity([0, 0]), "invalid cancellation or prefix")
-    checks = item["checks"]
-    for name in ("interrupted", "replay", "survivor", "reused", "prefill"):
-        left, right = checks[name]
-        survivor = name == "survivor"
-        verify(isinstance(left, list) and len(left) == (3 if survivor else 2)
-               and identity(left) == identity(right), f"{name} fresh-context mismatch")
-        for token in left:
-            piece = token.get("bytes")
-            verify(count(token.get("token")) and fingerprint(token.get("fingerprint"))
-                   and type(token.get("logit")) in (int, float) and math.isfinite(token["logit"])
-                   and count(token.get("slot")) and token["slot"] == int(survivor)
-                   and type(token.get("eog")) is bool and isinstance(piece, str)
-                   and len(piece) <= 8192 and re.fullmatch(r"(?:[0-9a-f]{2})*", piece),
-                   f"invalid {name} control token")
-    for first, second in (("interrupted", "replay"), ("reused", "prefill")):
-        verify(identity(checks[first][1]) == identity(checks[second][1]),
-               f"{first} and {second} disagree on their shared reference")
 
 
 def analyze(records, check_source=True):
@@ -372,8 +471,9 @@ def _analyze(records, check_source):
     integrity = [r for r in records if "integrity" in r]
     expected = [(rep, t) for rep in range(config["integrity_runs"]) for t in config["threads"]]
     verify([(r["repeat"], r["threads"]) for r in integrity] == expected, "missing integrity controls")
+    facts = LedgerFacts()
     for item in integrity:
-        check_integrity(item, config["context"])
+        facts.integrity(item, config["context"])
     rounds = config["rounds"]
     order = config["order"]
     arms = [(t, p) for t in config["threads"] for p in config["policies"]]
@@ -395,9 +495,11 @@ def _analyze(records, check_source):
     verify(nonnegative(preparation), "invalid preparation duration")
     workloads = [r for r in records if "workload" in r]
     verify([w["round"] for w in workloads] == list(range(rounds)), "workload round count")
+    if config["seed_mode"] == "drawn":
+        verify(count(workloads[0]["seed"]) and workloads[0]["seed"] < 2**63, "invalid drawn seed")
     for w in workloads:
         verify(type(w["seed"]) is int and w["seed"] == workloads[0]["seed"] + w["round"]
-               and workload(w["seed"]) == w["workload"] and identity(w["workload"]) == w["id"],
+               and identity(workload(w["seed"])) == identity(w["workload"]) == w["id"],
                "workload drift")
     expected = [(i, *a, phase) for i, row in enumerate(order) for a in row for phase in ("cold", "warm")]
     observations = [r for r in records if "summary" in r]
@@ -408,19 +510,23 @@ def _analyze(records, check_source):
     for index, trial in enumerate(observations):
         if trial["phase"] == "cold":
             slots.clear()
-        check_trial(trial, workloads[trial["round"]], config, slots)
+        check_trial(trial, workloads[trial["round"]], config, slots, facts)
         if trial["phase"] == "warm":
             cold = observations[index-1]
             before = cold["summary"]["peak_worker_rss_bytes"]
             after = trial["summary"]["peak_worker_rss_bytes"]
-            verify((before or 0) <= (after or 0), "worker lifetime RSS fell between phases")
             if cold["failure"]:
+                verify(before == after, "worker peak changed after cold failure")
                 verify(trial["failure"] == "RuntimeError" and trial["load_ms"] == 0
-                       and not trial["launches"] and all(row["status"] == trial["failure"]
-                                                         for row in trial["rows"]),
+                       and not trial["launches"] and all(
+                           row["status"] == trial["failure"] and row["queue_ms"] == row["latency_ms"]
+                           for row in trial["rows"]),
                        "warm trial after worker failure")
+            else:
+                verify((before or 0) <= (after or 0), "worker lifetime RSS fell between phases")
         groups.setdefault((trial["phase"], trial["threads"], trial["policy"]), []).append(trial)
-    interruptions = interruptions_in(records, expected, workloads)
+    interruptions = interruptions_in(records, expected, workloads, facts)
+    facts.reconcile_text()
     controls = (not interruptions and rounds >= 5 and config["integrity_runs"] >= 3
                 and config["seed_mode"] == "drawn" and arms[0][1] == "serial" and bool(config["images"]))
     out = {"manifest": setup["id"], "pairs": rounds, "held_out": config["seed_mode"] == "drawn",
