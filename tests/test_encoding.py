@@ -24,3 +24,18 @@ class Encoding(unittest.TestCase):
         other[5]["tokens"]=[False]
         with self.assertRaises(ValueError):
             m.summary(data,other)
+
+    def test_recorded_native_encodings_block_unmatched_controls(self):
+        from tools import encoding_control as c
+        rows=c.controls()
+        self.assertEqual([r["index"] for r in rows if not r["same_text"]],[2,6])
+        for r in rows:
+            same=r["mode"]!="tools"
+            self.assertEqual(r["native_prompt"]==r["reference_prompt"],same)
+            self.assertEqual(r["native_ids"]==r["reference_ids"],same)
+            self.assertEqual(r["same_ids"],same)
+            self.assertEqual(r["native_count"]-r["reference_count"],0 if same else 14)
+        template=c.trial_template("original template")
+        self.assertEqual(template.count(c.REQUIRED),1)
+        self.assertTrue(template.endswith("original template"))
+        self.assertNotIn("lookup",template)

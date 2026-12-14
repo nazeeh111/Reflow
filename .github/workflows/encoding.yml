@@ -1,10 +1,16 @@
 name: Check prompt encodings on CPU
 on:
   workflow_dispatch:
+    inputs:
+      control:
+        type: boolean
+        default: false
+        description: Compare the reference template with an exact native instruction
 permissions:
   contents: read
 jobs:
   plan:
+    if: '! inputs.control'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -44,8 +50,14 @@ jobs:
         run: |
           mkdir -p work
           python -m pip --isolated install --no-deps --require-hashes --disable-pip-version-check --only-binary=:all: -r tools/encoding-requirements.txt
-          python -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
+      - name: Prepare tokenizer only
+        if: inputs.control
+        run: python -m tools.encoding_control --prepare
+      - name: Prepare the full publisher inputs
+        if: '! inputs.control'
+        run: python -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
       - name: Compile the stock and overlay request adapters and chat preparations
+        if: '! inputs.control'
         env:
           RUNNER_KIND: ${{ runner.environment }}
           CARGO_INCREMENTAL: '0'
@@ -60,5 +72,5 @@ jobs:
           sudo unshare --net bash -euc '
             ip link set lo up
             cd "$1"
-            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false python -m tools.check_encoding
-          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false python -m "$6"
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "${{ inputs.control && 'tools.encoding_control' || 'tools.check_encoding' }}"

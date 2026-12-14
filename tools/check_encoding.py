@@ -77,7 +77,7 @@ def summary(native,reference):
     return dict(header=native["header"],combined_rejected=native["combined_rejected"],rows=rows)
 
 
-def publisher(cases):
+def publisher(cases,*,template=None):
     # Verified data-only files in an offline environment. No custom model class.
     import transformers
     import tokenizers
@@ -87,6 +87,8 @@ def publisher(cases):
     for body in cases:
         params=dict(conversation=body["messages"],tools=body.get("tools"),add_generation_prompt=True,
                     **body["chat_template_kwargs"])
+        if template is not None:
+            params["chat_template"]=template
         text=tok.apply_chat_template(**params,tokenize=False)
         ids=tok.apply_chat_template(**params,tokenize=True,return_dict=False)
         require(tok.encode(text,add_special_tokens=False)==ids,"inconsistent reference rendering")
