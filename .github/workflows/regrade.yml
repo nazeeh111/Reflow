@@ -41,6 +41,16 @@ jobs:
           python-version: '3.13'
       - name: Validate the projection before reading six pinned public results
         run: python -m unittest tests.test_public_trials tests.test_report
+      - name: Verify the six original synthetic archives are available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          from tools.public_trials import check, strict_json
+          from pathlib import Path
+          for job in strict_json(Path("evidence/qualification/linux-dispatch.json").read_bytes()):
+              check(job)
+          PY
       - name: Check every byte against the original test output and release only public records
         env:
           GH_TOKEN: ${{ github.token }}

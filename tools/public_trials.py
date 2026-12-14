@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import traceback
 import zipfile
 
@@ -27,8 +28,11 @@ def github(path):
     result=subprocess.run(["gh","api","repos/"+REPO+"/"+path],capture_output=True)
     if result.returncode:
         status=re.search(rb"HTTP (\d{3})",result.stderr)
-        if status:
-            print("::error::GitHub request returned HTTP "+status[1].decode("ascii"))
+        cause=next((s for s in ("Too Many Requests","Not Found","expired","Forbidden","redirect",
+                    "unsupported","timeout","rate limit","denied","unavailable","credentials","unexpected EOF")
+                    if s.lower().encode() in result.stderr.lower()),"unclassified")
+        code=status[1].decode("ascii") if status else "unknown"
+        print(f"::notice::GitHub API exit {result.returncode}, HTTP {code}, {cause}")
     require(result.returncode==0,"failed GitHub read for "+path.split("/")[1])
     return result.stdout
 
@@ -52,7 +56,19 @@ def check(job):
 
 
 def lines(log):
-    return [re.sub(r"^\d{4}-\d\d-\d\dT\S+Z ","",s) for s in log.decode("utf-8-sig","replace").splitlines()]
+    # gh run view prefixes the timestamp with tab-separated job and step labels.
+    return [re.sub(r"^(?:[^\t]*\t[^\t]*\t)?\d{4}-\d\d-\d\dT\S+Z ","",s)
+            for s in log.decode("utf-8-sig","replace").splitlines()]
+
+
+def job_log(job):
+    """Read a single job from the workflow log archive or the job endpoint."""
+    with tempfile.TemporaryDirectory() as tmp:
+        result=subprocess.run(["gh","run","view",str(job["run"]),"-R",REPO,"--job",
+                               str(job["job"]),"--log"],capture_output=True,cwd=tmp)
+    if result.returncode==0 and result.stdout:
+        return lines(result.stdout)
+    return lines(github(f"actions/jobs/{job['job']}/logs"))
 
 
 def observations(log,name):
@@ -116,8 +132,8 @@ def diagnose(log):
 
 def collect(job):
     check(job)
-    log=lines(github(f"actions/jobs/{job['job']}/logs"))
     raw=github(f"actions/artifacts/{job['id']}/zip")
+    log=job_log(job)
     if zipfile.is_zipfile(io.BytesIO(raw)):
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             size=sum(x.file_size for x in z.infolist() if x.filename==job["file"])

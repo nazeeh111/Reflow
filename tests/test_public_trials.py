@@ -34,6 +34,8 @@ class PublishedTrials(unittest.TestCase):
         job,buf,body,log=self.fixture()
         stamped=["2026-12-11T21:59:12.0001234Z "+s for s in log]
         lines=p.lines(("\r\n".join(stamped)+"\r\n").encode())
+        prefixed="\n".join("live\tExport test results\t"+s for s in stamped)
+        self.assertEqual(p.lines(prefixed.encode()),lines)
         self.assertEqual(p.extract(job,buf,["not a ledger",*lines,"not a ledger"]),body)
         for j,b,l in [(job,buf+b"x",log),(job,buf,log[:-1]),(job,buf,log+log),
                       (job,buf,log[:1]+log[2:]),(dict(job,revision="0"*40),buf,log)]:
