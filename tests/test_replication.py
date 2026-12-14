@@ -30,3 +30,43 @@ class IndependentMixes(unittest.TestCase):
                 rep.read_draw(draw)
             with self.assertRaises(FileExistsError):
                 rep.freeze(folder,Path(__file__),"fixture")
+
+    def test_observed_panels_all_arrivals_fingerprints_and_late_failures(self):
+        folder=rep.ROOT/"evidence/mac/replication"
+        report=rep.verify(folder)
+        self.assertEqual(report,json.loads((folder/"report.json").read_bytes()))
+        self.assertFalse(report["runtime_gain"])
+        self.assertIsNone(report["hardware_payback"])
+        self.assertEqual(report["distinct_new_mixes"],16)
+        pairs=late=0
+        timely=dict.fromkeys(rep.POLICIES,0)
+        for index,panel in enumerate(report["panels"],1):
+            result=panel["results"]
+            self.assertEqual((result["integrity_trials"],result["arrivals_including_interruption"]),(3,320))
+            self.assertEqual((panel["compared"],panel["differences"]),(480,0))
+            pairs+=panel["compared"]
+            raw=list(map(json.loads,(folder/f"panel-{index}.jsonl").read_bytes().splitlines()))
+            for rec in raw:
+                if "integrity" in rec:
+                    self.assertEqual(rec["post_cancel_hits"],[0,0])
+                    self.assertEqual(rec["partial"],{"kv_before":2,"retained":0})
+                    self.assertEqual(rec["cancel"],{"kv_before":7,"retained":0})
+                    self.assertEqual(rec["prefix_tokens"],3)
+                if "rows" not in rec:
+                    continue
+                self.assertTrue(rec["summary"]["eligible"])
+                for t in rec["rows"]:
+                    self.assertEqual(t["status"],"complete")
+                    self.assertEqual(t["correct"],t["name"] in ("sum","related","sequence"))
+                    timely[rec["policy"]]+=int(t["latency_ms"]<=t["budget_ms"])
+                    if t["latency_ms"]>t["budget_ms"]:
+                        late+=1
+                        self.assertEqual((index,rec["policy"],t["name"]),(2,"chunked","json"))
+            for phase in ("cold","warm"):
+                for policy in rep.POLICIES:
+                    arm=result["phases"][phase]["split/"+policy]
+                    self.assertEqual((arm["credited"],arm["correct"],arm["rejected"]),(24,24,0))
+                    self.assertEqual(arm["paired_credited_delta"],[0]*8)
+                    self.assertEqual(arm["prefix_exercised"],8 if policy in ("prefix","chunked") else 0)
+        self.assertEqual((pairs,late),(960,5))
+        self.assertEqual(timely,dict(serial=160,batched=160,prefix=160,chunked=155))

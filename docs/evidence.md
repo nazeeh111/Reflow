@@ -47,6 +47,8 @@ This first ledger retains ordered parsed tool names and arguments but omits the 
 
 ## Mac CPU controls
 
+The [two-panel replication](fallback.md) records 640 more scheduled arrivals on new mixes. All four policies earned the same 96 of 160 credits. No task-level benefit was observed.
+
 [Raw measurements](../evidence/mac/replay.jsonl) · [Statistics](../evidence/mac/summary.json) · [Control definitions](../research/PROTOCOL.md)
 
 The M4 library control at the fixed split thread count completed five paired rounds per policy. Each column below covers 25 scheduled arrivals. The cold deadlines include process launch. The warm policy inherits only its own cold history. Each phase must stay within 2 GiB worker RSS and 150 ms p99 wake delay.

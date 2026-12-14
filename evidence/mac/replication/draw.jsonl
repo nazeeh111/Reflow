@@ -1,0 +1,16 @@
+{"id": "51fe9473f068268181c4d88a38585b5a0a8a619c97ceb8792bfbc96afcefbf3e", "plan": {"binary": "7e21b9c421d0449967f37f5c420694f92441e3d9814ed84fb7e17ff955ebfc54", "hardware": "Apple M4, 32 GiB, x86_64 Rosetta CPU, SSE4.2", "settings": {"arms": ["serial", "batched", "prefix", "chunked"], "exclusions": ["1a394d9381aa6139fc56da67f816c81574effe2a6581a6a7b94138ceb42d1b32", "50259dd8c6b6198039a4ff2e2c9c016c1d21f94cfdc80033f65173700b67aedf", "aeee55b985b7cebaef372da85852ffffa6ba607c0514e28594be43802e080e5c", "d17e98bc0d2eae5cf8a8884e84bcb8813cf136c0a5744418ba980c6acb39abfe", "d9206272893886f5fe754e8a58895eb3874f4784e66f8796ad989f57e82571c8", "dd011338430a2d3e8156bb2493c1678ba4c44532c1a2b1b7db73e48d6f719173"], "integrity_runs": 3, "limits": {"delay_limit": 150, "rss_limit": 2147483648}, "rounds": 8, "sources": {"analyze.py": "f01bd0539a682eb15fc255e46430656044b0a9ddf4e36881398bb16dda9c2ed3", "cpu_probe.cpp": "d0ee0406817558bfb2797dab949638535a1cc7dc5b720fc7259233f6e23a8a0c", "cpu_replication.py": "15db020572198864afc503bda8e8a22925e1c6ab1109eb62a981e601f79ca727", "measure.py": "07b1b5b4a3144c962508799b71ae768a4b4d56af5a803b0e5794ce08621df12e", "replay_cpu.py": "bcb2941681bfc0751dfae97ca543cae2634dd60259869fb5745dd310152d7e47"}, "threads": [1, 4], "weights": "7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa"}}}
+{"accepted": true, "panel": 1, "seed": 876653923323894770}
+{"accepted": false, "panel": 2, "seed": 1167584971844341501}
+{"accepted": false, "panel": 2, "seed": 8299853715494350646}
+{"accepted": false, "panel": 2, "seed": 4933433058188671748}
+{"accepted": false, "panel": 2, "seed": 6153474728074554514}
+{"accepted": false, "panel": 2, "seed": 4152183165163964095}
+{"accepted": false, "panel": 2, "seed": 5432096998134232502}
+{"accepted": false, "panel": 2, "seed": 2982689278890220505}
+{"accepted": false, "panel": 2, "seed": 3398817480899640265}
+{"accepted": false, "panel": 2, "seed": 3375182970624676999}
+{"accepted": false, "panel": 2, "seed": 2085364303896317889}
+{"accepted": false, "panel": 2, "seed": 3444060438173987067}
+{"accepted": false, "panel": 2, "seed": 3587086653348699020}
+{"accepted": false, "panel": 2, "seed": 319302072966915202}
+{"accepted": true, "panel": 2, "seed": 3613347553574134585}

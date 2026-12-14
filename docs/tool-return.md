@@ -23,6 +23,8 @@ The 60-second clock started at the first request, after readiness. It included b
 
 With 18 exchanges per worker, nearest-rank p95 is the maximum. Peak RSS uses decimal GB and can double-count shared pages. The largest sample gaps were 64.0 and 61.7 ms. No device memory was measured.
 
+The public ledger retains call-ID hashes, binding and completion checks, timings and outcomes. It omits raw second-request bytes and terminal frames. A reviewer can check the recorded links and grades but cannot reparse those frames independently.
+
 This single panel used six distinct pairs, one process per worker, fixed worker order and a familiar question. Rendered templates, cache history and startup differ. There is no randomized worker comparison, speed estimate for other hosts or independent replication here. Correct copying in order cannot prove the model relies on IDs. The follow-up included the call history and a JSON schema, with no new tools offered. Simultaneous tool selection and schema generation in the same turn remain outside this check.
 
 Regrade the recorded trial without weights or a network connection.

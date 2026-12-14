@@ -109,3 +109,9 @@ Earlier direct comparisons used a fresh reference but let the two interruption p
 A separate fresh-context AI reviewer independently counted [the first four Mac and Windows panels](platform.md), checked the seed from the unstarted job and enumerated all 46,656 resamples per panel. They confirmed 255 credits from 720 planned offers. The second Windows interval included zero. The Mac host exceeded the wake limit even in idle controls. The first intervention remains unqualified.
 
 Before the [second draw](../research/REPEAT_CALLS.md), the reviewer identified three ways a new comparison could mislead. An omitted call and an extra call can both be wrong while having very different consequences. A rejected baseline request could make the other condition appear better. The stated sample count could cover too little of the observed work. The [revised checks](../tests/test_repeat_calls.py) veto these cases, distinguish raw answers from timely credit and add separate unsalted requests with new names and ordinary wording. This was a review of the method and the earlier measurements. It made no decision about later results.
+
+## Mac CPU replication and Linux tool results
+
+A fresh-context AI reviewer reconstructed all sixteen mixes, 640 [Mac arrivals](fallback.md), 960 token and fingerprint comparisons and six interruption trials. The reviewer identified five lost deadlines on already incorrect JSON responses. The report now compares all five to their paired serial runs and distinguishes 155 timely completions from 96 credited completions. It also records the timing of the loaded-library checks relative to the draw.
+
+For the [Linux two-turn check](tool-return.md) the reviewer confirmed the seeded values, first-request hashes, 72 distinct call ID hashes, recorded result bindings, counts and maximum exchange times. The review used the recorded outcomes. It could not reparse unretained response frames or reproduce numerical inference.

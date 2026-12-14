@@ -130,6 +130,8 @@ The [next installer rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/
 
 ## Clean-checkout replay on Apple Silicon
 
+[Two additional matched panels](fallback.md) tested 16 new mixes, with six integrity trials and 640 scheduled arrivals. Every policy tied on deadline credit. The test used the local Rosetta CPU library.
+
 The [verified checkout](../evidence/mac/recheck-commit) [passed 115 tests](../evidence/mac/recheck-tests.txt) before a fresh build of the x86-64 library probe. An [interrupted attempt](../evidence/mac/recheck-interrupted.jsonl) left a configuration header only. It ended before timed work. The [completed retry](../evidence/mac/recheck.jsonl) starts with the same configuration hash. A cancelled sequence had seven committed KV positions in the decode check and two in the prefill check. Neither retained any position. Both follow-up checks had zero stale hits. A separate three-token prefix reuse control passed alongside the surviving live sequence. Greedy output and logit fingerprints matched the references and the library identities remained stable.
 
 The [one-round timing report](../evidence/mac/recheck-summary.json) covers five cold and five warm arrivals on the heavily loaded M4 under Rosetta. Four cold and three warm were rejected. All ten missed their deadlines. One warm answer was correct. Both phases stayed within their sampled resource budgets. This fixed-seed replay checks integrity and accounting. Its zero credits do not predict native performance.
