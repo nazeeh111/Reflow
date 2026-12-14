@@ -1,0 +1,14 @@
+{
+  "archive": {
+    "digest": "sha256:5f982b5d682442e03d036761edff702ae6782dacf7a6f6cf8e84804a24fb1aff",
+    "expired": false,
+    "id": 16818467241,
+    "name": "allocator-accounting",
+    "size_in_bytes": 1547
+  },
+  "binary": "a668704b4456b5cfa8223ef22d0083768ff3028ac020196917596d3b865f006e",
+  "job": 152070313824,
+  "revision": "1307e6c2434c404d0f1cc064db4d647393a4c79f",
+  "run": 49406595320,
+  "sha256": "9b21e2851b297fc177c156c1365edfba2ae961122f0b93285bbeb38ab50dce2c"
+}

@@ -111,3 +111,19 @@ class PoolControl(unittest.TestCase):
         with patch.object(checked,"publish"), self.assertRaisesRegex(ValueError,"before uncached"):
             checked.boundary(lambda *_:pool)
         self.assertEqual([call.args[0] for call in pool.get_new_blocks.call_args_list],[4,4,2])
+
+    def test_priority_replay_matches_the_second_hosted_ledger(self):
+        source=p.SOURCE.parent
+        proof=json.loads((source/"priority-receipt.json").read_bytes())
+        data=(source/"priority-check.json").read_bytes()
+        self.assertEqual((proof["run"],proof["job"]),(49406595320,152070313824))
+        self.assertEqual(proof["sha256"],"9b21e2851b297fc177c156c1365edfba2ae961122f0b93285bbeb38ab50dce2c")
+        self.assertEqual(checked.sha256(data).hexdigest(),proof["sha256"])
+        self.assertEqual(proof["archive"]["digest"],"sha256:5f982b5d682442e03d036761edff702ae6782dacf7a6f6cf8e84804a24fb1aff")
+        plan=json.loads((source/"allocator-plan.json").read_bytes())
+        body=json.loads(data)
+        self.assertEqual(body,checked.record(proof["revision"],proof["run"],proof["binary"],plan,priority=True))
+        first=json.loads((source/"allocator-check.json").read_bytes())
+        self.assertEqual((body["sources"],body["replay"]),(first["sources"],first["replay"]))
+        self.assertTrue(body["uncached_first"])
+        self.assertFalse(body["measured_gpu"] or body["release_claim"])
