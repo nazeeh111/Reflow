@@ -12,7 +12,7 @@ from reflow.protocols import require
 from . import build
 
 
-def compile_client(root,output):
+def compile_client(root,output,*,live_slots=False):
     """Use a trusted CPU/Metal static build produced by tools.build."""
     require(platform.system()=="Darwin" and platform.machine()=="arm64","Apple Silicon check only")
     source=root/"build/llama"
@@ -37,8 +37,9 @@ def compile_client(root,output):
     archives={v.name:build.hash_file(v) for v in libs}
     (output/"reflow/bin").mkdir(parents=True,mode=0o700)
     shutil.copy2(server,output/"reflow/bin/llama-server")
-    probe=output/"portable-routes"
-    cpp=build.ROOT/"research/portable_routes.cpp"
+    name="live_slots" if live_slots else "portable_routes"
+    probe=output/name.replace("_","-")
+    cpp=build.ROOT/"research"/(name+".cpp")
     subprocess.run(["/usr/bin/clang++","-arch","arm64","-O3","-DNDEBUG","-std=gnu++17",
                     "-DGGML_USE_BLAS","-DGGML_USE_CPU","-DGGML_USE_METAL",
                     *["-I"+str(p) for p in include],cpp,"-o",probe,*libs[:9],"-framework","Accelerate",
@@ -54,9 +55,10 @@ if __name__=="__main__":
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("output",type=Path,help="new private folder for the probe and worker copy")
     ap.add_argument("--root",type=Path,default=build.ROOT,help="trusted build root")
+    ap.add_argument("--live-slots",action="store_true",help="use the two-reader interruption client")
     args=ap.parse_args()
     output=args.output.resolve()
     output.mkdir(mode=0o700,parents=True,exist_ok=False)
-    result=compile_client(args.root.resolve(),output)
+    result=compile_client(args.root.resolve(),output,live_slots=args.live_slots)
     (output/"link.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print(result["binary"])
