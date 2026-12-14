@@ -7,7 +7,7 @@ from reflow.models import CATALOG
 from research.measure import identity, distribution
 from research.gpu_report import summarize, validate
 from research.gpu_inputs import MATCHED_TEMPLATE, TOKENIZER_SHA, expected_pins
-from research.nvidia import ENGINE_SHA, VLLM, check_body, comparators, draw, gpu_trace, grid
+from research.nvidia import ENGINE_SHA, VLLM, check_body, comparators, finalists, holdout_order, draw, gpu_trace, grid, wake_covered, wake_delays
 
 
 def simulated_pair(arm, index, stage, tasks):
@@ -18,14 +18,15 @@ def simulated_pair(arm, index, stage, tasks):
     answer = [str(tasks[0]["expected"]), []]
     rows[0].update(status="complete",http=200, correct=True, answer=answer, output_hash=identity(answer),
                    tool_ids=[], input_tokens=50, cached_tokens=0,output_tokens=1)
+    ticks=[i*.051 for i in range(1,25)]+[1.25]
     phases = [dict(phase=s, rows=rows, eligible=True, credited=1, on_time=1, correct=1,
                    failures=len(rows)-1, sample_coverage=True, sample_count=10, max_sample_gap_s=.125,
-                   samples=[[i/8,10,20] for i in range(1,11)],wake_samples_ms=[1]*5,
-                   process_group_rss_peak=10, device_used_peak=20, wake_ms=distribution([1]*5),
+                   samples=[[i/8,10,20] for i in range(1,11)],wake_samples_ms=wake_delays(ticks),wake_ticks_s=ticks,
+                   process_group_rss_peak=10, device_used_peak=20, wake_ms=distribution(wake_delays(ticks)),
                    elapsed_seconds=1.25,load_seconds=.005,completed_s=.8,output_tokens_s=None,
                    rejected=len(rows)-1) for s in ("cold","warm")]
     return dict(arm=arm.name, index=index, stage=stage, workload=identity(tasks), phases=phases,
-                error=None, abort=False, observation_errors={},elapsed_seconds=2.6, device_used_before=4,device_used_after=4)
+                error=None, abort=False, observation_errors={},initial_observation_s=.01,elapsed_seconds=2.6, device_used_before=4,device_used_after=4)
 
 
 class GPUAccounting(unittest.TestCase):
@@ -44,9 +45,9 @@ class GPUAccounting(unittest.TestCase):
             seen.update(identity(j["body"]) for j in tasks)
             data.append(dict(tune_seed=100+i,jobs=tasks))
             data.extend(simulated_pair(a,i,"tune",tasks) for a in candidates[::(-1 if i%2 else 1)])
-        winners = {k:v[0] for k,v in comparators(candidates).items()}
+        winners = finalists(candidates,[entry for entry in data if 'arm' in entry])
         data.append(dict(frozen={k:a.name for k,a in winners.items()},tuning_seconds=sum(row["elapsed_seconds"] for row in data if "arm" in row)))
-        order = list(dict.fromkeys([candidates[0],*winners.values()]))
+        order = holdout_order(winners)
         for a in order:
             for j in range(3):
                 ref = dict(sha256="1"*64,completion_tokens=5,prompt_tokens=55)
@@ -63,6 +64,10 @@ class GPUAccounting(unittest.TestCase):
         data.append(dict(finished=True,artifacts_unchanged=True,promotion=False,review_needed=["synthetic"]))
         result = summarize(data)
         self.assertFalse(result["gain_claim"])
+        self.assertIsNone(result["comparisons"]["stock to reflow"]["whole_replay"]["conditional_replays"])
+        self.assertIn("joint-no-prefix to vllm-joint",result["comparisons"])
+        self.assertIn("vllm-best to reflow",result["comparisons"])
+        self.assertIn("stock-default to reflow-default",result["comparisons"])
         self.assertEqual(result["performance"][candidates[0].name]["cold"]["rejected"],35)
         self.assertEqual(result["comparisons"]["stock to reflow"]["warm"]["paired_95"],[0,0])
         wrong=dict(config,vllm_template="0"*64)
@@ -71,6 +76,73 @@ class GPUAccounting(unittest.TestCase):
         data[-2]["phases"][0]["max_sample_gap_s"] = 30.
         with self.assertRaises(ValueError):
             summarize(data)
+
+    def test_each_held_out_control_changes_exactly_the_described_setting(self):
+        for concurrency in (2,4,8):
+            arms=grid(concurrency,1<<30)
+            index={a.name:a for a in arms}
+            # Pick a nondefault joint winner at the larger budget.
+            joint=next(a for a in arms if a.engine=="vllm" and a.capture and a.prefix
+                       and a.prefill==512 and a.slots==concurrency and a.kv_bytes==1<<30)
+            front=next(a for a in arms if a.engine=="stock" and a.prefill==128)
+            tasks=gpu_trace(111,concurrency)
+            tuning=[simulated_pair(a,i,"tune",tasks) for i in (0,1) for a in arms]
+            for t in tuning:
+                if t["arm"] in (joint.name,front.name):
+                    t["elapsed_seconds"]-=.01
+            winners=finalists(arms,tuning)
+            self.assertEqual(winners["vllm-best"],joint)
+            self.assertEqual(winners["vllm-joint"],joint)
+            self.assertEqual(winners["stock"],front)
+            self.assertEqual(winners["reflow-at-stock"].prefill,128)
+            self.assertEqual(winners["reflow-at-stock"].slots,1)
+            answer={"joint-compiled":{"capture":None},"joint-eager":{"capture":False},
+                    "joint-no-prefix":{"prefix":False},"joint-neither":{"capture":None,"prefix":False},
+                    "joint-other-prefill":{"prefill":128},"joint-other-slots":{"slots":1},
+                    "joint-other-kv_bytes":{"kv_bytes":512<<20}}
+            for name,edits in answer.items():
+                self.assertEqual(asdict(winners[name]),asdict(joint)|edits)
+                self.assertIn(winners[name],holdout_order(winners))
+            self.assertEqual(len(set(holdout_order(winners))),len(holdout_order(winners)))
+            for t in tuning:
+                if t["arm"]==winners["joint-compiled"].name:
+                    t["error"]="unavailable"
+            selection=finalists(arms,tuning)
+            self.assertIsNone(selection["joint-compiled"])
+            self.assertIsNotNone(selection["vllm-compiled"])
+            for t in tuning:
+                arm=index[t["arm"]]
+                if arm.capture:
+                    t["error"]="unsupported"
+            selection=finalists(arms,tuning)
+            self.assertTrue(all(not selection[name] for name in answer))
+            self.assertIsNone(selection["vllm-joint"])
+
+    def test_payback_is_conditional_on_matched_failure_free_replays(self):
+        from research.gpu_report import contrast
+        def trial(good):
+            row=dict(correct=True,status="complete",input_tokens=12,output_tokens=2,output_hash="8"*64,
+                     cached_tokens=4,budget_ms=1000,e2e_ms=900 if good else 1100)
+            return dict(error=None,elapsed_seconds=3 if good else 4,
+                        phases=[dict(eligible=True,credited=int(good),rows=[dict(row)]) for _ in range(2)])
+        old=[trial(False) for _ in range(5)]
+        new=[trial(True) for _ in range(5)]
+        def rec(items,verified=True):
+            return contrast(old,items,10.2,verified)["whole_replay"]
+        self.assertEqual(rec(new)["conditional_replays"],11)
+        self.assertFalse(rec(new)["gain_claim"])
+        self.assertIsNone(rec(new,False)["conditional_replays"])
+        for patch in (lambda r:r.update(elapsed_seconds=4),
+                      lambda r:r.update(error="late sensor failure"),
+                      lambda r:r["phases"][0].update(eligible=False),
+                      lambda r:r["phases"][1].update(credited=0),
+                      lambda r:r["phases"][0]["rows"][0].update(cached_tokens=None),
+                      lambda r:r["phases"][1]["rows"][0].update(output_hash="9"*64),
+                      lambda r:r["phases"][1]["rows"][0].update(correct=False)):
+            alt=deepcopy(new)
+            patch(alt[2])
+            self.assertIsNone(rec(alt)["conditional_replays"])
+
 
     def test_eligibility_cannot_erase_startup_or_dispatch_wait(self):
         arm=grid(4,1<<30)[0]
@@ -115,6 +187,52 @@ class GPUAccounting(unittest.TestCase):
             self.assertEqual((len(p["rows"]),p["failures"],p["credited"]),(8,8,0))
             self.assertTrue(all(r["e2e_ms"] is None for r in p["rows"]))
 
+    def test_host_clock_must_cover_launch_and_completion(self):
+        import time
+        from research.nvidia import WakeTimeline
+        # The old fixture had five 51 ms readings over 1.25 seconds.
+        ticks=[i*.051 for i in range(1,6)]
+        self.assertFalse(wake_covered(ticks,1.25))
+        self.assertFalse(wake_covered([*ticks,1.35],1.25))
+        self.assertFalse(wake_covered([.058,.065],.065))
+        self.assertTrue(wake_covered([.051,.103,.128],.127))
+        with self.assertRaises(ValueError):
+            wake_delays([.051,.1,.15])
+        with self.assertRaises(ValueError):
+            wake_delays([.051,.05])
+        with WakeTimeline(time.perf_counter()) as monitor:
+            time.sleep(.16)
+        self.assertGreaterEqual(monitor.ticks[-1],.159)
+        self.assertEqual(monitor.finish(),monitor.ticks)
+        a=grid(4,1<<30)[0]
+        tasks=gpu_trace(42,4)
+        pair=simulated_pair(a,0,"test",tasks)
+        cold=pair["phases"][0]
+        cold.update(wake_ticks_s=ticks,wake_ms=distribution(wake_delays(ticks)),wake_samples_ms=wake_delays(ticks))
+        cfg=dict(concurrency=4,ram_limit_mib=8000,vram_limit_mib=8000,host_limit_ms=50,sampling_gap_s=1.)
+        with self.assertRaises(ValueError):
+            validate(pair,a.name,0,"test",tasks,cfg)
+        cold.update(credited=0,eligible=False)
+        with self.assertRaises(ValueError):
+            validate(pair,a.name,0,"test",tasks,cfg)
+        cold.update(wake_ticks_s=[*ticks,1.3],wake_samples_ms=wake_delays([*ticks,1.3]),
+                    wake_ms=distribution(wake_delays([*ticks,1.3])))
+        validate(pair,a.name,0,"test",tasks,cfg)
+        cold["wake_samples_ms"][1]+=1
+        with self.assertRaises(ValueError):
+            validate(pair,a.name,0,"test",tasks,cfg)
+
+    def test_preflight_rejects_more_unseen_inputs_than_exist(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from research.nvidia import remaining_rounds, run
+        for count,width in ((2,38),(4,38),(8,18)):
+            self.assertEqual(remaining_rounds(count,2),width)
+            with patch("research.nvidia.device") as device:
+                with self.assertRaisesRegex(ValueError,"unseen input"):
+                    run(SimpleNamespace(concurrency=count,kv_mib=1024,tune_rounds=2,rounds=width+1))
+                device.assert_not_called()
+
     def test_coverage_is_required(self):
         a = grid(2, 1<<30)[0]
         tasks = gpu_trace(450,2)
@@ -141,9 +259,80 @@ class GPUAccounting(unittest.TestCase):
                     {"visible_chunks":2}]):
             data = interruption(args,arm,0)
         self.assertFalse(integrity(data,arm,0))
+        for key,value in (("prompt_tokens",True),("completion_tokens",99),("prompt_tokens",4100)):
+            wrong=deepcopy(data)
+            wrong["fresh"][key]=value
+            wrong["checks"][1]["after"][key]=value
+            with self.assertRaises(ValueError):
+                integrity(wrong,arm,0)
+        for count in (2.5,97,True):
+            wrong=deepcopy(data)
+            wrong["checks"][1]["observed"]["visible_chunks"]=count
+            with self.assertRaises(ValueError):
+                integrity(wrong,arm,0)
         data["checks"][1]["after"] = dict(fresh,sha256="b"*64)
         with self.assertRaises(ValueError):
             integrity(data,arm,0)
+
+    def test_memory_host_and_pair_clocks_cover_each_other(self):
+        arm=grid(4,1<<30)[0]
+        jobs=gpu_trace(123,4)
+        cfg=dict(concurrency=4,ram_limit_mib=8000,vram_limit_mib=8000,sampling_gap_s=1.,host_limit_ms=50)
+        r=simulated_pair(arm,0,"test",jobs)
+        r["initial_observation_s"]=.2
+        with self.assertRaisesRegex(ValueError,"duration excludes"):
+            validate(r,arm.name,0,"test",jobs,cfg)
+        r["elapsed_seconds"]=3
+        cold=r["phases"][0]
+        cold["samples"][-1][0]=1.5
+        cold["max_sample_gap_s"]=.375
+        with self.assertRaisesRegex(ValueError,"closing timeline"):
+            validate(r,arm.name,0,"test",jobs,cfg)
+        ticks=[i*.051 for i in range(1,36)]+[1.8]
+        cold.update(wake_ticks_s=ticks,wake_samples_ms=wake_delays(ticks),wake_ms=distribution(wake_delays(ticks)))
+        with self.assertRaisesRegex(ValueError,"duration excludes"):
+            validate(r,arm.name,0,"test",jobs,cfg)
+
+    def test_template_integrity_failure_retains_both_phases_and_stops(self):
+        from contextlib import contextmanager
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from research import nvidia
+        arm=grid(4,1<<30)[-1]
+        jobs=gpu_trace(123,4)
+        phases=simulated_pair(arm,0,"test",jobs)["phases"]
+        @contextmanager
+        def changed(args,arm,index,stage):
+            yield (1,2,3)
+            nvidia.verify_template(path)
+        with TemporaryDirectory() as temp:
+            path=Path(temp)/"matched.jinja"
+            with self.assertRaises(nvidia.TemplateChanged):
+                nvidia.verify_template(path)
+            path.write_text("changed during launch")
+            with patch.object(nvidia,"CLOCK",side_effect=[0,2.5,3.8,5.4]), \
+                    patch.object(nvidia,"device",return_value={"used":10}), \
+                    patch.object(nvidia,"isolated_worker",side_effect=changed), \
+                    patch.object(nvidia,"run_phase",side_effect=phases):
+                pair=nvidia.run_pair(SimpleNamespace(),arm,jobs,0,"tune")
+        self.assertTrue(pair["abort"])
+        self.assertEqual(pair["error"],"TemplateChanged")
+        self.assertEqual((pair["initial_observation_s"],pair["elapsed_seconds"]),(2.5,5.4))
+        for p in pair["phases"]:
+            self.assertFalse(p["eligible"])
+            self.assertEqual((len(p["rows"]),p["correct"],p["credited"]),(8,1,0))
+        recorded=[]
+        with self.assertRaises(nvidia.TemplateChanged):
+            nvidia.emit_pair(recorded.append,pair)
+        self.assertEqual(recorded,[pair])
+        cfg=dict(concurrency=4,ram_limit_mib=8192,vram_limit_mib=8192,sampling_gap_s=1.,host_limit_ms=50)
+        validate(pair,arm.name,0,"tune",jobs,cfg)
+        pair["abort"]=False
+        with self.assertRaisesRegex(ValueError,"fatal"):
+            validate(pair,arm.name,0,"tune",jobs,cfg)
+
 
     def test_trailing_sensor_error_retains_all_responses(self):
         from contextlib import nullcontext

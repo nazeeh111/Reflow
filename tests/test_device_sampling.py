@@ -11,10 +11,24 @@ class DeviceControls(unittest.TestCase):
     def test_consistent_gpu_workloads(self):
         used = {identity(x["body"]) for i in (100,101) for x in gpu_trace(i, 4)}
         for _ in range(5):
+            before=used.copy()
             seed, work = draw(used, 4)
-            self.assertEqual(work, gpu_trace(seed, 4))
+            self.assertEqual(work, gpu_trace(seed,4,exclude=before))
             self.assertTrue(all(t["body"]["chat_template_kwargs"] == {"enable_thinking": False} for t in work))
         self.assertEqual(len(used), 40+len({identity(x["body"]) for i in (100,101) for x in gpu_trace(i,4)}))
+
+    def test_sampling_without_replacement_reaches_capacity(self):
+        from research.nvidia import remaining_rounds
+        for count in (2,4,8):
+            seen={identity(x["body"]) for i in (100,101) for x in gpu_trace(i,count)}
+            for _ in range(remaining_rounds(count,2)):
+                used=seen.copy()
+                seed,work=draw(seen,count)
+                self.assertEqual(work,gpu_trace(seed,count,exclude=used))
+                self.assertTrue(all(identity(t["body"]) not in used for t in work))
+            self.assertEqual(len(seen),320)
+            with self.assertRaisesRegex(ValueError,"exhausted"):
+                draw(seen,count)
 
     def test_capture_estimate_source(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -175,3 +175,11 @@ A fresh AI reviewer regraded all 96 [serial observations](../research/BACKLOG.md
 The revised study requires actual changes in grant order and a separate paired effect after accounting for arrival differences. It checks native times from the permit grant. A cache miss can use the byte-matched Ubuntu worker in the verified DEB. A separate test checks the exact positions of the bypasses and cancellation at handoff. These checks precede any new measurements.
 
 Review packet `ab78a710f57d999eb02f681ea438e4c9387bbbab881d3a6ab0d21f30563fdeae` and verified revision `6fded7995063519f3b980dacda36f03ce000eb47f1725951fc712e4f70b03505`.
+
+## Device accounting before hardware qualification
+
+A fresh AI reviewer examined [the prospective NVIDIA matrix](../research/NVIDIA.md) and reproduced a false break-even count of 297 on an impossible synthetic timeline. The old grader accepted a shorter replay than its closing observations. Other findings included retained credit after a template mismatch, uncharged initial monitoring, invalid interruption counts, and a long study that could exhaust redraw attempts despite unused inputs.
+
+[The corrected harness](../research/nvidia.py) charges both full observation intervals and initial monitoring. A template mismatch preserves the offers, earns zero credit and stops the experiment. The grader checks all clocks and the bounded integer evidence. A new test exhausts each input family without replacement. Slot changes also change graph capture sizes and are labeled accordingly. These are offline checks on software, with no device observation or automatic approval.
+
+Review packet `dab5be17d4aa466af62f365cf3d358d6ba92d1d89d86572a22b09f1c2ce3bf57` and checked revision `85725edf2c0d86e6ca92e7a05fd9d8b0525ee8139ad80aee3650fcf47f82d2cd`.

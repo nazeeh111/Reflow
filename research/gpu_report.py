@@ -10,7 +10,8 @@ from pathlib import Path
 import statistics
 
 from .measure import distribution, identity, paired_interval
-from .nvidia import ENGINE_SHA, VLLM, check_body, comparators, gpu_trace, grade, grid, select
+from .nvidia import (ENGINE_SHA, VLLM, check_body, finalists, gpu_trace, grade, grid,
+                     holdout_order, remaining_rounds, wake_delays, wake_covered)
 from reflow.models import CATALOG
 from reflow.client import strict_json
 from .gpu_inputs import MATCHED_TEMPLATE, TOKENIZER_SHA, expected_pins
@@ -45,8 +46,11 @@ def coverage(p, cfg):
         observed = max((s[i] for s in samples),default=0) or None
         require(p[field]==observed, "memory peak mismatch")
     readings = p["wake_samples_ms"]
-    require(all(nonnegative(t) for t in readings) and distribution(readings)==p["wake_ms"], "invalid host wake")
-    return bool(covered and 0<(p["process_group_rss_peak"] or 0)<=cfg["ram_limit_mib"]<<20
+    ticks=p.get("wake_ticks_s")
+    require(all(nonnegative(t) for t in readings) and distribution(readings)==p["wake_ms"]
+            and readings==wake_delays(ticks), "invalid host wake")
+    require(ticks[-1]>=times[-1] and ticks[-1]>=p["elapsed_seconds"],"closing timeline mismatch")
+    return bool(covered and wake_covered(ticks,p["elapsed_seconds"]) and 0<(p["process_group_rss_peak"] or 0)<=cfg["ram_limit_mib"]<<20
                 and 0<(p["device_used_peak"] or 0)<=cfg["vram_limit_mib"]<<20
                 and readings and p["wake_ms"]["p99"]<=cfg["host_limit_ms"])
 
@@ -63,7 +67,11 @@ def validate(pair, expected, index, stage, tasks, cfg):
         used = pair["device_used_"+boundary]
         require(used is None if boundary in errors else type(used) is int and used>=0,
                 "unverified device reading")
-    total = 0
+    setup=pair["initial_observation_s"]
+    require(setup is None if "before" in errors else nonnegative(setup),"missing initial observation cost")
+    require(pair["error"] not in ("TemplateChanged","IncompleteShutdown") or pair["abort"],
+            "continued after fatal integrity error")
+    total = setup or 0.
     for p in pair["phases"]:
         rows = p["rows"]
         require(len(rows) == len(tasks), "lost arrival")
@@ -74,7 +82,8 @@ def validate(pair, expected, index, stage, tasks, cfg):
         else:
             require(nonnegative(p["load_seconds"]) and nonnegative(p["elapsed_seconds"])
                     and p["load_seconds"]<p["elapsed_seconds"], "invalid phase clock")
-            total += p["elapsed_seconds"]
+            require(bool(p.get("wake_ticks_s")) and nonnegative(p["wake_ticks_s"][-1]),"missing wake coverage")
+            total+=p["wake_ticks_s"][-1]
         intervals = []
         for row, task in zip(rows, tasks, strict=True):
             require(row["id"] == task["id"] and row["budget_ms"] == task["budget_ms"]
@@ -130,7 +139,7 @@ def validate(pair, expected, index, stage, tasks, cfg):
             completed_s = sum(r["status"]=="complete" for r in rows)/p["elapsed_seconds"]
             require(p["output_tokens_s"]==tokens_s and p["completed_s"]==completed_s,
                     "unreconciled throughput")
-        valid = (not unavailable and coverage(p,cfg) and not errors and not pair["abort"])
+        valid = (not unavailable and coverage(p,cfg) and not errors and not pair["abort"] and not pair["error"])
         timely = sum(r["correct"] and r["e2e_ms"] <= r["budget_ms"] for r in rows)
         count = sum(r["correct"] for r in rows)
         expected_counts = dict(correct=count,on_time=timely,credited=timely if valid else 0,
@@ -140,7 +149,7 @@ def validate(pair, expected, index, stage, tasks, cfg):
     require(total<=pair["elapsed_seconds"]+.000001, "pair duration excludes service")
 
 
-def integrity(record, arm, index):
+def integrity(record, arm, index, context=4096):
     follow = check_body(f"Interruption check {index}. " + "Local test. " * 32
                         + "Write only the numbers 1 to 5, separated by commas.")
     require(not record.get("failure") and record["integrity"] == arm.name
@@ -149,18 +158,60 @@ def integrity(record, arm, index):
     require(record["launches"]==["reference","prefill","decode"], "missing separate workers")
     prefill, decode = record["checks"]
     reference = record["fresh"]
-    require(re.fullmatch("[a-f0-9]{64}",reference["sha256"]) and reference["completion_tokens"] >= 2
-            and reference["prompt_tokens"] > 0, "incomplete fresh output")
+    require(re.fullmatch("[a-f0-9]{64}",reference["sha256"])
+            and type(reference["completion_tokens"]) is type(reference["prompt_tokens"]) is int
+            and 2<=reference["completion_tokens"]<=follow["max_tokens"]
+            and 0<reference["prompt_tokens"]<=context-reference["completion_tokens"],"incomplete fresh output")
     require(prefill["boundary"] == "prefill" and decode["boundary"] == "decode"
-            and decode["observed"]["visible_chunks"] >= 2 and decode["after"] == reference,
+            and type(decode["observed"]["visible_chunks"]) is int
+            and 2<=decode["observed"]["visible_chunks"]<=follow["max_tokens"]
+            and identity(decode["after"])==identity(reference),
             "decode interruption mismatch")
     if prefill.get("missing"):
         require(prefill == dict(boundary="prefill",missing=True), "invalid missing observation")
         return False
     require(all(type(prefill["observed"][k]) is int for k in ("prefill","prompt"))
-            and 0 < prefill["observed"]["prefill"] < prefill["observed"]["prompt"]
-            and prefill["after"] == reference, "prefill interruption mismatch")
+            and 0 < prefill["observed"]["prefill"] < prefill["observed"]["prompt"]<=context
+            and identity(prefill["after"])==identity(reference), "prefill interruption mismatch")
     return True
+
+
+def contrast(before,after,tuning_s,controls_verified):
+    """Account for the full grid cost. Never equate an accounting check with deployment."""
+    pairs=list(zip(before,after,strict=True))
+    changes={}
+    eligible=controls_verified and all(not a["error"] and not b["error"] for a,b in pairs)
+    for k,state in enumerate(("cold","warm")):
+        phases=[(a["phases"][k],b["phases"][k]) for a,b in pairs]
+        delta=[b["credited"]-a["credited"] for a,b in phases]
+        aligned=[(a,b) for x,y in phases for a,b in zip(x["rows"],y["rows"],strict=True)]
+        def same(field):
+            return sum(a.get(field) is not None and a[field]==b.get(field) for a,b in aligned)
+        def timely(row):
+            return row["correct"] and row["e2e_ms"]<=row["budget_ms"]
+        lost=sum(a["correct"] and not b["correct"] for a,b in aligned)
+        late=sum(x["eligible"] and timely(a) and not (y["eligible"] and timely(b)) for x,y in phases
+                 for a,b in zip(x["rows"],y["rows"],strict=True))
+        losses=sum(a["status"]=="complete" and b["status"]!="complete" for a,b in aligned)
+        matched=sum(all(a.get(field) is not None and a[field]==b.get(field)
+                        for field in ("output_hash","input_tokens","output_tokens","cached_tokens"))
+                    and a["status"]==b["status"]=="complete" for a,b in aligned)
+        eligible &= (all(a["eligible"] and b["eligible"] for a,b in phases)
+                     and matched==len(aligned) and not lost and not late and min(delta)>0)
+        changes[state]=dict(delta=delta,mean=statistics.mean(delta),paired_95=paired_interval(delta),
+                            count=len(aligned),same_output=same("output_hash"),
+                            same_input_tokens=same("input_tokens"),same_cache=same("cached_tokens"),
+                            same_output_tokens=same("output_tokens"),matched=matched,lost=lost,
+                            lost_credit=late,lost_completions=losses,
+                            gained_credit=sum(y["eligible"] and timely(b) and not (x["eligible"] and timely(a))
+                                for x,y in phases for a,b in zip(x["rows"],y["rows"],strict=True)))
+    saved=[a["elapsed_seconds"]-b["elapsed_seconds"] for a,b in pairs]
+    eligible &= min(saved)>0
+    changes["whole_replay"]=dict(wall_s_saved=saved,mean_s=statistics.mean(saved),paired_95=paired_interval(saved),
+                                 tuning_s=tuning_s,controls_observed=controls_verified,
+                                 conditional_replays=(math.ceil(tuning_s/statistics.mean(saved)) if eligible else None),
+                                 gain_claim=False)
+    return changes
 
 
 def summarize(data):
@@ -180,6 +231,8 @@ def summarize(data):
             "unmatched comparator, loader or budget")
     arms = grid(cfg["concurrency"], cfg["cache_ceiling"])
     require(cfg["grid"] == [asdict(a) | {"name":a.name} for a in arms], "grid mismatch")
+    require(cfg["rounds"]<=remaining_rounds(cfg["concurrency"],cfg["tuning_repeats"]),
+            "impossible number of disjoint rounds")
     stream = iter(data[1:])
     tuning, used = [], set()
     for i in range(cfg["tuning_repeats"]):
@@ -190,32 +243,36 @@ def summarize(data):
         for arm in arms[::(-1 if i%2 else 1)]:
             pair = next(stream)
             validate(pair, arm.name, i, "tune", tasks, cfg)
+            require(not pair["abort"],"tuning continued after fatal error")
             tuning.append(pair)
     frozen = next(stream)
-    selected = {k:select(tuning,g) for k,g in comparators(arms).items()}
+    selected = finalists(arms,tuning)
     cost = sum(x["elapsed_seconds"] for x in tuning)
     require(frozen["frozen"] == {k:a.name if a else None for k,a in selected.items()}
             and frozen["tuning_seconds"] == cost, "winner or cost mismatch")
     require(selected["stock"] and selected["reflow"] and any(
         a and a.engine=="vllm" for a in selected.values()), "no matched comparator")
-    finalists = list(dict.fromkeys([arms[0], *filter(None, selected.values())]))
+    tested = holdout_order(selected)
     require(cfg["integrity_repeats"] == 3, "missing interruption controls")
     controls = []
-    for a in finalists:
+    references={}
+    for a in tested:
         for j in range(cfg["integrity_repeats"]):
             check = next(stream)
-            controls.append((a.name, integrity(check,a,j), check["seconds"]))
-    trials = {a.name:[] for a in finalists}
+            controls.append((a.name, integrity(check,a,j,cfg["context"]), check["seconds"]))
+            references[a.name,j]=identity(check["fresh"])
+    trials = {a.name:[] for a in tested}
     for i in range(cfg["rounds"]):
         draw = next(stream)
-        tasks = gpu_trace(draw["held_out_seed"], cfg["concurrency"])
+        tasks = gpu_trace(draw["held_out_seed"], cfg["concurrency"],exclude=used)
         hashes = {identity(x["body"]) for x in tasks}
         require(draw["jobs"] == tasks and len(hashes) == len(tasks) and used.isdisjoint(hashes),
                 "held-out request overlap or drift")
         used.update(hashes)
-        for arm in finalists[::(-1 if i%2 else 1)]:
+        for arm in tested[::(-1 if i%2 else 1)]:
             pair = next(stream)
             validate(pair, arm.name, i, "test", tasks, cfg)
+            require(not pair["abort"],"testing continued after fatal error")
             trials[arm.name].append(pair)
     end = next(stream)
     require(end.get("finished") is True and end.get("artifacts_unchanged") is True
@@ -249,23 +306,19 @@ def summarize(data):
             report[state] = values
         result["performance"][name] = report
     result["comparisons"] = {}
-    for baseline, candidate in (("stock","reflow"),("vllm-eager","reflow"),("vllm-compiled","reflow"),
-                                ("vllm-graphs","reflow"),("vllm-simple","vllm-joint"),
-                                ("vllm-compiled","vllm-joint")):
+    contrasts=[("stock","reflow"),("stock-default","reflow-default"),("stock","reflow-at-stock"),
+               ("vllm-best","reflow"),("vllm-eager","reflow"),("vllm-compiled","reflow"),
+               ("vllm-graphs","reflow"),("vllm-simple","vllm-joint"),("vllm-compiled","vllm-joint")]
+    contrasts.extend((k,"vllm-joint") for k in selected if k.startswith("joint-"))
+    missing=set(result["missing_prefill"])
+    result["unavailable_controls"]=[name for name,v in selected.items() if not v]
+    for baseline,candidate in contrasts:
         if not (selected[baseline] and selected[candidate]):
             continue
-        stats = {}
-        for k, state in enumerate(("cold","warm")):
-            pairs = [(a["phases"][k],b["phases"][k]) for a,b in
-                     zip(trials[selected[baseline].name], trials[selected[candidate].name])]
-            delta = [b["credited"]-a["credited"] for a,b in pairs]
-            aligned = [(a,b) for x,y in pairs for a,b in zip(x["rows"],y["rows"])]
-            same = lambda field: sum(a.get(field) is not None and a.get(field)==b.get(field) for a,b in aligned)
-            stats[state] = dict(delta=delta, mean=statistics.mean(delta), paired_95=paired_interval(delta),
-                                count=len(aligned), same_output=same("output_hash"),
-                                same_input_tokens=same("input_tokens"), same_cache=same("cached_tokens"),
-                                lost=sum(a["correct"] and not b["correct"] for a,b in aligned))
-        result["comparisons"][baseline+" to "+candidate] = stats
+        a,b=selected[baseline].name,selected[candidate].name
+        observed=not missing.intersection({a,b}) and all(
+            references[a,j]==references[b,j] for j in range(cfg["integrity_repeats"]))
+        result["comparisons"][baseline+" to "+candidate]=contrast(trials[a],trials[b],cost,observed)
     return result
 
 

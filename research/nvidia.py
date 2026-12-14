@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as futures
 import contextlib
+from functools import lru_cache
 import http.client
 import json
 import math
@@ -28,7 +29,7 @@ from pathlib import Path
 from reflow.client import sse
 from . import gpu_inputs
 from .gpu_inputs import VLLM
-from .measure import distribution, identity, file_hash, Pulse
+from .measure import distribution, identity, file_hash
 from reflow.client import strict_json
 from .protocols import decode, payload
 
@@ -103,13 +104,13 @@ def command(arm, args, port):
     return cmd + common
 
 
-def trace(seed, concurrency):
+def trace(seed, concurrency, *, values=None):
     """Same exact bytes, costs, and output checks for all arms."""
     rng = random.Random(seed)
     common = "You are reading a local build report. " + "Build output checked. " * 64
     jobs = []
     for i in range(max(8, concurrency * 2)):
-        n = rng.randrange(10, 90)
+        n = rng.randrange(10, 90) if values is None else values[i]
         mode = ("text", "schema", "tools", "text")[i % 4]
         if mode == "tools":
             prompt = f"Call lookup once for n={n}. Do not call anything else."
@@ -328,28 +329,109 @@ def capture_report(path):
     return matches or None
 
 
-def gpu_trace(seed, concurrency):
-    work = trace(seed, concurrency)
+def _gpu_bodies(seed,concurrency,values=None):
+    work=trace(seed,concurrency,values=values)
     for item in work:
-        body = item["body"]
-        body.pop("enable_thinking", None)
-        body["chat_template_kwargs"] = {"enable_thinking": False}
+        body=item["body"]
+        body.pop("enable_thinking",None)
+        body["chat_template_kwargs"]={"enable_thinking":False}
     return work
 
 
-def draw(seen, concurrency):
-    for _ in range(100000):
-        seed = secrets.randbits(63)
-        work = gpu_trace(seed, concurrency)
-        keys = {identity(job["body"]) for job in work}
-        if len(keys) == len(work) and seen.isdisjoint(keys):
-            seen.update(keys)
-            return seed, work
-    raise RuntimeError("no disjoint workload left for this experiment")
+@lru_cache(maxsize=1)
+def _families():
+    # Serialize the actual request bodies. A numeric value used by one family
+    # may still be unseen in another. Positions four and above repeat the pattern.
+    return tuple(tuple(identity(t["body"]) for t in _gpu_bodies(0,4,[n]*8)[:4])
+                 for n in range(10,90))
 
 
-def run_phase(args, process, jobs, phase, start, port, key):
-    with Pulse() as pulse, Sample(process.pid) as sample:
+def gpu_trace(seed,concurrency,*,exclude=None):
+    if type(seed) is not int or not 0<=seed<2**63:
+        raise ValueError("expected a 63-bit draw")
+    if exclude is None:
+        return _gpu_bodies(seed,concurrency)
+    width=max(8,concurrency*2)//4
+    rng=random.Random(seed)
+    selected=[]
+    for family in range(4):
+        remaining=[n for n,bodies in enumerate(_families(),10) if bodies[family] not in exclude]
+        if len(remaining)<width:
+            raise ValueError("input family exhausted")
+        selected.append(rng.sample(remaining,width))
+    values=[n for row in zip(*selected,strict=True) for n in row]
+    return _gpu_bodies(seed,concurrency,values)
+
+
+def remaining_rounds(concurrency,tune_rounds):
+    """The four prompt families each draw from 80 possible values."""
+    training=[gpu_trace(100+i,concurrency) for i in range(tune_rounds)]
+    width=len(training[0])//4
+    return min((80-len({identity(t["body"]) for batch in training for t in batch if t["id"]%4==kind}))//width
+               for kind in range(4))
+
+
+def draw(seen,concurrency):
+    seed=secrets.randbits(63)
+    work=gpu_trace(seed,concurrency,exclude=seen)
+    keys={identity(job["body"]) for job in work}
+    if len(keys)!=len(work) or not seen.isdisjoint(keys):
+        raise ValueError("repeated held-out input")
+    seen.update(keys)
+    return seed,work
+
+
+def wake_delays(ticks):
+    """Seconds relative to phase origin. The last reading closes a partial interval."""
+    if not ticks or any(type(t) not in (float,int) or not math.isfinite(t) or t<0 for t in ticks):
+        raise ValueError("invalid host tick")
+    intervals=[t-previous for previous,t in zip([0,*ticks[:-1]],ticks)]
+    if intervals[-1]<0 or any(gap<.05-1e-7 for gap in intervals[:-1]):
+        raise ValueError("invalid timing interval")
+    return [max(0.,(gap-.05)*1000) for i,gap in enumerate(intervals) if i<len(intervals)-1 or gap>=.05]
+
+
+def wake_covered(ticks,seconds):
+    delays=wake_delays(ticks)
+    return bool(len(delays)>=2 and ticks[-1]>=seconds and max(delays)<=950)
+
+
+class WakeTimeline:
+    """Include time before the cold worker process exists, without opening a device."""
+    def __init__(self,origin):
+        self.origin=origin
+        self.ticks=[]
+        self.stop=threading.Event()
+        self.thread=threading.Thread(target=self.sample,daemon=True)
+
+    def sample(self):
+        previous=0.
+        while True:
+            remaining=max(0.,self.origin+previous+.05-time.perf_counter())
+            if self.stop.wait(remaining):
+                return
+            mark=time.perf_counter()-self.origin
+            if mark-previous>=.05:
+                self.ticks.append(mark)
+                previous=mark
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def finish(self):
+        if not self.stop.is_set():
+            self.stop.set()
+            self.thread.join()
+            self.ticks.append(time.perf_counter()-self.origin)
+        return self.ticks
+
+    def __exit__(self,*exc):
+        self.finish()
+
+
+def run_phase(args, process, jobs, phase, start, port, key, *, wake=None):
+    with (contextlib.nullcontext(wake) if wake else WakeTimeline(start)) as timer, Sample(process.pid) as sample:
         if phase == "cold":
             wait_ready(process, port, key, args.startup_timeout)
         ready = CLOCK()
@@ -369,9 +451,11 @@ def run_phase(args, process, jobs, phase, start, port, key):
             row["queued_to_progress_ms"] = interval
     rss = max((r[1] for r in sample.readings), default=0)
     vram = max((r[2] for r in sample.readings), default=0)
-    delay = distribution(pulse.delay)
+    ticks = timer.finish()
+    wake_ms = wake_delays(ticks)
+    delay = distribution(wake_ms)
     covered = sample.covered(start, finish)
-    eligible = bool(covered and 0 < rss <= args.ram_mib << 20
+    eligible = bool(covered and wake_covered(ticks,wall) and 0 < rss <= args.ram_mib << 20
                     and 0 < vram <= args.vram_mib << 20
                     and delay["p99"] is not None and delay["p99"] <= args.host_ms)
     timely = sum(r["correct"] and r["e2e_ms"] <= r["budget_ms"] for r in rows)
@@ -379,7 +463,7 @@ def run_phase(args, process, jobs, phase, start, port, key):
     stamps = [start, *(r[0] for r in sample.readings)]
     gaps = [b-a for a, b in zip(stamps, stamps[1:])]
     return dict(phase=phase, samples=[[t-start,r,v] for t,r,v in sample.readings],
-                wake_samples_ms=pulse.delay, elapsed_seconds=wall, load_seconds=ready-start, rows=rows, eligible=eligible,
+                wake_samples_ms=wake_ms, wake_ticks_s=ticks, elapsed_seconds=wall, load_seconds=ready-start, rows=rows, eligible=eligible,
                 correct=sum(r["correct"] for r in rows), on_time=timely, credited=timely if eligible else 0,
                 rejected=sum(r["status"] == "rejected" for r in rows), failures=sum(not r["correct"] for r in rows),
                 sample_count=len(sample.readings), sample_coverage=covered, max_sample_gap_s=max(gaps, default=None),
@@ -408,6 +492,19 @@ def wait_ready(process, port, key, timeout):
     raise RuntimeError("startup or readiness failure")
 
 
+class TemplateChanged(RuntimeError):
+    """The benchmark comparator no longer has its frozen input encoding."""
+
+
+def verify_template(path):
+    try:
+        if file_hash(path)==gpu_inputs.MATCHED_TEMPLATE:
+            return
+    except OSError as exc:
+        raise TemplateChanged("missing comparator template") from exc
+    raise TemplateChanged("comparator template changed")
+
+
 class IncompleteShutdown(RuntimeError):
     """An earlier live process would contaminate the next measurement."""
 
@@ -428,7 +525,10 @@ def isolated_worker(args, arm, index, stage):
                TORCHINDUCTOR_CACHE_DIR=str(args.trial_dir / "inductor"),
                VLLM_CACHE_ROOT=str(args.trial_dir / "vllm"))
     if arm.engine == "vllm":
-        gpu_inputs.write_template(args.tokenizer, args.trial_dir / "matched.jinja")
+        try:
+            gpu_inputs.write_template(args.tokenizer, args.trial_dir / "matched.jinja")
+        except (OSError,ValueError) as exc:
+            raise TemplateChanged("comparator template preparation failed") from exc
     with (args.trial_dir / "worker.log").open("xb") as log:
         process = subprocess.Popen(command(arm, args, port), stdout=log, stderr=log,
                                    stdin=subprocess.DEVNULL, env=env, start_new_session=True)
@@ -454,8 +554,8 @@ def isolated_worker(args, arm, index, stage):
                 time.sleep(.1)
             else:
                 raise IncompleteShutdown("worker group still active")
-            if arm.engine == "vllm" and file_hash(args.trial_dir / "matched.jinja") != gpu_inputs.MATCHED_TEMPLATE:
-                raise ValueError("comparator template changed")
+            if arm.engine == "vllm":
+                verify_template(args.trial_dir / "matched.jinja")
 
 
 def check_body(prompt):
@@ -513,17 +613,20 @@ def run_pair(args, arm, jobs, index, stage):
     args.trial_dir = None
     before = after = capture = None
     monitoring = {}
-    begin = CLOCK()
+    setup = None
+    pair_begin = CLOCK()
     try:
         before = device()["used"]
         begin = CLOCK()
-        with isolated_worker(args, arm, index, stage) as (process, port, key):
-            for phase in ("cold", "warm"):
-                start = begin if phase == "cold" else CLOCK()
-                phases.append(run_phase(args, process, jobs, phase, start, port, key))
+        setup = begin-pair_begin
+        with contextlib.ExitStack() as stack:
+            with WakeTimeline(begin) as wake:
+                process, port, key = stack.enter_context(isolated_worker(args, arm, index, stage))
+                phases.append(run_phase(args, process, jobs, "cold", begin, port, key, wake=wake))
+            phases.append(run_phase(args, process, jobs, "warm", CLOCK(), port, key))
     except Exception as exc:
         issue = type(exc).__name__
-        abort = isinstance(exc, IncompleteShutdown)
+        abort = isinstance(exc, (IncompleteShutdown,TemplateChanged))
         if before is None:
             monitoring["before"] = issue
         for phase in ("cold", "warm")[len(phases):]:
@@ -541,18 +644,21 @@ def run_pair(args, arm, jobs, index, stage):
             capture = capture_report(args.trial_dir / "worker.log")
         except (OSError,ValueError) as exc:
             monitoring["capture"] = type(exc).__name__
-    if monitoring or abort:
+    if monitoring or issue or abort:
         issue = issue or "MonitorFailure"
         for p in phases:
             p.update(eligible=False,credited=0)
     return dict(arm=arm.name,stage=stage,index=index,workload=identity(jobs),phases=phases,
                 device_used_before=before,device_used_after=after,observation_errors=monitoring,
-                elapsed_seconds=CLOCK()-begin,error=issue,abort=abort,capture_log=capture)
+                initial_observation_s=setup,elapsed_seconds=CLOCK()-pair_begin,
+                error=issue,abort=abort,capture_log=capture)
 
 
 def emit_pair(emit, pair):
     emit(pair)
     if pair["abort"]:
+        if pair["error"]=="TemplateChanged":
+            raise TemplateChanged("comparator integrity failure, retained observations")
         raise IncompleteShutdown("worker group still active, retained observations")
 
 
@@ -605,8 +711,43 @@ def comparators(arms):
     }
 
 
+def finalists(arms,tuning):
+    """Select once, then keep the matching control or record it as unavailable."""
+    winners={label:select(tuning,choices) for label,choices in comparators(arms).items()}
+
+    def eligible(**features):
+        options=[a for a in arms if all(getattr(a,k)==v for k,v in features.items())]
+        if len(options)!=1:
+            raise ValueError("control is missing or ambiguous in the frozen grid")
+        return select(tuning,options)
+
+    winners["vllm-best"]=select(tuning,[a for a in arms if a.engine=="vllm"])
+    winners["stock-default"]=select(tuning,[arms[0]])
+    winners["reflow-default"]=eligible(engine="reflow",prefill=0,slots=1)
+    stock=winners["stock"]
+    winners["reflow-at-stock"]=(eligible(engine="reflow",slots=1,prefill=stock.prefill) if stock else None)
+    ref=winners["vllm-joint"]
+    controls={"joint-compiled":dict(capture=None),"joint-eager":dict(capture=False),
+              "joint-no-prefix":dict(prefix=False),"joint-neither":dict(capture=None,prefix=False)}
+    if ref:
+        for field in ("prefill","slots","kv_bytes"):
+            [other]={getattr(a,field) for a in arms if a.engine=="vllm"}-{getattr(ref,field)}
+            controls["joint-other-"+field]={field:other}
+    else:
+        controls.update({"joint-other-"+k:{} for k in ("prefill","slots","kv_bytes")})
+    for label,overrides in controls.items():
+        winners[label]=eligible(**(asdict(ref)|overrides)) if ref else None
+    return winners
+
+
+def holdout_order(selections):
+    return list(dict.fromkeys(filter(None,selections.values())))
+
+
 def run(args):
     arms = grid(args.concurrency, args.kv_mib<<20)
+    if args.rounds>remaining_rounds(args.concurrency,args.tune_rounds):
+        raise ValueError("too few unseen input values for the requested test rounds")
     gpu = device()
     from tools.offline_codex import isolation
     if not isolation():
@@ -650,15 +791,14 @@ def run(args):
                 pair = run_pair(args, arm, jobs, i, "tune")
                 tuning.append(pair)
                 emit_pair(emit,pair)
-        groups = comparators(arms)
-        winners = {k: select(tuning, group) for k, group in groups.items()}
+        winners = finalists(arms,tuning)
         emit({"frozen": {k: a.name if a else None for k, a in winners.items()},
               "tuning_seconds": sum(x["elapsed_seconds"] for x in tuning)})
         os.fsync(f.fileno())
         if not winners["stock"] or not winners["reflow"] or not any(
                 a and a.engine == "vllm" for a in winners.values()):
             raise RuntimeError("no matched eligible comparator, retaining failed trials")
-        ordered = list(dict.fromkeys([arms[0], *filter(None, winners.values())]))
+        ordered = holdout_order(winners)
         for arm in ordered:
             for index in range(meta["integrity_repeats"]):
                 check = interruption(args, arm, index)
