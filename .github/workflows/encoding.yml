@@ -4,7 +4,7 @@ on:
     inputs:
       renderer:
         type: choice
-        options: ['off', plan, run, coverage]
+        options: ['off', plan, run, coverage, arguments]
         default: 'off'
         description: Resolve or run upstream vLLM CPU rendering without inference
       control:
@@ -41,25 +41,32 @@ jobs:
           rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
           export RUSTUP_TOOLCHAIN=1.91.1
           python -m tools.check_encoding --compile
+      - name: Verify the GGUF and projector paths for the argument check
+        if: inputs.renderer == 'arguments'
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          mkdir -m 700 work
+          python -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
       - name: Stage the verified tokenizer without weights
         if: inputs.renderer == 'run'
         run: |
           mkdir -m 700 work
           python -m tools.encoding_control --prepare
       - name: Install the locked CPU rendering environment
-        if: inputs.renderer == 'run' || inputs.renderer == 'coverage'
+        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments'
         run: |
           python -m venv work/cpu
           work/cpu/bin/python -m pip --isolated install --no-cache-dir --disable-pip-version-check --only-binary=:all: --require-hashes --no-deps -r tools/renderer-requirements.txt
           work/cpu/bin/python -m pip --isolated check
-      - name: Compare native inputs with vLLM rendering offline
-        if: inputs.renderer == 'run' || inputs.renderer == 'coverage'
+      - name: Exercise pinned vLLM rendering or arguments offline
+        if: inputs.renderer == 'run' || inputs.renderer == 'coverage' || inputs.renderer == 'arguments'
         run: |
           sudo unshare --net bash -euc '
             ip link set lo up
             cd "$1"
             exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1 VLLM_PLUGINS="" "$1/work/cpu/bin/python" -m "$6"
-          ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "${{ inputs.renderer == 'coverage' && 'tools.renderer_coverage' || 'tools.renderer' }}"
+          ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "${{ inputs.renderer == 'coverage' && 'tools.renderer_coverage' || inputs.renderer == 'arguments' && 'tools.verify_vllm_args' || 'tools.renderer' }}"
   plan:
     if: inputs.renderer == 'off' && !inputs.control
     runs-on: ubuntu-24.04
