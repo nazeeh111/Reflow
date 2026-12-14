@@ -70,3 +70,16 @@ class Structured(unittest.TestCase):
             self.assertEqual(freeze.apply(history,False),history)
             self.assertEqual(freeze.records[0]["base_sha256"],freeze.records[1]["base_sha256"])
             self.assertNotEqual(freeze.records[1]["base_sha256"],freeze.records[2]["base_sha256"])
+
+    def test_retained_rejections_and_timeouts(self):
+        folder=Path(__file__).resolve().parents[1]/"evidence"/"agent"
+        data=list(map(s.strict_json,(folder/"structured-pilot.jsonl").read_bytes().splitlines()))
+        self.assertEqual(data[0]["configuration"]["cpu_count"],4)
+        report=s.review(data)
+        self.assertEqual(report,s.strict_json((folder/"structured-pilot-summary.json").read_bytes()))
+        self.assertEqual([r["result"]["exit"] for r in data[3]["rows"]],["timeout","timeout"])
+        self.assertEqual([r["result"]["responses_completed"] for r in data[3]["rows"]],[39,41])
+        self.assertEqual([r["http"] for r in report["rows"]],[[200]*40,[200]*42,[400],[400]])
+        self.assertTrue(report["first_matched"])
+        for r in report["rows"]:
+            self.assertEqual((r["credited"],r["format_verified"]),(0,True))

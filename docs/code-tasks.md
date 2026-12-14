@@ -131,3 +131,24 @@ python3 -m research.code_tasks --output evidence/serving/code-2.jsonl
 python3 -m research.format_review evidence/serving/format-1.jsonl evidence/serving/format-2.jsonl
 python3 -m unittest tests.test_code_tasks tests.test_format_review
 ```
+
+## Can Codex use tools and request a JSON schema at once?
+
+On this Magnitude worker both attempts with the CLI's schema option returned HTTP 400. The [pinned native bridge](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/templates/native/src/abi.cpp#L318-L325) explicitly rejects this combination. The pilot observed the status and the outgoing format hash. It stored no server error text. For this worker, keep the tool turn and schema-only turn separate, as in the [two-turn API check](tool-return.md). The normal Reflow Codex command does not pass a schema.
+
+[Failed development job](https://github.com/nazeeh111/Reflow/actions/runs/49243141880/job/151494342217) · [Design](../research/CODE.md#can-the-cli-request-a-structured-final-answer-and-still-use-tools) · [Ledger](../evidence/agent/structured-pilot.jsonl) · [Summary](../evidence/agent/structured-pilot-summary.json)
+
+One known development fixture ran under Codex 0.177.1 with Qwen3.5 4B Q4_K_M on a four-vCPU Xeon 6975P-C, with only loopback available. Both prompts requested the same three JSON fields. Only the second condition supplied a schema file. The common kernel snapshot took 178.64 seconds to prepare. All four attempts met the memory and wake limits. Each failed. The initial requests matched with the text controls removed. This is a feasibility check in fixed order.
+
+| Condition | First attempt | HTTP 200 / offered | Completed Responses | Task s | p95 queue ms | Peak RSS GiB | p99 wake ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prompt, cold | Timeout | 40/40 | 39 | 255.33 | 1.862 | 4.846 | 2.402 |
+| Prompt, warm | Timeout | 42/42 | 41 | 242.59 | 1.915 | 5.036 | 2.470 |
+| Schema, cold | Rejected | 0/1 | 0 | 11.46 | 0.787 | 3.318 | 0.886 |
+| Schema, warm | Rejected | 0/1 | 0 | 2.43 | 0.806 | 3.369 | 0.526 |
+
+The 240-second CLI timeout ended the prompt-only attempts. The cold clock also includes worker launch. Each timeout left a final call without a completion count. The harness discarded partial transcripts on timeout, so it could verify no command evidence in those two attempts. This cannot determine whether the CLI ran any commands before termination. The schema attempts produced invalid or failed CLI events. No reply earned credit. A successful HTTP status alone does not establish a completed response or successful task.
+
+```sh
+python3 -m research.structured_agent evidence/agent/structured-pilot.jsonl
+```
