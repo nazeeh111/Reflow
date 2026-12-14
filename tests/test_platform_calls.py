@@ -89,3 +89,28 @@ class Panel(unittest.TestCase):
         data[1]["seed"]=100
         with self.assertRaises(ValueError):
             p.grade(data)
+
+    def test_recovery_keeps_initial_seed_and_every_condition_except_revision(self):
+        setup=Path(__file__).resolve().parents[1]/"evidence/serving/platform-windows-b-setup.jsonl"
+        old,draw=map(p.strict_json,setup.read_bytes().splitlines())
+        cfg=dict(old["configuration"],revision="2"*40)
+        self.assertEqual(p.resume_seed(cfg),(p.file_hash(setup),draw["seed"]))
+        with self.assertRaises(ValueError):
+            p.resume_seed(dict(cfg,slots=2))
+
+    def test_wait_for_actual_bound_port_and_identity(self):
+        from tools.installed import announced_port
+        weights,worker="a"*64,"b"*64
+        ready=dict(host="127.0.0.1",port=43212,sha256=weights,worker_sha256=worker,session="test")
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/"service-start.json"
+            out.write_bytes(b"")
+            self.assertIsNone(announced_port(out,weights,worker))
+            out.write_bytes(b'{"port": 15')
+            self.assertIsNone(announced_port(out,weights,worker))
+            for change in (dict(port=0),dict(port=True),dict(sha256=worker),dict(host="0.0.0.0"),dict(session="")):
+                out.write_text(json.dumps(dict(ready,**change))+"\n")
+                with self.assertRaises(RuntimeError):
+                    announced_port(out,weights,worker)
+            out.write_text(json.dumps(ready)+"\n")
+            self.assertEqual(announced_port(out,weights,worker),(43212,"test"))

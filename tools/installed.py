@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 import os
 import re
-import socket
 import subprocess
 import sys
 import tempfile
@@ -117,6 +116,19 @@ def workload_options(launch, name, platform, portable=False):
     raise CapacityRefusal("insufficient measured memory or disk on this runner")
 
 
+def announced_port(path, weights, worker):
+    """Wait for the installed CLI to bind loopback before contacting it."""
+    raw = path.read_bytes()
+    if not raw.endswith(b"\n"):
+        return None
+    data = json.loads(raw)
+    port = data.get("port")
+    require(data.get("host")=="127.0.0.1" and type(port) is int and 0<port<=65535
+            and data.get("sha256")==weights and data.get("worker_sha256")==worker
+            and data.get("session"),"unexpected installed service announcement")
+    return port, data["session"]
+
+
 def verify_profile(launch, home, name, port, expected):
     """Recheck the stored file and exercise reversible setup after the worker exits."""
     info = json.loads(launch("list"))
@@ -200,9 +212,6 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
     # worker. Repeated full-file reads and long idle delays changed
     # available RAM between successful plans and the next admission.
     key = launch("key").strip()
-    with socket.socket() as finder:
-        finder.bind(("127.0.0.1", 0))
-        port = finder.getsockname()[1]
     plan, workload = workload_options(launch, name, sys.platform, portable)
     require(plan["engine"] == engine, "installer selected wrong worker")
     route = ["--portable"] if portable else []
@@ -226,20 +235,23 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
         options += ["--threads","2"]
     previous = log_identity(home)
     diagnostic = home / "launch-check.log"
-    with diagnostic.open("wb") as log:
-        worker = subprocess.Popen([*arguments,"serve",name,*workload,"--port",str(port),*options],
-                                  stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=log,
+    announcement = home / "service-start.json"
+    with diagnostic.open("wb") as log, announcement.open("wb") as output:
+        worker = subprocess.Popen([*arguments,"serve",name,*workload,"--port","0",*options],
+                                  stdin=subprocess.DEVNULL,stdout=output,stderr=log,
                                   env=dict(env,REFLOW_DIAGNOSTICS="1"),cwd=directory)
     try:
         if sys.platform=="darwin":
             print("Mac capacity at dispatch",engine,name,available_ram(),flush=True)
         due = time.monotonic() + (630 if engine == "magnitude" else 180)
         while worker.poll() is None and time.monotonic() < due:
-            try:
-                state = status_at(port, key)
+            notice = announced_port(announcement,plan["sha256"],cli_binary["sha256"])
+            if notice:
+                port,session = notice
+                state = status_at(port,key)
+                require(state.get("session")==session,"unexpected installed service session")
                 break
-            except OSError:
-                time.sleep(.3)
+            time.sleep(.3)
         else:
             print("Startup exit",worker.poll(),name,flush=True)
             reasons = startup_reason(home,previous)

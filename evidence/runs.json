@@ -215,6 +215,15 @@
     "outcome": "success",
     "artifact": "paired.jsonl"
   },
+  "serving/platform-windows-b-setup.jsonl": {
+    "sha256": "d7364fc32be4db3f7368c2c65a9c5a2d362fc2a2d873503a3096e31b66ed454c",
+    "records": 2,
+    "revision": "7936df7ac001e2258440de68d078898bd0b4a065",
+    "run": 49235023977,
+    "job": 151467722772,
+    "outcome": "failure",
+    "artifact": "platform-calls.jsonl"
+  },
   "serving/primed.jsonl": {
     "sha256": "d96679e07515edf8fc04adff1ff730dd01f14dff1c5d71bb15fe2052ac68c147",
     "records": 21,

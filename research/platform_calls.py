@@ -15,7 +15,7 @@ import time
 
 from reflow.client import post, status_at, strict_json
 from reflow.protocols import decode, PATHS, require
-from .measure import identity, Pulse, paired_interval, distribution
+from .measure import identity, Pulse, paired_interval, distribution, file_hash
 from . import package_calls as pilot
 
 WORKERS = {
@@ -115,13 +115,32 @@ class Resident:
                     max_gap_s=max((y-x for x,y in zip(times,times[1:])),default=None),issue=self.issue)
 
 
+def resume_seed(cfg):
+    """Resume a recorded startup failure. Never replace even one observed result."""
+    system = {"win32":"windows","darwin":"mac"}[cfg["system"]]
+    root=Path(__file__).resolve().parents[1]/"evidence"
+    key="serving/platform-"+system+"-"+cfg["panel"]+"-setup.jsonl"
+    meta=strict_json((root/"runs.json").read_bytes())[key]
+    require(meta["outcome"]=="failure" and meta["records"]==2
+            and file_hash(root/key)==meta["sha256"],"not an unstarted panel")
+    head,row=map(strict_json,(root/key).read_bytes().splitlines())
+    old=head["configuration"]
+    require(head["id"]==identity(old) and old["revision"]==meta["revision"] and
+            {k:v for k,v in cfg.items() if k not in ("revision","resumed")}==
+            {k:v for k,v in old.items() if k!="revision"},"different recovery conditions")
+    return meta["sha256"],row["seed"]
+
+
 class Run:
-    def __init__(self,path,panel):
+    def __init__(self,path,panel,recover=False):
         self.file=path.open("x",encoding="ascii",newline="\n")
         self.cfg=dict(SPEC,panel=panel,revision=os.environ["GITHUB_SHA"],system=sys.platform,
                       cpus=os.cpu_count(),worker=WORKERS[sys.platform],device="cpu")
+        if recover:
+            self.cfg["resumed"],seed=resume_seed(self.cfg)
         self.emit(dict(configuration=self.cfg,id=identity(self.cfg)))
-        seed=secrets.randbits(63)
+        if not recover:
+            seed=secrets.randbits(63)
         self.emit(dict(seed=seed))
         self.jobs=list(cases(seed,panel))
 
@@ -165,6 +184,8 @@ def grade(records):
     require(records[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in SPEC.items()) and
             cfg["worker"]==WORKERS[cfg["system"]] and cfg["device"]=="cpu" and
             re.fullmatch("[a-f0-9]{40}",cfg["revision"]),"changed configuration")
+    if "resumed" in cfg:
+        require((cfg["resumed"],records[1]["seed"])==resume_seed(cfg),"recovery changed the draw")
     jobs=list(cases(records[1]["seed"],cfg["panel"]))
     iterator=iter(records[2:])
     first=None
@@ -233,9 +254,10 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("ledger",type=Path)
     p.add_argument("--panel",choices=("a","b"))
+    p.add_argument("--recover", action="store_true")
     args=p.parse_args()
     if args.panel:
         require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("REFLOW_RUNNER_TYPE")=="github-hosted",
                 "only on disposable runners")
-        pilot.main(Run(args.ledger,args.panel))
+        pilot.main(Run(args.ledger,args.panel,args.recover))
     print(json.dumps(grade(list(map(strict_json,args.ledger.read_bytes().splitlines()))),indent=2,sort_keys=True))
