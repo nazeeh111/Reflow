@@ -199,6 +199,10 @@ class Advice(unittest.TestCase):
                 p=plan(portable=portable)
                 group=p["tool_observation"]
                 self.assertEqual(group["engine"],p["engine"])
+                self.assertIn("Linux",group["summary"])
+                if not portable:
+                    self.assertIn("Mac and Windows",group["summary"])
+                    self.assertTrue((root/group["platform_checks"]).is_file())
                 self.assertEqual((group["requests_per_job"],group["distinct_prompts"]),(18,11 if portable else 12))
                 for i,score in enumerate(group["first_pass"],1):
                     if portable:

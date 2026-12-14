@@ -12,6 +12,7 @@ python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence
 python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence/serving/frozen-summary.json
 python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
 python3 -m research.analyze evidence/mac/replay.jsonl
+python3 -m unittest tests.test_platform_calls tests.test_foreground tests.test_package_calls
 python3 -m unittest tests.test_provider tests.test_install_evidence tests.test_slots tests.test_ledger
 ```
 

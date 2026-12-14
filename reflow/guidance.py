@@ -42,11 +42,11 @@ def tool_observation(spec, work, device):
             or (work.context,work.concurrency,work.prefill)!=(4096,1,256)):
         return None
     if tested_tool_profile(spec,work,device):
-        return dict(summary="Magnitude passed both two-call panels with the required grammar.",
+        return dict(summary="Linux CPU passed both panels. Mac and Windows missed calls in early builds.",
                     engine="magnitude",first_pass=[18,18],requests_per_job=18,distinct_prompts=12,
-                    scope="Required two-call lookups in two CPU research builds. No speed or Codex claim.",
-                    source="docs/tool-instruction.md")
-    summary = "Portable CPU passed the two-call test. No Codex file trial."
+                    scope="Required two-call lookups in Linux CPU research builds. No speed or Codex claim.",
+                    source="docs/tool-instruction.md",platform_checks="docs/platform.md")
+    summary = "Portable CPU passed two-call checks on Linux. No Codex file trial."
     return dict(summary=summary,engine=spec["engine"],first_pass=[18,18],
                 requests_per_job=18,distinct_prompts=11,
                 scope="Required two-call lookups on two Linux CPU hosts. No speed or Codex claim.",

@@ -2,6 +2,8 @@
 
 [Read the results](../docs/validation.md) · [Reproduce a check](../docs/REPLAY.md) · [Source and digest index](runs.json) · [Mac controls](mac/summary.json)
 
+[Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available.
+
 [Full-context installer records](../docs/qualification.md) preserve the [Mac startup attempts](qualification/mac-startup.json), [rehearsal](qualification/rehearsal.json) and [paired cache and instruction diagnostics](qualification/probes.json). The [GGUF name receipts](loader.json) cover the first failed and subsequent successful offline verifications on CPU.
 
 [Installed application checks](installed.json) cover all three platforms in a separate [installer rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/48989646753). The file contains the measurement lines only. It excludes build diagnostics, file paths and network logs. Its installer digests identify that rehearsal. Use the release checksums for downloaded packages.
@@ -14,13 +16,13 @@ The [separate simulation](../docs/simulation.md) has its own [receipt](simulatio
 
 [Codex diagnosis](../research/CODE.md) retains two startup jobs with no calls and both later coding jobs with calls. One later job exited unsuccessfully because the grading evidence was incomplete. Each of the four logs retains all 32 offers. The [two fixed-worker trials](../docs/code-tasks.md#format-instructions-and-examples-on-a-fixed-worker) retain 64 more offers on distinct inputs, including a failed job.
 
-Each Linux file below comes from a separate public test job. Numbers in the last column count JSON lines, including configuration and control records. The job result is the workflow exit status. A successful measurement job can contain wrong answers or no deadline credits. Several agent jobs intentionally return failure on an incorrect answer. Keep all observations when regrading.
+Each log in the table comes from a separate public test job. Numbers in the last column count JSON lines, including configuration and control records. The job result is the workflow exit status. A successful measurement job can contain wrong answers or no deadline credits. Several agent jobs intentionally return failure on an incorrect answer. Keep all observations when regrading.
 
 The [publisher](../tools/report.py) emits numbered segments and a SHA-256 over the complete synthetic ledger. The index records that digest, the original filename and the Git revision. `python3 -m research.receipts --history` verifies the checked-in files and revision ancestry without contacting GitHub. It does not authenticate GitHub itself. For an external cross-check, compare the matching job's `LEDGER` line with the index while its logs are available. Artifact and log retention are finite.
 
 The [Mac library experiment](../docs/evidence.md#mac-cpu-controls) ran separately. It has no Actions receipt. See [the earlier clean clone](mac/clean-commit), [mixed replay](mac/clean-mixed.jsonl) and [multi-round measurements](mac/replay.jsonl). No local model weights or account configuration are included.
 
-| Linux observation | Revision | Job | JSON lines |
+| Hosted observation | Revision | Job | JSON lines |
 | --- | --- | --- | ---: |
 | [admission-4b.jsonl](serving/admission-4b.jsonl) | [e9a88180](https://github.com/nazeeh111/Reflow/commit/e9a881801a240ff0935ff7923cf450a539707c48) | [success](https://github.com/nazeeh111/Reflow/actions/runs/48954800294/job/150570182946) | 28 |
 | [admission-disabled.jsonl](serving/admission-disabled.jsonl) | [5397c367](https://github.com/nazeeh111/Reflow/commit/5397c3673ad0624716e56b659a4a85296fdfe417) | [success](https://github.com/nazeeh111/Reflow/actions/runs/48956705559/job/150576287439) | 53 |

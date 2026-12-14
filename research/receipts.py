@@ -1,4 +1,4 @@
-"""Verify every published Linux trial against the recorded CI digest offline."""
+"""Verify each indexed trial against the recorded CI digest offline."""
 import argparse
 import hashlib
 import json
