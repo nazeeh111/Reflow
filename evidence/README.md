@@ -2,6 +2,8 @@
 
 [Read the results](../docs/validation.md) · [Reproduce a check](../docs/REPLAY.md) · [Source and digest index](runs.json) · [Mac controls](mac/summary.json)
 
+[Full-context installer records](../docs/qualification.md) preserve the [Mac startup attempts](qualification/mac-startup.json), [rehearsal](qualification/rehearsal.json) and [paired cache and instruction diagnostics](qualification/probes.json). The [GGUF name receipts](loader.json) cover the first failed and subsequent successful offline verifications on CPU.
+
 [Installed application checks](installed.json) cover all three platforms in a separate [installer rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/48989646753). The file contains the measurement lines only. It excludes build diagnostics, file paths and network logs. Its installer digests identify that rehearsal. Use the release checksums for downloaded packages.
 
 A [second rehearsal](installer-rehearsal.json) retained the Mac Magnitude capacity refusal. Its digest matches [the staged installer report](https://github.com/nazeeh111/Reflow/actions/runs/49013357890/job/150760198916). The [six forecast observations](mac/admission.json) and their [individual job links](../docs/validation.md#mac-launch-uncertainty) explain the resulting uncertainty warning.

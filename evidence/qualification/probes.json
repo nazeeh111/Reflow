@@ -1,0 +1,1767 @@
+[
+  {
+    "revision": "14ea509f817e29608f718e5b977afa366541ba32",
+    "run": 49233019588,
+    "job": 151461181327,
+    "outcome": "failure",
+    "system": "macos-15",
+    "observations": [
+      "Preflight darwin qwen35-08b ['--context', '4096', '--concurrency', '1', '--prefill', '256', '--reserve-mib', '384'] likely needed 1815068416 available 3340533760 reasons []",
+      "Installed plan darwin qwen35-08b 1815068416 bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "Mac capacity at dispatch llama qwen35-08b 3328540672",
+      "Installed worker darwin qwen35-08b llama 32.953813542000006",
+      "Mixed suite darwin qwen35-08b 1",
+      "Installed diagnostic darwin qwen35-08b llama 0",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes darwin qwen35-08b f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435 []",
+      "Mixed suite darwin qwen35-08b 2",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes darwin qwen35-08b f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435 []",
+      "Mixed suite darwin qwen35-08b 3",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes darwin qwen35-08b f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435 []",
+      "Installed calibration qwen35-08b {'attempts': 2, 'correct': 2, 'p50_accepted_ms': 196.65887499999712, 'calibration_seconds': 0.3939669170000002}",
+      "Stored model and reversible profile verified llama qwen35-08b",
+      "Preflight darwin qwen35-08b ['--context', '4096', '--concurrency', '1', '--prefill', '256', '--reserve-mib', '384'] likely needed 2881327360 available 3655057408 reasons []",
+      "Installed plan darwin qwen35-08b 2881327360 bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "Mac capacity at dispatch magnitude qwen35-08b 3674324992",
+      "Installed worker darwin qwen35-08b magnitude 188.73708783399996",
+      "Installed interruption 0 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Mixed suite darwin qwen35-08b 1",
+      "Installed diagnostic darwin qwen35-08b magnitude 1",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes darwin qwen35-08b 104b7a79bd202573a1b48a1a6d0c39ea2f939ab941a8773a877b3328807451b1 [('messages', 'tools', 'ValueError', 'second lookup missing'), ('responses', 'tools', 'ValueError', 'second lookup missing'), ('chat', 'tools', 'ValueError', 'second lookup missing')]",
+      "RuntimeError: installed interoperability failure"
+    ],
+    "probes": [
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "before",
+        "startup_s": 188.73708783399996,
+        "system": "darwin",
+        "worker": "104b7a79bd202573a1b48a1a6d0c39ea2f939ab941a8773a877b3328807451b1"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "d3b66efa9f89984e054a2aea66daa3c53974a4e5b90e1d59d98a330f9336d4ad",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 6.051662582999995,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 8.065,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "313f21bd9c8b759d7ed149ed80a080963d98602fce67fb5f551cc55284e887bd",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 1.568436958999996,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.308,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "2dae17efe23cb81f43726b5010dc518388e01dc0f3a9d44a8a249d8e5ad41c55",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 2.3387599170000044,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.191,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "d2e9858126df8daeafcd500d9750a02dfd468b5d60977be6df597a454896cecb",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 6.404527250000001,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.311,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e2aa83c635fc723934ca9aa3b7c81eb751476dac532bce8e0f4aadac4083c6b3"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "5bfa8272134821968523ef63f65ed0a2742d33121a188c545639b37c93ba9233",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.621472833999974,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.648,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "fe6213ea404b01029299f2de80414181db145c3422309a3521b9f74435b1eded"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "64c0fec06dde70fc5aea60152de1e4e4c9099a4e0b0607dda4fa065d8d0b99cd",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.280343334000008,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.223,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "635aefaa6314ce6bb8fa50eb528d1f4607d213a88f99e50142aa0019ffc5da4b"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "32da260f967371b8bec40afd39c65af3b6a44d511603cb809d6de2d1625a10ca",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "ffd40584578e80d834a0e701bcf1f30437e964d59adc11b729def261e4d42b03",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.811750749999987,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.176,
+        "status": "complete",
+        "variant": "order",
+        "wire": "8292a7193e1e5cc039b9e20c0897dc36b34727d6eed86b9a8d7b77f319d669f0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "8167404fe7d1549651ff7bd37972425523b395cb7435b3c2e38d8901b7c365da",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "818d20bdce723d8bacd7b72c5c4e756796b1f48a58cf872654b8e629bb072ba8",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 7.291425082999979,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.771,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6d8c9aa6b7c95881fc5b0ad073cec0a48a3169a099ce4ae27fc35c6d72a70359"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "aaf3ab2497cac34a5edf2cd7fcccaa8870b8b5754f2bce3660ef5c03aca484b3",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "9ccc8286205300ba8a7a20f844511c52b790065abcb4510712498e6059a664ef",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.819817375000014,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.188,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6b824cc39cf77cc93f36b21fbff8670ec59531a4b17174dbf6c491cd0e628f86"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "dfdfdf60cdd1121889ff45766486ad23120a01008150514989b10c18e654633c",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "2ffd849944a805f29c0815337a684c795cc556224636e4a73aefbf492f34ae0a",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 5.569873167000026,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.444,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "24f1f38b585fd0385a4658c02650a195c9f4f751be7b21c1ac61f94b18d3ae31"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "7900d5946e499dc492d68978cadcec6c1c244c10418684d6cecd40c1d70e73bb",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "519edbe88e48c1f3fc0bbd4fe8b26cf83073b8865996192bc096c599101a44cf",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 8.283068666999952,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.252,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "75e326875f22b45066d072c37e9ad1a1db65ca759c229478c5d6aa2685262a2f"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "1a3a5e4d7af8acc40af6bf76f3d1cd93689ed8fd26e5668f31b0d78b19342d81",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "b8228df4fd2b0c78dedda38a39a6d4a237aa0790253997ffd809afe19c45a2a3",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 8.411011667000025,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.6,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "8178da7af4439b02a2419f5481a767e401c8b522279919d914d446a47b95c0a0"
+      },
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "after",
+        "startup_s": 188.73708783399996,
+        "system": "darwin",
+        "worker": "104b7a79bd202573a1b48a1a6d0c39ea2f939ab941a8773a877b3328807451b1"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "e8288ba72ed8fdcb47bc6db56d77edbf6c489c2b040caedc27823b51ecf74ee1",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 5.225427416000002,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.579,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "ebd4107a281c8dcd75b80c22f862aea74208910a79723347195bd17895a7b6e4",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 1.9567965420000064,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.632,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "608460cf48fbc62c6e9dfafadebf4d7e083bfb598e0b9b4edd21f8b8165132d4",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 1.8545079159999887,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.244,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "cb2f52f281f772fd99bf2ceba7174cccbbec93c25fec52d616c10291e1288c55",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 6.613052332999985,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.596,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "91ec547b4a66f0c1e6e8880bcc79e335a94badaedd69c5cb39388d7429e0f6be"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "48972f4c53cae881d98934cf09663e68f37e58b4420f0e25788daf2b144b8b9a",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 6.446981791999974,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 2.692,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "8e45ff8d99764a668cde6f5f2d4711b2c1ba0bb7485f76966cfbadd3b91cc84d"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "24ab831bc859d0d6c823437bdcf6bfbebebe2147ddbe15d58ba23297ab78893b",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 7.237600541999996,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 1.79,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e5662d7040bcf7eb97efd25cefb6233030c3e5694ad7673ff4161d381e267d4f"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "23553a6cc04bf78f2d3ea5d7e7330fde89b888775fecd87ef883583f250005f8",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "e48ccb674a51b17dcb0044eb387a186f6fc18cebd6ac64cb4bf35518cd8037f2",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 8.327459750000003,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.349,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e446d6953746e0b662ed21838fc7f59ddc7b9f28820430d4c47b278f8db775"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "45a2cbc9aa6b9dcf010faca56a77555a9ea49e5be51d243ffb49d0c9d7487a89",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "8cf27088905a5fe63be7992c2442f4dd92e3bcfae8d72cbfa5668038a91b6e2c",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.401904082999977,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.777,
+        "status": "complete",
+        "variant": "order",
+        "wire": "c5c638be151c5e5f56732d83a27e4a6051c85dad9113016e66d0600973328ff8"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "07e19efd3fd4c4c866a10ca3507b861d24911ddcd11219ac95f6bdd581b673b1",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "8144f2e7d15398cd4f2d1f927e780229e31b0235cbaf96c0802c5ef88dc39724",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 5.33251837499995,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.28,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e56eb41047c49b0903fee8e8af85057805a2ecfc6ab3476dbf555696f6fa79"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "a45efea2463a3160b2bfb5e50253b82a80c682a2420317da207cda5569c6b2fc",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "64998b6f22484e1597867350f0807815dc314da64ff41159fbc642660b344f94",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.002103250000005,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.7,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "2108c972994be79104d19c5825a0704ac5dd01563a5175d72639e28148fb4ef0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "08238613ebecf5bf4f2c8d981c2c7aeeedb5b3d12b726c35897fa6f67a6a366b",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "4af65860e5deff32ca1eb2b602c3f93fa499c64876ade932be2515373d0541bf",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.609544792000065,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 1.704,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "b7081f7938836b00bac090bb7c5519506f9c749bece0d73bae1de5ed85e2a364"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "ca420e48d5c3470cc220b3df0a27465be68395d0ee6e6d371c1b04ed89f92260",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "03482161c55c119548d130d838ed3015ef7a817a451fb82bfe54f2eb89573a07",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 5.761042166000038,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.763,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "44e8b6cf0707a20d6d1ee90077339d2de8cdd509d2fcdf2ac8d23575cbeba719"
+      }
+    ]
+  },
+  {
+    "revision": "14ea509f817e29608f718e5b977afa366541ba32",
+    "run": 49233019588,
+    "job": 151461181607,
+    "outcome": "success",
+    "system": "ubuntu-24.04",
+    "observations": [
+      "Preflight linux qwen35-08b ['--context', '4096', '--concurrency', '1'] likely needed 2888810240 available 15210119168 reasons []",
+      "Installed plan linux qwen35-08b 2888810240 bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "Installed worker linux qwen35-08b magnitude 170.917785665",
+      "Installed interruption 0 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Mixed suite linux qwen35-08b 1",
+      "Installed diagnostic linux qwen35-08b magnitude 0",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes linux qwen35-08b eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f []",
+      "Mixed suite linux qwen35-08b 2",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes linux qwen35-08b eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f []",
+      "Mixed suite linux qwen35-08b 3",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b messages tools",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b responses tools",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b chat tools",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes linux qwen35-08b eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f []",
+      "Installed calibration qwen35-08b {'attempts': 2, 'correct': 2, 'p50_accepted_ms': 189.22415099996215, 'calibration_seconds': 0.379139366000004}",
+      "Stored model and reversible profile verified magnitude qwen35-08b"
+    ],
+    "probes": [
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "before",
+        "startup_s": 170.917785665,
+        "system": "linux",
+        "worker": "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "4b0cbabb4b3df389ba369f9722427baab840ada6b8f3671a4127794bcd325199",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "a1f0e46725a2b4e0bc9d8b73d2b752b80eae690238158dad1eea9a7b7f350fdd",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.7592835069999637,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.187,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "fb177f5af09ad4b1ebda70d8fe7f12e0449eff6ce07e56bb452b4d7b0f9efe0b",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "2cb0c8dd92afe74a35ce6e1025afa349902468e48107ac7243e0d1c903360c90",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 1.5629849110000578,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.218,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "04a3b6c6e544f37979c416c373957d3de40fd3699881095d740866dd163bb986",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "db79ae0b03f21af46099f8473da0cde34030a70639f94613d9bd65a9ebf5d55c",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 1.5362429759999259,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.205,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "9c66995566c50a9a1e0afb2936300b3558711a706aa7582d464ced1f4778c3be",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "a598b7722317be72b7b99ce2b293f310bb898d35c7a8f6674c8630c5a7162db3",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.0901856469999984,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.141,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e2aa83c635fc723934ca9aa3b7c81eb751476dac532bce8e0f4aadac4083c6b3"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "8c0842bd396c7cdde2c82b8c2fcc85275ea615f6f500a28e7e377ee4595deac9",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "16503740bf5073cf64de6ea33b2170642d30a3294486c71e482745795deb14ef",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.0734419499999603,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.202,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "fe6213ea404b01029299f2de80414181db145c3422309a3521b9f74435b1eded"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "2bd8b785a27a3e2ccc7cfe5c1a3226e73ab0b964f586d1db4a1446866e1b957b",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "193e94816142898b2dfee9939d8e8b4f93805e715795db94ab8b87e8950af691",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.095691567000017,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.137,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "635aefaa6314ce6bb8fa50eb528d1f4607d213a88f99e50142aa0019ffc5da4b"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "d61c365a87b3b715fcc2cde33a0108e627ffa9a23dd67197849053384650fc4f",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "58ef8a24c065cc6ae54c0a94144f40d7ec90a6287cfa49fd6efaf3b967b9aa08",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.2066223570000147,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.164,
+        "status": "complete",
+        "variant": "order",
+        "wire": "8292a7193e1e5cc039b9e20c0897dc36b34727d6eed86b9a8d7b77f319d669f0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "3ed96487f84c4656b166ad1ada8c11953155bc1e04a12a6602483a3d196d7a15",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "913d70a23dff608c4e53b4cca3a9afc0d0e2be8d3a01264216e0c25b87821c00",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1391725309999856,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.194,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6d8c9aa6b7c95881fc5b0ad073cec0a48a3169a099ce4ae27fc35c6d72a70359"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "12058a4f19720c33fff941debcdfca03a68bb9ce750a94d4e9d0f21c67149c73",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "d24a2e102a012a8b7184d8c0e12661c63e3f4ff68a66ae918af58e94c91ca4f9",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.147986979999928,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.195,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6b824cc39cf77cc93f36b21fbff8670ec59531a4b17174dbf6c491cd0e628f86"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "799074ecd0dd93c1eab547a4e5b54c5f3f821387c8337503a06920eedd01fd6a",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "ebd24f65ec000e6852fe5b048a08baa54ae5a8dde8bf441ee1b020a9e62bd6a8",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1528853720000143,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.188,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "24f1f38b585fd0385a4658c02650a195c9f4f751be7b21c1ac61f94b18d3ae31"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "531c85d03855ca6a54312ab87a453b365fb370cc91d1f78c9ff615e8056c5306",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "9bb7bdb0ace7f74bed366430545b261f5596f6a40a27ab7e9288898e66beeee0",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1510938720000468,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.216,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "75e326875f22b45066d072c37e9ad1a1db65ca759c229478c5d6aa2685262a2f"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "9e0bafac2210dead901d88b9b2f8831013d252f03d2182ca04ea8a065e797440",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "09d0f45d9339147c697981fd6d60e8a9e46219a9f1aaaabe6ede6d61bb847428",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1384215990000257,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.193,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "8178da7af4439b02a2419f5481a767e401c8b522279919d914d446a47b95c0a0"
+      },
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "after",
+        "startup_s": 170.917785665,
+        "system": "linux",
+        "worker": "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "ecf5c62383e78bb6a355060fc146fb67fecde83e59978486a7225ca18410e362",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "75d8c3b85ed4797f1514478c7a014254193f49be58d9b4b4331970f981691898",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1130643410000403,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.198,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "95b1843658c8014c53d7af82ca3d3e774233f909fbc480cba47cd708bbdb9d1a",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "7d2df61edd02735a6f7d9f5ea2b73d5e0030871f0ddc0a417575a8180c57b036",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 1.5554737859999932,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.236,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "6bd2f863f66ffd065ca498f1a9bbfdeb773573d8186cb814c33ec977df574f73",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "f4c066604018d5a45b2ecfc88d2b2ccd2f3ad37146055615c118285a90338c25",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 1.5504666289999705,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.146,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "747262ca2ef82f10fd138c8d9b870388c19005c4d15d171bbbffc88105276e5b",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "105e6cfa3d27f5814ee2515cef741343b4f3f59db55ccd73738400c7843e24f9",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1234365740000385,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.144,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "91ec547b4a66f0c1e6e8880bcc79e335a94badaedd69c5cb39388d7429e0f6be"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "fd56f6f4cbb5fc6c12d97ce1824e1029022225a8f65bdca742e041f05c80e299",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "44dd3f79d62830c9e4075a2dab4ff6d7ceb6d735be752207c85a936f58dacc35",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1123301149999634,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.217,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "8e45ff8d99764a668cde6f5f2d4711b2c1ba0bb7485f76966cfbadd3b91cc84d"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "0f5fc9371d9c151ab726c1efe41ff0d2477d08c090f28581868de0bdb6a1f33e",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "e07c6ed158b81ad202581b6ea4a9e2fbfeb09c83fc8a5401ae9aa0fff92999dd",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1210941329999287,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.209,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e5662d7040bcf7eb97efd25cefb6233030c3e5694ad7673ff4161d381e267d4f"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "816ec95c255bf332a95975789ebde9d987727980c69859969794fa5ea23ca2f1",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "e1ef471d777bfbea802f3603dc673df5e4e0224e3e42fda2c31477ab26e13cc1",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.156882557000017,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.147,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e446d6953746e0b662ed21838fc7f59ddc7b9f28820430d4c47b278f8db775"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "adecfef25ca722a90087743f44100082917a1e830c6633dfec9eef965eee2d80",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "85e5f8d3045d30ff6309c11a5456c756952a1f61e3123fd7b6cf7fc616cb5ea6",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.15009541500001,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.207,
+        "status": "complete",
+        "variant": "order",
+        "wire": "c5c638be151c5e5f56732d83a27e4a6051c85dad9113016e66d0600973328ff8"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "aeeac69ee1f9823fd38aa2588050034c7962fc08951ac2bbf9c4c1c30f489ad2",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "8244ebf85b972b00262ad9002d1f3f53308e67c83377cf387cd8f3af81235e0b",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1477565409999215,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.141,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e56eb41047c49b0903fee8e8af85057805a2ecfc6ab3476dbf555696f6fa79"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "b4c745f6452050e4f02d47122598d0c56121f41c1b2f6036cc4d602b83c9719a",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "5ef40b1fe2c9676cd039daede894865793884212f0785a8688f9a5faa2b7305b",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.1397223089999216,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.163,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "2108c972994be79104d19c5825a0704ac5dd01563a5175d72639e28148fb4ef0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "acb48f0fd985d42b42731bc9dd4d363e7e47a7fff4dc866386273bf141f1ffa4",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "3419a6d7516d7b06d822a28670bb6dc9efdc83f869caea4fb82fba47e523e247",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.169080010000016,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.23,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "b7081f7938836b00bac090bb7c5519506f9c749bece0d73bae1de5ed85e2a364"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "101b5375a94a2cfd35b647fb11be5faeb04a5a7f7c6dfc8d81d48efc07038c59",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "3ec10f9f8229eb0e1ed2cacb4220d9861014cbe72a144d44f9d4f15af83ffa5d",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 2.152826217999973,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.188,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "44e8b6cf0707a20d6d1ee90077339d2de8cdd509d2fcdf2ac8d23575cbeba719"
+      }
+    ]
+  },
+  {
+    "revision": "14ea509f817e29608f718e5b977afa366541ba32",
+    "run": 49233019588,
+    "job": 151461181667,
+    "outcome": "failure",
+    "system": "windows-2025",
+    "observations": [
+      "Preflight win32 qwen35-08b ['--context', '4096', '--concurrency', '1'] likely needed 2888810240 available 14321254400 reasons []",
+      "Installed plan win32 qwen35-08b 2888810240 bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "Installed worker win32 qwen35-08b magnitude 106.31911160000004",
+      "Installed interruption 0 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 prefill {'prefill': 256, 'prompt': 2017} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84', 'completion_tokens': 10, 'prompt_tokens': 221}",
+      "Mixed suite win32 qwen35-08b 1",
+      "Installed diagnostic win32 qwen35-08b magnitude 1",
+      "Installed pass qwen35-08b chat text",
+      "Installed pass qwen35-08b responses schema",
+      "Installed pass qwen35-08b chat schema",
+      "Installed pass qwen35-08b messages text",
+      "Installed pass qwen35-08b responses text",
+      "Installed pass qwen35-08b messages schema",
+      "Installed pass qwen35-08b chat cancel",
+      "Installed pass qwen35-08b responses cancel",
+      "Installed pass qwen35-08b messages cancel",
+      "Installed outcomes win32 qwen35-08b 0b8dd11ccb559c30306d98c77e1970d9815b7017b6ebec4794578beac2875e6a [('messages', 'tools', 'ValueError', 'second lookup missing'), ('responses', 'tools', 'ValueError', 'second lookup missing'), ('chat', 'tools', 'ValueError', 'second lookup missing')]",
+      "RuntimeError: installed interoperability failure"
+    ],
+    "probes": [
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "before",
+        "startup_s": 106.31911160000004,
+        "system": "win32",
+        "worker": "0b8dd11ccb559c30306d98c77e1970d9815b7017b6ebec4794578beac2875e6a"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "a4ef3087e927c85acd3389430fed4743a72d4e672c103dc0136272a49ad64678",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 5.257404500000007,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.24,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "886c15ceec8c1df49bd401c3f5074cf34e07bea962783be1409623d74462ed25",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 2.099430899999959,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.245,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "c749d5b2f75103f267ba5e73e34cd67a90b894738d79de27bda449dd41ce4858",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 2.1139388999999937,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.223,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "70b7a262d2e96c6f8909782c57935296fc93d58b8b42163d0e0d64efbee1e83a",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.431945999999982,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.187,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e2aa83c635fc723934ca9aa3b7c81eb751476dac532bce8e0f4aadac4083c6b3"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "2c7d7a75d803f3c626deb7488d106bd0117d3361414d454136454ceef6965bc7",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.457461599999988,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.253,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "fe6213ea404b01029299f2de80414181db145c3422309a3521b9f74435b1eded"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "ca5a650794d988e897f73d60bc1a957543f49c4697ecf0e70c6500b4b30b1e2d",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.405381599999998,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "before",
+        "queue_ms": 0.186,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "635aefaa6314ce6bb8fa50eb528d1f4607d213a88f99e50142aa0019ffc5da4b"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "5058b70bc34101a08912dd8cc12e509895421c557adf45238cc423eed9c23e11",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "942f284a58c016f36f0265822c722e67f732e5c1fd2b2f7fc361952b75cbf906",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.762676199999987,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.238,
+        "status": "complete",
+        "variant": "order",
+        "wire": "8292a7193e1e5cc039b9e20c0897dc36b34727d6eed86b9a8d7b77f319d669f0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "019db21b6075381cc41807d436e7869a42f09b836a5da54c38b2f9fb2ada6d1b",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "cd7ad6e6b29d2732627b6a5ed3b9d526a072b760a536f157252b727d25d9627f",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.840328400000033,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.221,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6d8c9aa6b7c95881fc5b0ad073cec0a48a3169a099ce4ae27fc35c6d72a70359"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "0198c29869c7086073782e8e8370f256d0aa0b67a992a50bb5ca40d1dca4c873",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "78c6af0b7fb1b1f40e5547d206655a7235b9c5afdfa57db3c48ac1f663ca8b57",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.802834800000028,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.188,
+        "status": "complete",
+        "variant": "order",
+        "wire": "6b824cc39cf77cc93f36b21fbff8670ec59531a4b17174dbf6c491cd0e628f86"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "574c17ac17477c1a8ffd8aebe90670785ffd59264206775916198adda49cf8a8",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "323af7b9b5ea410dcc64357fad2b207118eaede8ad8cc603545ed20ec2c38087",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.706069500000012,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.192,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "24f1f38b585fd0385a4658c02650a195c9f4f751be7b21c1ac61f94b18d3ae31"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "8a81cab9c24bb14191bd9785dcf13cf28d7cdd90535e553ca5d6d14e76be3d33",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "ce39656de51246cd7a3e3d4e06ce434339cf8f8ca31105caee7540b1e112edd4",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.674546799999973,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.236,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "75e326875f22b45066d072c37e9ad1a1db65ca759c229478c5d6aa2685262a2f"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "eed100b1266b61f6afbf1cfd8902cec4414562fad17de1ac6fd2531e9d42ab30",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "b1c0afe8f92ea5a3406a713fff7501a849b4711c23331f93597bf74aaa131f3a",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.6328437000000235,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "before",
+        "queue_ms": 0.192,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "8178da7af4439b02a2419f5481a767e401c8b522279919d914d446a47b95c0a0"
+      },
+      {
+        "build": 49231661688,
+        "model": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "phase": "after",
+        "startup_s": 106.31911160000004,
+        "system": "win32",
+        "worker": "0b8dd11ccb559c30306d98c77e1970d9815b7017b6ebec4794578beac2875e6a"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "1a032d85a1021c868adf3e3b56cffb5cf2c017a30c8b5be77e58d97db0203a35",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.448010899999986,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.181,
+        "status": "complete",
+        "variant": "original",
+        "wire": "bdf681238c038eaae34f2c9eaef019b278f6b9e8ad94f21ca140a24a1b3cb8f7"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "595cac7c1461f1398ac9f25a0c54a0af9bd28fa44d7fb42dc246f6e0943513c7",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 2.1537729000000354,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 17.729,
+        "status": "complete",
+        "variant": "original",
+        "wire": "9aab09acd0bb3fa1e094e2c20681d7946993c894cc4bc5a2713e591043f801d9"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "d5736cf2ed1459b00441559951705f6aa5ec63e6d7e4f6d9e6901e00f6275919",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 2.133113900000012,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.187,
+        "status": "complete",
+        "variant": "original",
+        "wire": "980b78f6c2eb6a7ae7bc6aa6585fe1956c664200200b2c6674d525bee9a9b73e"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "afbdc106cb35a761f757de8e3a5f19b47ec67f254783c35718643ea5e5b6d760",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.426909200000011,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.183,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "91ec547b4a66f0c1e6e8880bcc79e335a94badaedd69c5cb39388d7429e0f6be"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "adcee28cfeac5108e5b5c1376cf383206bcf2c7fb161bd3cdb2a379b5bc361c1",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.5360666000000265,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.246,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "8e45ff8d99764a668cde6f5f2d4711b2c1ba0bb7485f76966cfbadd3b91cc84d"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "5b0c6d346e1419f43364665112def5efa82c7265dc2cce971449d156d8ad631c",
+            "lookup": true,
+            "n": 4
+          }
+        ],
+        "elapsed_s": 4.4986129999999775,
+        "http_status": 200,
+        "ordered": false,
+        "phase": "after",
+        "queue_ms": 0.2,
+        "status": "complete",
+        "variant": "isolated",
+        "wire": "e5662d7040bcf7eb97efd25cefb6233030c3e5694ad7673ff4161d381e267d4f"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "b2723229afe17e6406b21fd44f9df5962300a2b29d5b3181e211f966b1c179ba",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "d858f0fb33f4e4640abaaa798d0b7b226b7b077bb073fbac39394f9ff05d6038",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.830727000000024,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.189,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e446d6953746e0b662ed21838fc7f59ddc7b9f28820430d4c47b278f8db775"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "e2084ea04d7c0a5671720463c13496a10dae9989f9f61a0464bc48c1d3850d49",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "9b30803ae9cd20ce4bcc074c3c41eb3ce2f03063125cd443676d814d0dd984fe",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.783698700000002,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.233,
+        "status": "complete",
+        "variant": "order",
+        "wire": "c5c638be151c5e5f56732d83a27e4a6051c85dad9113016e66d0600973328ff8"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "d895ffa97eda1a5d46d98b819680f93f7881d1135a2c57e31b58204b9e576b88",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "a6528ac0a21c9976e6d8a88058e2e16f22b10525600f13359ed3def3ede2bc72",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.827421800000025,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.199,
+        "status": "complete",
+        "variant": "order",
+        "wire": "45e56eb41047c49b0903fee8e8af85057805a2ecfc6ab3476dbf555696f6fa79"
+      },
+      {
+        "api": "chat",
+        "calls": [
+          {
+            "id_hash": "bd2d2363990bf9662b79b506a7bf120d3dfb70220c67e66fefc8ac33d4a7386e",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "bb46e947f71aeb4f38ddcdf55db4fe43baa79c16f2998b11611e41bab7bb7d8f",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.8268631000000255,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.201,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "2108c972994be79104d19c5825a0704ac5dd01563a5175d72639e28148fb4ef0"
+      },
+      {
+        "api": "responses",
+        "calls": [
+          {
+            "id_hash": "e838e28ba704b8a0cb1f674caffcd26c95ba8edf91806b1eb37cfb23d6a53eee",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "3385887429e82de2a85ad1a9d33c026c3874e38333d545fe86493629fe59e46a",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.742728200000045,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.263,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "b7081f7938836b00bac090bb7c5519506f9c749bece0d73bae1de5ed85e2a364"
+      },
+      {
+        "api": "messages",
+        "calls": [
+          {
+            "id_hash": "16492bc7f81caf1a0d928f273318580ee7779e83606f0dbbc672e0c1f5cb0a4d",
+            "lookup": true,
+            "n": 4
+          },
+          {
+            "id_hash": "5e2534934cd45df084b97b3b1a6f026df721b562a28fe4d265fd35afef3b84af",
+            "lookup": true,
+            "n": 7
+          }
+        ],
+        "elapsed_s": 6.72967460000001,
+        "http_status": 200,
+        "ordered": true,
+        "phase": "after",
+        "queue_ms": 0.216,
+        "status": "complete",
+        "variant": "repeat",
+        "wire": "44e8b6cf0707a20d6d1ee90077339d2de8cdd509d2fcdf2ac8d23575cbeba719"
+      }
+    ]
+  }
+]

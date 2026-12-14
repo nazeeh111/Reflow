@@ -89,6 +89,8 @@ The [two-turn compatibility test](tool-return.md) sent two different synthetic r
 
 ## Installed applications
 
+The [full-context installation report](qualification.md) includes two memory refusals and the first 4,096-token rehearsal. With the same 0.8B file the Linux package passed its mixed tool checks. The Mac and Windows packages each stopped after three missing second calls. The result persisted with separate cache partitions and before cancellation. See the release checks for outcomes on the downloaded version.
+
 The historical rehearsals below predate the 4,096-token instruction change. For the downloaded revision use the release's `CHECKS.json`. Both 0.8B workers must now complete three rounds at 4,096 tokens on every OS. A capacity refusal stops qualification.
 
 [Build](https://github.com/nazeeh111/Reflow/actions/runs/48989446377) · [Installation run](https://github.com/nazeeh111/Reflow/actions/runs/48989646753) · [Recorded checks](../evidence/installed.json) · [Recount](../tests/test_install_evidence.py)

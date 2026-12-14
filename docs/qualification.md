@@ -1,0 +1,44 @@
+# What blocked the first installation rehearsal?
+
+[Build](https://github.com/nazeeh111/Reflow/actions/runs/49231661688) · [Rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/49232036397) · [Observed installer checks](../evidence/qualification/rehearsal.json) · [Recount tests](../tests/test_package_calls.py)
+
+Three packages built from [77db98b7](https://github.com/nazeeh111/Reflow/commit/77db98b7407182b5fec3b7bcaaf3d5dce38b1f4d) each passed 234 Python tests. The [Linux native compilation](https://github.com/nazeeh111/Reflow/actions/runs/49218896542/job/151415677145) also passed the patched worker's 122 scheduler and 109 serving tests. The installation jobs then used the actual packages with real weights. A release requires three complete mixed passes per route on each system.
+
+| Job | Passed | Wrong | Not reached | Additional prefill and decode checks |
+| --- | ---: | ---: | ---: | ---: |
+| [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49232036397/job/151458129602) | 108 | 0 | 0 | 6/6 |
+| [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49232036397/job/151458129635) | 45 | 3 | 60 | 6/6 |
+| [Apple Silicon](https://github.com/nazeeh111/Reflow/actions/runs/49232036397/job/151458129668) | 45 | 3 | 60 | 6/6 |
+
+**198 of the planned 324 checks passed.** Windows and macOS each stopped after the first Magnitude round. The model returned only the first requested lookup on Chat Completions, Responses and Messages. In each failed round, text, JSON and the three independent cancellations passed. The six additional checks per platform observed partial prefill or active decode and matched subsequent output to a reference in another prompt-cache partition. They are a separate set of 18. The publication step was skipped.
+
+## Memory at the Mac worker transition
+
+The [standard Apple Silicon runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) has 7 GB of memory. The [earlier small-context tests](validation.md#mac-launch-uncertainty) could miss the behavior of the measured 4,096-token profile. Both 0.8B workers now require that context, one slot and a 256-token prefill. The hosted Mac test also uses a 384 MiB system reserve and two CPU threads on Magnitude. The product's extra 256 MiB uncertainty check remains active.
+
+| Standalone package check | Available at Magnitude plan | Available near dispatch | First outcome |
+| --- | ---: | ---: | --- |
+| [Initial](https://github.com/nazeeh111/Reflow/actions/runs/49228506053/job/151446593590) | 3,671,949,312 B | Unknown | Application refused startup |
+| [Wait for headroom](https://github.com/nazeeh111/Reflow/actions/runs/49230133096/job/151451886224) | 3,633,676,288 B | 3,544,317,952 B at first check | Timed out before launch |
+| [Start promptly](https://github.com/nazeeh111/Reflow/actions/runs/49231193729/job/151455306807) | 3,700,637,696 B | 3,719,512,064 B | Started, missed second calls |
+| [Rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/49232036397/job/151458129668) | 3,613,966,336 B | 3,637,936,128 B | Started, missed second calls |
+
+The threshold was 3,552,416,000 bytes including reserve and margin. The [standalone logs](../evidence/qualification/mac-startup.json) retain the first capacity refusals. The first worker's diagnostics were stale when the app refused its successor before launching it. The test now checks whether the log belongs to the current launch. All 60 readings over 120.65 seconds in the next run fell below the threshold. Waiting did not recover enough memory.
+
+The installer test now keeps the plan close to startup, verifies the existing model inside the server and repeats the model listing and reversible profile checks after the worker stops. No admission threshold changed. These observations come from separate runner sessions. They do not isolate the effect of each file read or establish reliable capacity for other machines.
+
+## Did cancelling a request cause the missing call?
+
+The same omission already occurred **before the first interruption** on Mac and Windows. Giving each request a separate prompt-cache partition did not restore the missing call. Each of two general system instructions did. Linux returned both calls throughout. All 72 diagnostic streams completed, including those with the missing second lookup. This result weakens the cancellation hypothesis for this prompt. It cannot establish numerical equivalence of arbitrary cache states.
+
+The [diagnostic](https://github.com/nazeeh111/Reflow/commit/14ea509f817e29608f718e5b977afa366541ba32) checked the installer digests against the original build. Each column contains one request per API before the six additional interruption checks and another after. The question, model, tool declaration and mandatory choice were unchanged. Each system-instruction variant used its own cache partition.
+
+| Platform | Original request | Separate cache partition | Explicit order | Repeated use permitted |
+| --- | ---: | ---: | ---: | ---: |
+| [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49233019588/job/151461181607) | 6/6 | 6/6 | 6/6 | 6/6 |
+| [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49233019588/job/151461181667) | 0/6 | 0/6 | 6/6 | 6/6 |
+| [Apple Silicon](https://github.com/nazeeh111/Reflow/actions/runs/49233019588/job/151461181327) | 0/6 | 0/6 | 6/6 | 6/6 |
+
+[Raw observations](../evidence/qualification/probes.json) · [Prompt variants](../research/package_calls.py) · [Prospective comparison](../research/PLATFORM.md)
+
+The first variant that restored the pair asked for all requested calls in the same response, in order. The other allowed repeated use of a function. Neither named a tool, a number, or an answer. These observations concern one familiar prompt in fixed order. The original mixed checks still failed on Windows and macOS. The two successful variants received no installer credit. The different results across builds do not identify a hardware or kernel cause.
