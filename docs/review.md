@@ -191,3 +191,11 @@ A fresh AI reviewer reproduced the two [CPU prefill comparisons](prefill.md) fro
 Before the [next trial](../research/PREFILL.md#one-wave-per-step), the reviewer demonstrated that impossible monitor counts, a blank call ID and Boolean token counts could pass a positive fixture. The replay now rejects those cases, counts the gaps between RSS samples, and bounds completed wakeups. A failed initial integrity check leaves an explicit plan for all six draws, 36 launches and 576 unstarted requests. A test verifies that no draw takes place and no latency is assigned.
 
 Review packet `46aeed32f8c20070eb4afcab974101ccd4e501a4c29d5761ad389c51ffbfe321` and checked revision `e344b04cb3f03792b397681cae71adbb1e55e37a9f8879d08f15c94427cd5f92`.
+
+## Six Ubuntu installations
+
+A fresh AI reviewer matched all [six Linux summaries](host-calls.md) and regenerated 2,736 request hashes. The reader reproduced all 78 monitoring rounds and all 108 interruption outcomes across the three launches per host. Each 9V45 panel recovered 21 correct answers and missed 33 of 36 one-digit pairs. Only the two 9V45 assignments met the predeclared target rule. The Ubuntu installation check remains failed.
+
+The reader could swap two job numbers, change an installed weight hash or remove pass and interruption evidence without changing the original decision. Replay now checks all six independent job receipts and reconstructs each actual attempted round through the original stopping point. The negative tests reject each alteration. The recorded inputs still yield the same decision.
+
+Review packet `c9b094bd365aedcf9bdad0b791b9e6c254728b925d78bca27f1257d20e8c5e73` and verified revision `62067d2c417087eef41a24e58a8a2452ebeb9b46b1438001f2dc1809d1f4f3fa`.

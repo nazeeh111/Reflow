@@ -39,3 +39,5 @@ do
 done
 python3 -m unittest tests.test_linux_startup
 ```
+
+The [six-host comparison](host-calls.md) repeated the installation check on six more assignments. All 864 native and gateway probes reached their intended routes.

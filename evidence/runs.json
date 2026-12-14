@@ -197,6 +197,60 @@
     "outcome": "success",
     "artifact": "paired.jsonl"
   },
+  "serving/host-calls-a.jsonl": {
+    "sha256": "50cf8f461d66d5e99a96ff871dea3766a19cd62cc6b082745d191ee2f811bed9",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619823005,
+    "outcome": "success",
+    "artifact": "host-calls.jsonl"
+  },
+  "serving/host-calls-b.jsonl": {
+    "sha256": "69f86c679c5390af06f75749224c3cb64fbabf1ae74a603a488722d1330f8e9e",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619822962,
+    "outcome": "success",
+    "artifact": "host-calls.jsonl"
+  },
+  "serving/host-calls-c.jsonl": {
+    "sha256": "0749c08a266a96896dd9ccaf9144d39653f3861b44dea6cf546343ebbcfd5596",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619822979,
+    "outcome": "success",
+    "artifact": "host-calls.jsonl"
+  },
+  "serving/host-calls-d.jsonl": {
+    "sha256": "0a75503b80a9b9e3c70b4b594a8ede58e28c34d29911c9eafe15e77e079b8d36",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619822993,
+    "outcome": "failure",
+    "artifact": "host-calls.jsonl"
+  },
+  "serving/host-calls-e.jsonl": {
+    "sha256": "8b29c014b0e37190b5461d98f8b743d364eeee8c860b86a4856adcf8a4c85876",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619822977,
+    "outcome": "failure",
+    "artifact": "host-calls.jsonl"
+  },
+  "serving/host-calls-f.jsonl": {
+    "sha256": "242b2e159f93ceaff7a7c5b20302f7eb1fe3c396ad7c3de7773868893bccf934",
+    "records": 480,
+    "revision": "9520b8f52c85b6ccd16080866b4a15809704f8b7",
+    "run": 49279542249,
+    "job": 151619822926,
+    "outcome": "failure",
+    "artifact": "host-calls.jsonl"
+  },
   "agent/llama-guided.jsonl": {
     "sha256": "39d360d878f6f7c7b997d95bd5e900461b049640d46a0699656c5df548d326c9",
     "records": 19,

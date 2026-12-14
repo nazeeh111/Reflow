@@ -17,7 +17,7 @@ import time
 from reflow.client import status_at, strict_json
 from reflow.engine import executable
 from reflow.guidance import repeat_turn
-from reflow.models import digest, Library, private_dir
+from reflow.models import CATALOG, digest, Library, private_dir
 from reflow.protocols import PATHS, require
 from reflow.server import Gateway, MAX_HEADER, route
 from tools.installed import interruption_checks
@@ -215,9 +215,46 @@ def record_digest(data):
                                     +"\n").encode("ascii") for row in data)).hexdigest()
 
 
-def verify_jobs(sets,manifest):
+def check_install(lines,passed,worker):
+    """Reconstruct the original DEB check, including the last partial round."""
+    portable="8b51ab300d8da265f9bf6c19f388330a7d965873b411f01bef21f07890e2139a"
+    # This fixed build emitted these reference and boundary fields in that order.
+    ref=dict(sha256="e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84",
+             completion_tokens=10,prompt_tokens=221)
+    points=[("prefill",dict(prefill=256,prompt=2017)),("decode",dict(visible_chunks=2))]
+    expected=[f"Installed interruption {i} {phase} {point} {ref}"
+              for i in range(3) for phase,point in points]
+    events=iter(x for x in lines if x.startswith(("Installed plan ","Mixed suite ",
+                "Installed outcomes ","Installed interruption ","Installed pass ")))
+    def take(message):
+        require(next(events,None)==message,"changed installed check")
+    for model,needs,binary in [("qwen3-06b",1730519040,portable),(MODEL,2888810240,worker),
+                               (MODEL,1807585536,portable)]:
+        take(f"Installed plan linux {model} {needs} "+CATALOG[model]["sha256"])
+        if binary==worker:
+            for line in expected:
+                take(line)
+        for index in range(1,4):
+            take(f"Mixed suite linux {model} {index}")
+            missed=binary==worker and not passed
+            probes=[f"Installed pass {model} {api} {check}" for api in PATHS
+                    for check in ("text","schema","cancel","tools") if not (missed and check=="tools")]
+            require(Counter(next(events,None) for _ in probes)==Counter(probes),"changed installed passes")
+            errors=[(api,"tools","ValueError","second lookup missing")
+                    for api in ("messages","responses","chat")] if missed else []
+            take(f"Installed outcomes linux {model} {binary} {errors}")
+            if missed:
+                break
+        if binary==worker and not passed:
+            break
+    require(next(events,None) is None,"extra installed outcomes")
+
+
+def verify_jobs(sets,manifest,receipts=None):
     """Bind eligibility to the original six assignments, including installation failures."""
     run,revision=manifest["run"],manifest["revision"]
+    if receipts is None:
+        receipts=strict_json((repeat.ROOT/"runs.json").read_bytes())
     jobs=manifest["jobs"]
     require(len(jobs)==len(HOSTS) and {j["assignment"] for j in jobs}==set(HOSTS)
             and manifest["attempt"]==1 and type(run) is int and run>0
@@ -228,6 +265,10 @@ def verify_jobs(sets,manifest):
     for data in sets:
         cfg=data[0]["configuration"]
         [job]=[j for j in jobs if j["assignment"]==cfg["panel"]]
+        receipt=receipts.get("serving/host-calls-"+"abcdef"[cfg["panel"]-1]+".jsonl")
+        require(receipt==dict(job=job["id"],run=run,revision=revision,artifact="host-calls.jsonl",
+                             records=len(data),outcome=job["conclusion"],sha256=job["ledger_sha256"]),
+                "unmatched original job receipt")
         require(job["run"]==run==cfg["run"] and job["revision"]==revision==cfg["revision"]
                 and job["ledger_sha256"]==record_digest(data) and manifest["seed"]==str(data[1]["seed"]),
                 "unmatched run, draw, ledger or revision")
@@ -241,23 +282,19 @@ def verify_jobs(sets,manifest):
                 and cpu==job["cpu"] and cpu["cpu"]==cfg["hardware"] and cpu["worker"]==cfg["worker"]
                 and cpu["available"]==cfg["available"] and cpu["tuning_seconds"]==2 and cpu["threads"] is None,
                 "installed worker or hardware mismatch")
-        passes=sum(x.startswith("Installed pass ") for x in lines)
-        interruptions=sum(x.startswith("Installed interruption ") for x in lines)
-        require(interruptions==6,"original cancellation coverage missing")
+        check_install(lines,prior=="success",cfg["worker"])
         if prior=="success":
-            require(passes==108 and "Verified Reflow-0.1.0-native-linux-amd64.deb "+SPEC["installer"] in lines,
+            require("Verified Reflow-0.1.0-native-linux-amd64.deb "+SPEC["installer"] in lines,
                     "original installation check incomplete")
         else:
-            require(any(x.startswith("Installed outcomes linux "+MODEL+" "+cfg["worker"]+" ")
-                        and "second lookup missing" in x for x in lines)
-                    and "RuntimeError: installed interoperability failure" in lines,
+            require("RuntimeError: installed interoperability failure" in lines,
                     "failure outside original interoperability check")
 
 
-def compare(sets,manifest):
+def compare(sets,manifest,*,receipts=None):
     require(len(sets)==len(HOSTS) and {d[0]["configuration"]["panel"] for d in sets}==set(HOSTS),
             "missing or duplicate assignment")
-    verify_jobs(sets,manifest)
+    verify_jobs(sets,manifest,receipts)
     reports=list(map(grade,sets))
     target=[r for r in reports if r["target"]]
     inputs={(r["offer"]["function"],tuple(r["offer"]["expected"])) for d in sets for r in d if "offer" in r}

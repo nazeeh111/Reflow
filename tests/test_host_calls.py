@@ -64,7 +64,50 @@ def manifest(sets):
                 seed=str(sets[0][1]["seed"]))
 
 
+def synthetic_compare(sets,meta):
+    receipts={"serving/host-calls-"+"abcdef"[j["assignment"]-1]+".jsonl":
+        dict(job=j["id"],run=j["run"],revision=j["revision"],artifact="host-calls.jsonl",
+             records=480,outcome=j["conclusion"],sha256=j["ledger_sha256"])
+        for j in manifest(sets)["jobs"]}
+    return h.compare(sets,meta,receipts=receipts)
+
+
 class HostCalls(unittest.TestCase):
+    def test_all_six_frozen_models_jobs_and_attempted_rounds(self):
+        root=h.repeat.ROOT
+        original=json.loads((root/"qualification/linux-panels.json").read_bytes())
+        paths=[root/f"serving/host-calls-{letter}.jsonl" for letter in "abcdef"]
+        rows=[list(map(h.strict_json,file.read_bytes().splitlines())) for file in paths]
+        self.assertEqual(h.compare(rows,original),dict(hosts=6,target_hosts=2,distinct_tasks=312,
+                                        eligible_target=True,general_linux=False,serving_gain=False))
+        scores=[]
+        for data,file in zip(rows,paths):
+            result=h.grade(data)
+            self.assertEqual(result,json.loads(file.with_name(file.stem+"-summary.json").read_bytes()))
+            group=result["groups"]["2"]["arms"]
+            scores.append((group["isolated"]["correct"],group["repeat"]["correct"]))
+        self.assertEqual(scores,[(36,39),(33,45),(36,36),(18,39),(15,36),(30,42)])
+        for fault in ("swap","weight","passes","boundary","missing","duplicates"):
+            m=copy.deepcopy(original)
+            a,b=m["jobs"][3:5]
+            lines=a["observations"]
+            if fault=="swap":
+                a["id"],b["id"]=b["id"],a["id"]
+            elif fault=="weight":
+                lines[:]=[x.replace(h.SPEC["weights"],"a"*64) for x in lines]
+            elif fault=="passes":
+                lines[:]=[x for x in lines if not x.startswith("Installed pass ")]
+            elif fault=="boundary":
+                index=next(i for i,x in enumerate(lines) if x.startswith("Installed interruption "))
+                lines[index]="Installed interruption unknown"
+            elif fault=="missing":
+                lines[:]=[x.replace("second lookup missing","unconfirmed") for x in lines]
+            else:
+                i,j=[i for i,x in enumerate(lines) if x.startswith("Installed pass ")][:2]
+                lines[i]=lines[j]
+            with self.assertRaises(ValueError,msg=fault):
+                h.verify_jobs(rows,m)
+
     def test_arms_are_same_transformation_and_all_inputs_are_distinct(self):
         seen=set()
         for panel in h.HOSTS:
@@ -95,10 +138,10 @@ class HostCalls(unittest.TestCase):
 
     def test_panel_requires_two_independent_hosts_and_unmodified_input(self):
         sets=list(map(example,h.HOSTS))
-        self.assertEqual(h.compare(sets,manifest(sets)),dict(hosts=6,target_hosts=2,distinct_tasks=312,
+        self.assertEqual(synthetic_compare(sets,manifest(sets)),dict(hosts=6,target_hosts=2,distinct_tasks=312,
                                              eligible_target=True,general_linux=False,serving_gain=False))
         with self.assertRaises(ValueError):
-            h.compare(sets[1:]+[sets[1]],manifest(sets))
+            synthetic_compare(sets[1:]+[sets[1]],manifest(sets))
         for change in (lambda m:m["jobs"][1].update(id=101),lambda m:m.update(attempt=2),
                        lambda m:m["jobs"][0].update(installer_checked=False),
                        lambda m:m["jobs"][1].update(ledger_sha256="a"*64),
@@ -107,19 +150,19 @@ class HostCalls(unittest.TestCase):
             meta=manifest(sets)
             change(meta)
             with self.assertRaises(ValueError):
-                h.compare(sets,meta)
+                synthetic_compare(sets,meta)
         same=copy.deepcopy(sets)
         for d in same:
             for r in d:
                 if "session_hash" in r:
                     r["session_hash"]="a"*64
         with self.assertRaises(ValueError):
-            h.compare(same,manifest(same))
+            synthetic_compare(same,manifest(same))
         cfg=sets[1][0]["configuration"]
         cfg["hardware"]="another CPU"
         sets[1][0]["id"]=h.identity(cfg)
         self.assertFalse(h.grade(sets[1])["qualified"])
-        self.assertFalse(h.compare(sets,manifest(sets))["eligible_target"])
+        self.assertFalse(synthetic_compare(sets,manifest(sets))["eligible_target"])
 
     def test_transport_sampler_impossible_clock_and_control_loss_block_selection(self):
         sets=list(map(example,h.HOSTS))
@@ -135,7 +178,7 @@ class HostCalls(unittest.TestCase):
             else:
                 next(x["offer"] for x in sample if "offer" in x and x["offer"]["round"]==12
                      and x["offer"]["variant"]=="repeat")["calls"].pop()
-            self.assertFalse(h.compare(hosts,manifest(hosts))["eligible_target"],problem)
+            self.assertFalse(synthetic_compare(hosts,manifest(hosts))["eligible_target"],problem)
 
     def test_known_failures_can_veto_and_cannot_add_credit(self):
         data=example(2)

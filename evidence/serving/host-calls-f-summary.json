@@ -1,0 +1,522 @@
+{
+  "changed_guards": [],
+  "changed_or_invalid_failures": [],
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "eligible": true,
+  "groups": {
+    "1": {
+      "arms": {
+        "isolated": {
+          "correct": 36,
+          "credit": 36,
+          "elapsed": {
+            "max": 2.2320699989999753,
+            "min": 2.133644276000041,
+            "n": 36,
+            "p50": 2.148951191999913,
+            "p95": 2.1887671829999817,
+            "p99": 2.2320699989999753
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 36,
+          "queue_ms": {
+            "max": 0.212,
+            "min": 0.154,
+            "n": 36,
+            "p50": 0.174,
+            "p95": 0.206,
+            "p99": 0.212
+          },
+          "rejected": 0
+        },
+        "repeat": {
+          "correct": 36,
+          "credit": 36,
+          "elapsed": {
+            "max": 2.35110935900002,
+            "min": 2.2598206669999854,
+            "n": 36,
+            "p50": 2.285104240999999,
+            "p95": 2.317386660000011,
+            "p99": 2.35110935900002
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 36,
+          "queue_ms": {
+            "max": 0.224,
+            "min": 0.155,
+            "n": 36,
+            "p50": 0.168,
+            "p95": 0.222,
+            "p99": 0.224
+          },
+          "rejected": 0
+        }
+      },
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "lost": 0,
+      "lost_credit": 0,
+      "paired_95": [
+        0,
+        0
+      ]
+    },
+    "2": {
+      "arms": {
+        "isolated": {
+          "correct": 30,
+          "credit": 30,
+          "elapsed": {
+            "max": 3.2954027650000626,
+            "min": 2.1100511320000805,
+            "n": 72,
+            "p50": 2.204800535000004,
+            "p95": 3.252736430000027,
+            "p99": 3.2954027650000626
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 72,
+          "queue_ms": {
+            "max": 0.293,
+            "min": 0.154,
+            "n": 72,
+            "p50": 0.169,
+            "p95": 0.206,
+            "p99": 0.293
+          },
+          "rejected": 0
+        },
+        "repeat": {
+          "correct": 42,
+          "credit": 42,
+          "elapsed": {
+            "max": 3.404868790000023,
+            "min": 2.2427718720000485,
+            "n": 72,
+            "p50": 3.3098144539999907,
+            "p95": 3.389790941000001,
+            "p99": 3.404868790000023
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 72,
+          "queue_ms": {
+            "max": 0.311,
+            "min": 0.156,
+            "n": 72,
+            "p50": 0.171,
+            "p95": 0.245,
+            "p99": 0.311
+          },
+          "rejected": 0
+        }
+      },
+      "correct_97_5_exact": [
+        0.0,
+        2.25
+      ],
+      "correct_delta": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        3
+      ],
+      "delta": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        3
+      ],
+      "lost": 0,
+      "lost_credit": 0,
+      "paired_95": [
+        0,
+        2.25
+      ],
+      "paired_97_5_exact": [
+        0.0,
+        2.25
+      ]
+    },
+    "3": {
+      "arms": {
+        "isolated": {
+          "correct": 36,
+          "credit": 36,
+          "elapsed": {
+            "max": 4.723056907,
+            "min": 4.064595785000051,
+            "n": 36,
+            "p50": 4.109604513000022,
+            "p95": 4.2529509610000105,
+            "p99": 4.723056907
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 36,
+          "queue_ms": {
+            "max": 0.458,
+            "min": 0.145,
+            "n": 36,
+            "p50": 0.178,
+            "p95": 0.2,
+            "p99": 0.458
+          },
+          "rejected": 0
+        },
+        "repeat": {
+          "correct": 36,
+          "credit": 36,
+          "elapsed": {
+            "max": 4.3447778690000405,
+            "min": 4.2076142459999915,
+            "n": 36,
+            "p50": 4.249643096,
+            "p95": 4.340148295000006,
+            "p99": 4.3447778690000405
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 36,
+          "queue_ms": {
+            "max": 0.271,
+            "min": 0.155,
+            "n": 36,
+            "p50": 0.177,
+            "p95": 0.207,
+            "p99": 0.271
+          },
+          "rejected": 0
+        }
+      },
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "lost": 0,
+      "lost_credit": 0,
+      "paired_95": [
+        0,
+        0
+      ]
+    },
+    "all": {
+      "arms": {
+        "isolated": {
+          "correct": 102,
+          "credit": 102,
+          "elapsed": {
+            "max": 4.723056907,
+            "min": 2.1100511320000805,
+            "n": 144,
+            "p50": 2.214264516999947,
+            "p95": 4.160611582999991,
+            "p99": 4.2529509610000105
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 144,
+          "queue_ms": {
+            "max": 0.458,
+            "min": 0.145,
+            "n": 144,
+            "p50": 0.172,
+            "p95": 0.205,
+            "p99": 0.293
+          },
+          "rejected": 0
+        },
+        "repeat": {
+          "correct": 114,
+          "credit": 114,
+          "elapsed": {
+            "max": 4.3447778690000405,
+            "min": 2.2427718720000485,
+            "n": 144,
+            "p50": 3.3098144539999907,
+            "p95": 4.285089938999931,
+            "p99": 4.340148295000006
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 144,
+          "queue_ms": {
+            "max": 0.311,
+            "min": 0.155,
+            "n": 144,
+            "p50": 0.172,
+            "p95": 0.217,
+            "p99": 0.271
+          },
+          "rejected": 0
+        }
+      },
+      "delta": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        3
+      ],
+      "lost": 0,
+      "lost_credit": 0,
+      "paired_95": [
+        0,
+        2.25
+      ]
+    },
+    "transfer": {
+      "arms": {
+        "isolated": {
+          "correct": 12,
+          "credit": 12,
+          "elapsed": {
+            "max": 4.433059537999952,
+            "min": 2.34899575999998,
+            "n": 12,
+            "p50": 3.3321861679999074,
+            "p95": 4.433059537999952,
+            "p99": 4.433059537999952
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 12,
+          "queue_ms": {
+            "max": 0.268,
+            "min": 0.159,
+            "n": 12,
+            "p50": 0.167,
+            "p95": 0.268,
+            "p99": 0.268
+          },
+          "rejected": 0
+        },
+        "repeat": {
+          "correct": 12,
+          "credit": 12,
+          "elapsed": {
+            "max": 4.551451925000038,
+            "min": 2.047264334999909,
+            "n": 12,
+            "p50": 3.447658004999994,
+            "p95": 4.551451925000038,
+            "p99": 4.551451925000038
+          },
+          "incomplete": 0,
+          "late": 0,
+          "offers": 12,
+          "queue_ms": {
+            "max": 0.209,
+            "min": 0.152,
+            "n": 12,
+            "p50": 0.166,
+            "p95": 0.209,
+            "p99": 0.209
+          },
+          "rejected": 0
+        }
+      },
+      "delta": [
+        0
+      ],
+      "lost": 0,
+      "lost_credit": 0,
+      "paired_95": null
+    }
+  },
+  "host": {
+    "max": 1.9748720000052344,
+    "min": 1.270730000101139,
+    "n": 13,
+    "p50": 1.6906920001247272,
+    "p95": 1.9748720000052344,
+    "p99": 1.9748720000052344
+  },
+  "invalid_rounds": [],
+  "matched_reference": true,
+  "memory_ok": true,
+  "panel": 6,
+  "panel_pass": false,
+  "panel_s": 1036.6663930759998,
+  "peak_rss": 1575505920,
+  "probe_counts": {
+    "original.gateway.chat.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.gateway.chat.lookup": {
+      "missing_second": 4
+    },
+    "original.gateway.chat.read_item": {
+      "correct": 4
+    },
+    "original.gateway.messages.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.gateway.messages.lookup": {
+      "missing_second": 4
+    },
+    "original.gateway.messages.read_item": {
+      "correct": 4
+    },
+    "original.gateway.responses.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.gateway.responses.lookup": {
+      "missing_second": 4
+    },
+    "original.gateway.responses.read_item": {
+      "correct": 4
+    },
+    "original.worker.chat.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.worker.chat.lookup": {
+      "missing_second": 4
+    },
+    "original.worker.chat.read_item": {
+      "correct": 4
+    },
+    "original.worker.messages.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.worker.messages.lookup": {
+      "missing_second": 4
+    },
+    "original.worker.messages.read_item": {
+      "correct": 4
+    },
+    "original.worker.responses.fetch_entry": {
+      "missing_second": 4
+    },
+    "original.worker.responses.lookup": {
+      "missing_second": 4
+    },
+    "original.worker.responses.read_item": {
+      "correct": 4
+    },
+    "repeat.gateway.chat.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.gateway.chat.lookup": {
+      "correct": 4
+    },
+    "repeat.gateway.chat.read_item": {
+      "correct": 4
+    },
+    "repeat.gateway.messages.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.gateway.messages.lookup": {
+      "correct": 4
+    },
+    "repeat.gateway.messages.read_item": {
+      "correct": 4
+    },
+    "repeat.gateway.responses.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.gateway.responses.lookup": {
+      "correct": 4
+    },
+    "repeat.gateway.responses.read_item": {
+      "correct": 4
+    },
+    "repeat.worker.chat.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.worker.chat.lookup": {
+      "correct": 4
+    },
+    "repeat.worker.chat.read_item": {
+      "correct": 4
+    },
+    "repeat.worker.messages.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.worker.messages.lookup": {
+      "correct": 4
+    },
+    "repeat.worker.messages.read_item": {
+      "correct": 4
+    },
+    "repeat.worker.responses.fetch_entry": {
+      "correct": 4
+    },
+    "repeat.worker.responses.lookup": {
+      "correct": 4
+    },
+    "repeat.worker.responses.read_item": {
+      "correct": 4
+    }
+  },
+  "probe_errors": 0,
+  "probe_late": 0,
+  "probe_outcomes": {
+    "original": {
+      "correct": 24,
+      "missing_second": 48
+    },
+    "repeat": {
+      "correct": 72
+    }
+  },
+  "probe_pass": true,
+  "probe_ready_s": 73.62713753699995,
+  "probe_s": 461.33098185400013,
+  "qualified": false,
+  "quality_pass": false,
+  "ready_s": 73.91265906399997,
+  "safe": true,
+  "serving_gain": false,
+  "target": false,
+  "timers_ok": true
+}
