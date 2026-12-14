@@ -15,6 +15,7 @@ import time
 
 from reflow.client import post, status_at, strict_json
 from reflow.protocols import decode, PATHS, require
+from reflow.server import route
 from .measure import identity, Pulse, paired_interval, distribution, file_hash
 from . import package_calls as pilot
 
@@ -65,11 +66,14 @@ def paired_jobs(tasks,panel,i,rng,rounds,policies):
                        function=name,expected=ns,request_id=identity(request)),request
 
 
-def ask(port,key,case,body):
+def ask(port,key,case,body,*,direct=False):
+    path=PATHS[case["api"]]
+    if direct:
+        path=route(path,"magnitude")
     r=dict(case,calls=[],http_status=None,queue_ms=None,error=None)
     start=time.monotonic()
     try:
-        with closing(post(port,key,PATHS[case["api"]],body,timeout=SPEC["budget_s"],observation=r)) as events:
+        with closing(post(port,key,path,body,timeout=SPEC["budget_s"],observation=r)) as events:
             result=decode(events,case["api"])
         for call in result["calls"]:
             args=call["arguments"]
@@ -156,6 +160,11 @@ class Run:
         os.fsync(self.file.fileno())
 
     def __call__(self,port,key,state,when):
+        self.measure(port,key,state,when)
+        if when=="after":
+            self.file.close()
+
+    def measure(self,port,key,state,when):
         require(state["engine"]=="magnitude" and state["device"]=="cpu" and state["sha256"]==pilot.WEIGHTS
                 and state["worker_sha256"]==self.cfg["worker"] and state["tuning_seconds"]==2
                 and [state["workload"][k] for k in ("context","concurrency","prefill")]==[4096,1,256],
@@ -176,8 +185,6 @@ class Run:
         require(end["session"]==state["session"] and end["worker_sha256"]==state["worker_sha256"],
                 "worker changed")
         self.emit(dict(end=when,stable=True))
-        if when=="after":
-            self.file.close()
 
 
 def valid_call_ids(row):

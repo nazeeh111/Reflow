@@ -4,7 +4,7 @@ on:
     inputs:
       study:
         type: choice
-        options: [original, repeat-x64, linux-startup]
+        options: [original, repeat-x64, linux-startup, linux-panels]
         default: original
         description: Check installed desktops or diagnose the Ubuntu startup difference
 permissions:
@@ -12,7 +12,7 @@ permissions:
   actions: read
 jobs:
   observe:
-    if: inputs.study != 'linux-startup'
+    if: inputs.study == 'original' || inputs.study == 'repeat-x64'
     strategy:
       fail-fast: false
       matrix:
@@ -63,17 +63,40 @@ jobs:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
           PYTHONUTF8: '1'
         run: python -m tools.installed dist --desktop-only
+  linux-draw:
+    if: inputs.study == 'linux-startup' || inputs.study == 'linux-panels'
+    runs-on: ubuntu-24.04
+    outputs:
+      seed: ${{ steps.draw.outputs.seed }}
+    steps:
+      - name: Freeze one draw for the six Linux panels
+        if: inputs.study == 'linux-panels'
+        id: draw
+        run: |
+          python3 -c 'import secrets; print("seed=" + str(secrets.randbits(63)))' | tee -a "$GITHUB_OUTPUT"
+      - name: Use independent arguments for the startup diagnostic
+        if: inputs.study == 'linux-startup'
+        run: echo "The startup experiment does not need a shared seed."
   linux-startup:
-    if: inputs.study == 'linux-startup'
+    needs: linux-draw
     strategy:
       fail-fast: false
       matrix:
-        assignment: [1, 2, 3, 4]
+        assignment: ${{ fromJSON(inputs.study == 'linux-panels' && '[1,2,3,4,5,6]' || '[1,2,3,4]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     env:
       PYTHONUTF8: '1'
     steps:
+      - name: Identify the CPU before setup or inference
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          names=[s.partition(":")[2].strip() for s in Path("/proc/cpuinfo").read_text().splitlines() if s.startswith("model name")]
+          print("CPU assignment",json.dumps(dict(cpu=sorted(set(names)),cpus=os.cpu_count(),available=len(os.sched_getaffinity(0)))))
+          assert len(names)==os.cpu_count()==len(os.sched_getaffinity(0))==4 and len(set(names))==1
+          PY
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -113,7 +136,7 @@ jobs:
           echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  /usr/lib/reflow/reflow/bin/reflow-engine" | sha256sum -c
           python -m tools.prepare_models qwen35-08b --home work/profile --context 4096 --concurrency 1
       - name: Compare automatic and capped workers with fresh and retained tuning
-        if: always() && steps.profile.outcome == 'success'
+        if: always() && inputs.study == 'linux-startup' && steps.profile.outcome == 'success'
         env:
           ASSIGNMENT: ${{ matrix.assignment }}
         run: |
@@ -122,6 +145,22 @@ jobs:
             cd "$1"
             exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" REFLOW_BIN=/usr/lib/reflow/reflow/bin python -m research.linux_startup evidence/live/linux-startup.jsonl --home work/profile --assignment "$6"
           ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$ASSIGNMENT"
+      - name: Check the pinned process monitor for the new panels
+        id: monitor
+        if: always() && inputs.study == 'linux-panels' && steps.profile.outcome == 'success'
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir --force-reinstall --no-deps --only-binary=:all: --require-hashes -r tools/panel-requirements.txt
+      - name: Run the frozen CPU panel and the corrected direct probes
+        if: always() && inputs.study == 'linux-panels' && steps.monitor.outcome == 'success'
+        env:
+          ASSIGNMENT: ${{ matrix.assignment }}
+          DRAW: ${{ needs.linux-draw.outputs.seed }}
+        run: |
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" REFLOW_RUN="$8" REFLOW_ATTEMPT="$9" REFLOW_BIN=/usr/lib/reflow/reflow/bin python -m research.host_calls evidence/live/host-calls.jsonl --home work/profile --panel "$6" --seed "$7"
+          ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$ASSIGNMENT" "$DRAW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
       - name: Retain the synthetic observations even on failure
         if: always()
         run: python -m tools.report evidence/live

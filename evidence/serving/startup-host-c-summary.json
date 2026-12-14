@@ -1,0 +1,204 @@
+{
+  "assignment": 3,
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "elapsed_s": {
+    "max": 3.1506813119999606,
+    "min": 0.0002699320000374428,
+    "n": 288,
+    "p50": 1.7164635160000898,
+    "p95": 2.5992995130000054,
+    "p99": 2.7885033040000735
+  },
+  "gateway_queue_ms": {
+    "max": 0.285,
+    "min": 0.14,
+    "n": 144,
+    "p50": 0.176,
+    "p95": 0.252,
+    "p99": 0.282
+  },
+  "groups": {
+    "after": {
+      "False": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      },
+      "True": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      }
+    },
+    "api": {
+      "chat": {
+        "correct": 64,
+        "missing_second": 32
+      },
+      "messages": {
+        "correct": 32,
+        "http_404": 48,
+        "missing_second": 16
+      },
+      "responses": {
+        "correct": 64,
+        "missing_second": 32
+      }
+    },
+    "cached": {
+      "False": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      },
+      "True": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      }
+    },
+    "function": {
+      "fetch_entry": {
+        "http_404": 16,
+        "missing_second": 80
+      },
+      "lookup": {
+        "correct": 80,
+        "http_404": 16
+      },
+      "read_item": {
+        "correct": 80,
+        "http_404": 16
+      }
+    },
+    "isolated": {
+      "False": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      },
+      "True": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      }
+    },
+    "limit": {
+      "2": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      },
+      "auto": {
+        "correct": 80,
+        "http_404": 24,
+        "missing_second": 40
+      }
+    },
+    "route": {
+      "gateway": {
+        "correct": 96,
+        "missing_second": 48
+      },
+      "worker": {
+        "correct": 64,
+        "http_404": 48,
+        "missing_second": 32
+      }
+    }
+  },
+  "interruptions": 24,
+  "late": 0,
+  "launches": [
+    {
+      "cached": false,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 290.70360018199995,
+      "limit": null,
+      "os_threads": 20,
+      "outcomes": {
+        "correct": 40,
+        "http_404": 12,
+        "missing_second": 20
+      },
+      "ready_s": 173.62990354,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": true,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 118.58561346500005,
+      "limit": null,
+      "os_threads": 20,
+      "outcomes": {
+        "correct": 40,
+        "http_404": 12,
+        "missing_second": 20
+      },
+      "ready_s": 3.007371009999929,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": false,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 311.2468492910001,
+      "limit": 2,
+      "os_threads": 18,
+      "outcomes": {
+        "correct": 40,
+        "http_404": 12,
+        "missing_second": 20
+      },
+      "ready_s": 178.08338310800002,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": true,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 137.70439855100017,
+      "limit": 2,
+      "os_threads": 18,
+      "outcomes": {
+        "correct": 40,
+        "http_404": 12,
+        "missing_second": 20
+      },
+      "ready_s": 3.258803342999954,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    }
+  ],
+  "native_messages_path": "/v1/messages",
+  "offers": 288,
+  "outcomes": {
+    "correct": 160,
+    "http_404": 48,
+    "missing_second": 80
+  },
+  "reference_signatures": 1,
+  "rejected": 48,
+  "serving_gain": false
+}

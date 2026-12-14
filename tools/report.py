@@ -11,6 +11,8 @@ import re
 import sys
 
 HEADERS = {
+    "host-calls.jsonl": {"configuration","seed","start","offer","round_end","end","interruptions","panel_s",
+                         "probe","probe_interruptions","guard","verified_end"},
     "prefill.jsonl": {"configuration","preparation","integrity","draw","trial","verified_end"},
     "linux-startup.jsonl": {"configuration","launch","offer","integrity","stopped","verified_end"},
     "arithmetic.jsonl": {"configuration","ready_s","calibration","draw","task","verified_end"},

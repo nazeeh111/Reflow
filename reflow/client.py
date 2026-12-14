@@ -50,6 +50,8 @@ def post(port, secret, path, body, timeout=900, progress=False, *, observation=N
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {secret}"}
+        if path == "/anthropic/v1/messages":
+            headers["Anthropic-Version"] = "2023-06-01"
         if progress:
             headers["Magnitude-Include-Progress"] = "true"
         conn.request("POST", path, json.dumps(body, ensure_ascii=False).encode(), headers)

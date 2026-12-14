@@ -159,3 +159,11 @@ A fresh AI reader reconstructed the [162 arithmetic responses](variance.md), the
 The reader demonstrated that a response finishing before its own recorded progress could score, as could contradictory output, prompt or cache counts. The grader now checks those values and the client clock against native timings. All 1,314 previous sampling and diagnostic rows reconciled. A failed launch without timer samples now keeps all 16 offers at zero credit. The interruption checks stop at the first failure and the two jobs must share one reference signature for selection. The reader checked methods and existing data before the new jobs were launched.
 
 Review packet `a158ead2b10810757a192301f0c8a65f040c1423ba90f5cc5608ff0f786ab662` and verified revision `14b8ac90f0164c854cf2be3c3791ac1700e2c76ef370b08bc634fa0d57121066`.
+
+## CPU profile and native Messages diagnostics
+
+A fresh AI reviewer replayed the first three completed [startup ledgers](startup-hosts.md), both earlier Linux panels and four synthetic draws for the [six-host protocol](../research/HOST_CALLS.md). Each draw respected all 401 prior exclusions. The fourth startup record became available later and is included with the other outcomes.
+
+The reader reproduced false passes with a duplicated service session, impossible timer coverage and three different control failures. Each now blocks eligibility. The grader checks six distinct sessions against the original job records, uses observed percentile ranks to bound timer coverage and requires valid control measurements and no losses. A control host cannot qualify on its own. The direct Messages check now uses the gateway's native path and version header. These are pre-dispatch corrections. The original 192 HTTP 404 outcomes are retained.
+
+Review packet `7e873e322f2e8de0d2633d9e6cc7f23569189fd29f253d42ba6534d6364374e5` and checked revision `0bf42f41824c4b78bddd6314a9fd005cae7de55ae9979aa07fe2e6974fbd2c43`.

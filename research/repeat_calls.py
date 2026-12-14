@@ -81,6 +81,10 @@ def all_cases(seed,panel,*,exclude=exclusions,first_value=10):
     # The unpartitioned guard uses another draw, distinct names and argument keys.
     rng=random.Random(seed ^ (1<<63))
     start=first_value if panel=="a" else first_value+45
+    yield from transfer(rng,panel,start)
+
+
+def transfer(rng,panel,start):
     a,b,c,d,e,f,g,h=rng.sample(range(start,start+45),8)
     details={
         "read_page":("page","Read one page by number"),
@@ -151,10 +155,22 @@ def covered(reading,seconds):
     # At most one pending wake at the boundary. A group of short delays
     # cannot account for a longer measurement than all these waits combined.
     percentiles=[reading[k] for k in ("min","p50","p95","p99","max")]
-    return bool(type(reading["n"]) is int and reading["n"]>=2 and
-                all(type(t) in (int,float) and math.isfinite(t) and t>=0 for t in percentiles)
-                and sorted(percentiles)==percentiles and
-                (reading["n"]+1)*(.05+reading["max"]/1000)>=seconds)
+    n=reading["n"]
+    if not (type(n) is int and n>=2 and
+            all(type(t) in (int,float) and math.isfinite(t) and t>=0 for t in percentiles)
+            and sorted(percentiles)==percentiles):
+        return False
+    # Nearest-rank p99 bounds at least 99% of the delays. Applying the maximum
+    # to every wait could make a truncated recording appear to span the work.
+    ranks=[1,math.ceil(.50*n),math.ceil(.95*n),math.ceil(.99*n),n]
+    previous,prior=0,None
+    budget=(n+1)*.05+reading["max"]/1000
+    for rank,delay in zip(ranks,percentiles):
+        if rank==previous and delay!=prior:
+            return False
+        budget+=(rank-previous)*delay/1000
+        previous,prior=rank,delay
+    return budget>=seconds
 
 
 def safety_checks(records,desktop):

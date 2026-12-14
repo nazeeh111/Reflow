@@ -1,0 +1,204 @@
+{
+  "assignment": 1,
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "elapsed_s": {
+    "max": 2.2569583060000014,
+    "min": 0.00025866999999379914,
+    "n": 288,
+    "p50": 1.3601137740000127,
+    "p95": 2.1230813780000517,
+    "p99": 2.177709873000026
+  },
+  "gateway_queue_ms": {
+    "max": 0.283,
+    "min": 0.121,
+    "n": 144,
+    "p50": 0.163,
+    "p95": 0.239,
+    "p99": 0.281
+  },
+  "groups": {
+    "after": {
+      "False": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      },
+      "True": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      }
+    },
+    "api": {
+      "chat": {
+        "correct": 32,
+        "missing_second": 64
+      },
+      "messages": {
+        "correct": 16,
+        "http_404": 48,
+        "missing_second": 32
+      },
+      "responses": {
+        "correct": 32,
+        "missing_second": 64
+      }
+    },
+    "cached": {
+      "False": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      },
+      "True": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      }
+    },
+    "function": {
+      "fetch_entry": {
+        "http_404": 16,
+        "missing_second": 80
+      },
+      "lookup": {
+        "http_404": 16,
+        "missing_second": 80
+      },
+      "read_item": {
+        "correct": 80,
+        "http_404": 16
+      }
+    },
+    "isolated": {
+      "False": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      },
+      "True": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      }
+    },
+    "limit": {
+      "2": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      },
+      "auto": {
+        "correct": 40,
+        "http_404": 24,
+        "missing_second": 80
+      }
+    },
+    "route": {
+      "gateway": {
+        "correct": 48,
+        "missing_second": 96
+      },
+      "worker": {
+        "correct": 32,
+        "http_404": 48,
+        "missing_second": 64
+      }
+    }
+  },
+  "interruptions": 24,
+  "late": 0,
+  "launches": [
+    {
+      "cached": false,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 159.216839617,
+      "limit": null,
+      "os_threads": 20,
+      "outcomes": {
+        "correct": 20,
+        "http_404": 12,
+        "missing_second": 40
+      },
+      "ready_s": 62.365384307,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": true,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 98.54943994299998,
+      "limit": null,
+      "os_threads": 20,
+      "outcomes": {
+        "correct": 20,
+        "http_404": 12,
+        "missing_second": 40
+      },
+      "ready_s": 3.50736625899998,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": false,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 156.603344564,
+      "limit": 2,
+      "os_threads": 18,
+      "outcomes": {
+        "correct": 20,
+        "http_404": 12,
+        "missing_second": 40
+      },
+      "ready_s": 58.601196388000005,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    },
+    {
+      "cached": true,
+      "choices": 87,
+      "chosen": "0f3bfa10f4969746e0da734745222dd7ed5673a1f91e0d35a54a1bf0bf72ca01",
+      "elapsed_s": 101.8824270130001,
+      "limit": 2,
+      "os_threads": 18,
+      "outcomes": {
+        "correct": 20,
+        "http_404": 12,
+        "missing_second": 40
+      },
+      "ready_s": 3.506944231000034,
+      "units": [
+        [
+          "units",
+          2
+        ]
+      ]
+    }
+  ],
+  "native_messages_path": "/v1/messages",
+  "offers": 288,
+  "outcomes": {
+    "correct": 80,
+    "http_404": 48,
+    "missing_second": 160
+  },
+  "reference_signatures": 1,
+  "rejected": 48,
+  "serving_gain": false
+}

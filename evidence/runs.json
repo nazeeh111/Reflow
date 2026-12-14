@@ -611,6 +611,42 @@
     "outcome": "success",
     "artifact": "slots.jsonl"
   },
+  "serving/startup-host-a.jsonl": {
+    "sha256": "123b0b89c0d8a6b3ec5d16d40c8893ca266e35d4c113226c390d722f89441087",
+    "records": 302,
+    "revision": "a427de6c63e009e4cb4b1a7a6b07fe17e1844ab8",
+    "run": 49273699702,
+    "job": 151598243197,
+    "outcome": "failure",
+    "artifact": "linux-startup.jsonl"
+  },
+  "serving/startup-host-b.jsonl": {
+    "sha256": "a730c1c5b08342c28f5c8294d5d1b69b48f7f8f819850b2bcd552ef4c5acb95f",
+    "records": 302,
+    "revision": "a427de6c63e009e4cb4b1a7a6b07fe17e1844ab8",
+    "run": 49273699702,
+    "job": 151598243563,
+    "outcome": "failure",
+    "artifact": "linux-startup.jsonl"
+  },
+  "serving/startup-host-c.jsonl": {
+    "sha256": "9439de7c08669ffbff66e4073723430de754d375a3cef1667728e46cff57b4d0",
+    "records": 302,
+    "revision": "a427de6c63e009e4cb4b1a7a6b07fe17e1844ab8",
+    "run": 49273699702,
+    "job": 151598243439,
+    "outcome": "success",
+    "artifact": "linux-startup.jsonl"
+  },
+  "serving/startup-host-d.jsonl": {
+    "sha256": "fe4b74f9b0e1f4d62f105cdce446dbe438c6c081c7fc40ab33e1d88a59ec11c1",
+    "records": 302,
+    "revision": "a427de6c63e009e4cb4b1a7a6b07fe17e1844ab8",
+    "run": 49273699702,
+    "job": 151598243557,
+    "outcome": "success",
+    "artifact": "linux-startup.jsonl"
+  },
   "serving/startup-initial.jsonl": {
     "sha256": "d2f2a8a01821a4af50ed639effda18af1a06674b8b5868153796e4e816c9c853",
     "records": 27,

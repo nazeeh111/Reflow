@@ -25,10 +25,10 @@ def panel(seed,system="darwin",label="a"):
                 calls=[dict(n=n,id_hash=r.identity(str(n)),right_function=True) for n in ns]
                 row=dict(t,calls=calls,http_status=200,queue_ms=1,elapsed_s=5,error=None)
                 data.append(dict(offer=row))
-            row=dict(round_end=i,host=dict(min=0,p50=2,p95=4,p99=6,max=85,n=2100),
+            row=dict(round_end=i,host=dict(min=0,p50=2,p95=4,p99=6,max=85,n=2320),
                      memory=dict(samples=1100,rss=1<<30,max_gap_s=.2,issue=None))
             if cfg["desktop"]:
-                row["desktop"]=dict(min=0,p50=2,p95=4,p99=14,max=60,n=2010)
+                row["desktop"]=dict(min=0,p50=2,p95=4,p99=14,max=60,n=2320)
             data.append(row)
         data.append(dict(end=when,stable=True))
     return data
@@ -70,6 +70,12 @@ class Confirmation(unittest.TestCase):
             n=len(changes)
             values=sorted(sum(seq)/n for seq in product(changes,repeat=n))
             self.assertEqual(r.exact_interval(changes),[values[(len(values)*k-1)//80] for k in (1,79)])
+
+    def test_timer_coverage_uses_observed_ranks(self):
+        sample=dict(n=200,min=0,p50=1,p95=2,p99=4,max=100)
+        self.assertFalse(r.covered(sample,24))
+        self.assertTrue(r.covered(sample,10))
+        self.assertFalse(r.covered(dict(sample,n=2),.01))
 
     def test_require_both_clocks_and_all_original_offers(self):
         ledger=panel(222)
