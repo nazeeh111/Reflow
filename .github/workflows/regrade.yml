@@ -1,0 +1,31 @@
+name: Regrade the paired Codex formatting study
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Verify original artifacts and reconstruct every attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir work
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16643724268/zip" > work/first.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16645522072/zip" > work/second.zip
+          echo 'f3d9fb075efb9f4ac51980681b1bb90281754e62bc15cd94993f9490c8cf54fd  work/first.zip' | sha256sum -c
+          echo 'deac16b85dae8f1ad8dfc50e93ded9cdc5a77b29c9dc805a932760175cc2112d  work/second.zip' | sha256sum -c
+          unzip -p work/first.zip code-tasks.jsonl >work/first.jsonl
+          unzip -p work/second.zip code-tasks.jsonl >work/second.jsonl
+      - name: Publish aggregate grades separately from workflow conclusions
+        run: python -m research.format_review work/first.jsonl work/second.jsonl
