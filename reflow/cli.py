@@ -16,7 +16,7 @@ from pathlib import Path
 from . import __version__, agent, client, conformance, guidance
 from .engine import worker, executable, check_tuning, select_backend
 from .models import CATALOG, MiB, Library, private_dir, token, digest
-from .plan import UNAVAILABLE, Workload, available_ram, gpu_info, local_plan
+from .plan import Workload, available_ram, gpu_info, local_plan
 from .server import Gateway, endpoint, serve
 
 
@@ -28,7 +28,7 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, indent=2), flush=True)
 
 
-def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo", portable=False):
+def describe(home, name, work, device, ram=None, vram=None, download=False, threads=None, batch_threads=None, bin_dir=None, tuning_seconds=None, queue=8, queue_order="fifo", portable=False, *, read_memory=True):
     library = Library(home)
     if download and name not in CATALOG:
         raise ValueError("download requires a catalog entry")
@@ -42,7 +42,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
     spec = select_backend(spec,device,portable)
     check_tuning(spec["engine"], tuning_seconds)
     result = local_plan(spec, work, device, home, ram, vram, download,
-                        partial_bytes=library.staged(name) if download else 0)
+                        partial_bytes=library.staged(name) if download else 0, read_memory=read_memory)
     calibration = home / "calibration.json"
     if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
         try:
@@ -190,12 +190,25 @@ def dispatch(a):
         vram = None if a.vram_mib is None else a.vram_mib * MiB
         if a.device == "cuda" and vram is None:
             vram = (gpu_info() or {}).get("free")
-        # Freeze missing readings too. Retrying per model would compare different snapshots.
-        if ram is None:
-            ram = UNAVAILABLE
-        if vram is None:
-            vram = UNAVAILABLE
-        plans = [describe(home, name, work, a.device, ram, vram) for name in CATALOG]
+        # One snapshot for all candidates, even if the inventory was unavailable.
+        plans = [describe(home, name, work, a.device, ram, vram, read_memory=False) for name in CATALOG]
+        # Check an installed candidate, without starting a process or treating
+        # the digest of a historical CPU sample as the local executable.
+        for plan in plans:
+            sample=plan.get("agent_observation") or {}
+            if not sample.get("observed_worker_sha256") or a.device!="cpu":
+                continue
+            try:
+                binary=executable(plan["engine"])
+            except FileNotFoundError:
+                continue  # A source-only comparison can show pre-installation advice.
+            except OSError:
+                plan["worker_sha256"]=None
+            else:
+                try:
+                    plan["worker_sha256"]=digest(binary)
+                except OSError:
+                    plan["worker_sha256"]=None
         return emit(guidance.compare(plans, work, a.device))
     if a.cmd == "plan":
         return emit(describe(home, a.name, work, a.device,

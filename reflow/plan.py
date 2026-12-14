@@ -11,8 +11,6 @@ from pathlib import Path, PurePosixPath
 
 from .models import CATALOG, GiB, MiB
 
-# None requests automatic detection. A shared failed reading must stay unknown.
-UNAVAILABLE = object()
 MAC_MARGIN_REASON = "Less than 256 MiB of margin on this Mac. Check Portable CPU or free more memory."
 
 
@@ -144,6 +142,19 @@ class Workload:
                 raise ValueError(f"workload value {n} outside {low}..{high}")
 
 
+def _largest(low, high, fits):
+    """Largest feasible integer for a monotone capacity constraint, or zero."""
+    best = 0
+    while low <= high:
+        middle = (low + high) // 2
+        if fits(middle):
+            best = middle
+            low = middle + 1
+        else:
+            high = middle - 1
+    return best
+
+
 def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_bytes=0):
     """Treat RAM and VRAM as independent, never count unified memory twice."""
     for n in (ram, vram, disk):
@@ -218,28 +229,11 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
                                if startup else ""))}
 
 
-def _largest(low, high, fits):
-    """Largest feasible integer for a monotone capacity constraint, or zero."""
-    best = 0
-    while low <= high:
-        middle = (low + high) // 2
-        if fits(middle):
-            best = middle
-            low = middle + 1
-        else:
-            high = middle - 1
-    return best
-
-
-def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *, partial_bytes=0):
-    if ram is None:
+def local_plan(spec, work, device, home, ram=None, vram=None, download=False, *, partial_bytes=0, read_memory=True):
+    if read_memory and ram is None:
         ram = available_ram()
-    elif ram is UNAVAILABLE:
-        ram = None
-    if vram is None and device == "cuda":
+    if read_memory and vram is None and device == "cuda":
         vram = (gpu_info() or {}).get("free")
-    elif vram is UNAVAILABLE:
-        vram = None
     free = shutil.disk_usage(home).free if download else None
     result = estimate(spec, work, ram, vram, device, free, partial_bytes=partial_bytes)
     result["estimated_slot_limit"] = result["estimated_context_limit"] = None

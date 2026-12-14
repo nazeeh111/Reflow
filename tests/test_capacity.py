@@ -1,6 +1,7 @@
 """Offline workload recovery at individual token and byte boundaries."""
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -9,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from reflow.cli import dispatch, parser
+from reflow.guidance import OBSERVED_WORKER
 from reflow.models import CATALOG, GiB, MiB
 from reflow.plan import Workload, estimate, local_plan
 
@@ -92,6 +94,36 @@ class Capacity(unittest.TestCase):
                     self.assertEqual(model["fit"], "unknown")
                     for field in ("ram_margin", "vram_margin", "estimated_slot_limit", "estimated_context_limit"):
                         self.assertIsNone(model[field])
+
+    def test_partial_snapshot_keeps_the_known_margin_without_reprobing(self):
+        work = Workload(4096, 4)
+        with (patch("reflow.plan.available_ram", side_effect=AssertionError("retried RAM")),
+              patch("reflow.plan.gpu_info", side_effect=AssertionError("retried VRAM"))):
+            for ram, vram in ((8 * GiB, None), (None, 8 * GiB)):
+                result = local_plan(DENSE, work, "cuda", Path.cwd(), ram, vram, read_memory=False)
+                self.assertEqual(result["fit"], "unknown")
+                self.assertEqual(result["ram_margin"] is None, ram is None)
+                self.assertEqual(result["vram_margin"] is None, vram is None)
+                self.assertIsNone(result["estimated_context_limit"])
+                self.assertIsNone(result["estimated_slot_limit"])
+
+    def test_worker_mismatch_withholds_advice_without_changing_capacity(self):
+        with (tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"REFLOW_BIN": ""}),
+              patch("reflow.plan.shutil.disk_usage") as disk,
+              patch("reflow.cli.executable", return_value=Path(home) / "inert"),
+              patch("reflow.cli.digest", side_effect=[OBSERVED_WORKER, "0" * 64, OSError])):
+            disk.return_value.free = 32 * GiB
+            args = parser().parse_args(["--home", home, "compare", "--ram-mib", "16384"])
+            capacities = []
+            for suggestion in ("qwen35-4b", None, None):
+                with redirect_stdout(io.StringIO()) as output:
+                    dispatch(args)
+                result = json.loads(output.getvalue())
+                self.assertEqual(result["codex_candidate"], suggestion)
+                row = next(r for r in result["models"] if r["name"] == "qwen35-4b")
+                self.assertEqual(row["fit"], "likely")
+                capacities.append((row["ram_margin"], row["estimated_context_limit"], row["estimated_slot_limit"]))
+            self.assertEqual(len(set(capacities)), 1)
 
     def test_known_mac_uncertainty_is_preserved(self):
         spec = CATALOG["qwen35-08b"]

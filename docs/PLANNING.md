@@ -53,6 +53,11 @@ Only the requested workload can match an existing observation. Recheck
 any revised workload separately. The command emits a report even when
 the fit is unknown or over budget.
 
+An absent CPU worker can still leave a pre-installation suggestion based
+on a historical sample. If a detected worker differs from that sample or
+its file cannot be read, `compare` withholds the suggestion. The memory
+estimate, signed margins and ceilings remain available separately.
+
 ## Where the numbers come from
 
 For the [Qwen3 0.6B architecture](https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/config.json),
