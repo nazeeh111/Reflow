@@ -237,3 +237,11 @@ Review packet `56a75ff8457c4885030f66ed3619595d0f54d4ba24bead66eae9d6053d861336`
 Before any new dispatch, a fresh AI reviewer reconstructed the earlier prompt lengths, timing limits and 54 exclusions. A contradictory fixture could report visible text before generation and still qualify. The new reader rejects it. It now cross-checks the original assignments against the embedded run IDs, retains calibration inventory failures and rejects inconsistent final kernel digests. The [protocol](../research/PREFILL.md#intermediate-cpu-step-after-the-launch-limit) now separates the four task families and records periodic prefill counts. Periodic updates leave exact launch counts unknown.
 
 Review packet `ee04200b8b04c985c521ea2ae93a3da8a73b1e856d8beaf9c34bb42e40c1d61c` and checked revision `ea3b64133c498e7c6379d1516eca9129261bc197f1b7f7fb8b109292689428d0`.
+
+## Page occupancy and real allocator checks
+
+A fresh AI reviewer reconstructed ownership independently from original request, queue and completion times. The reader reproduced all 184 affected phases and the unchanged maxima in all 100 groups. The same reader exercised the pinned vLLM classes in memory on all 512 histories and reconstructed the 111 graph sequences. The original [CPU workflow](https://github.com/nazeeh111/Reflow/actions/runs/49404218708) compiled and ran the Rust tests and the installed CPU wheel. The reviewer checked the reconstructed numerical record against the receipt without retrieving the hosted ZIP or binary.
+
+The reader showed that reversing eviction priority would still pass the original partial eviction control. The new fixture requires both uncached pages to be reused before evicting the idle prefix. This validates an additional block policy check. Physical device memory and serving results remain unmeasured by these checks.
+
+Review packet `88d98793ab74d4589902f6c09122f9981cbe46caf2dc4eddf73e290a84e477dd` and checked revision `fa6b7d914a6b256d9ffc88856aff4851c4c431d05b4ebf4167539cf02a7ee6a4`.

@@ -109,8 +109,18 @@ def boundary(pool_type):
     free=p.get_num_free_blocks()
     require(free==3 and pages[0].ref_cnt==1 and not p.is_block_writable(pages[0]),"live alias exposed")
     refuse(p,4)
-    filled=p.get_new_blocks(3)
+    # Do not touch the cached blocks while checking priority. A lookup alone
+    # leaves the second block idle and available for later eviction.
+    filled=p.get_new_blocks(2)
     first,second=block_hashes(key)
+    require({b.block_id for b in filled}=={b.block_id for b in pages[2:]}
+            and p.get_cached_block(first,[0])[0] is pages[0]
+            and p.get_cached_block(second,[0])[0] is pages[1] and p.get_num_free_blocks()==1,
+            "an idle prefix was evicted before uncached blocks")
+    [tail]=p.get_new_blocks(1)
+    require(tail is pages[1] and p.get_num_free_blocks()==0 and p.is_block_writable(tail),
+            "the last idle page was not reusable")
+    filled.append(tail)
     require(p.get_cached_block(first,[0])[0] is pages[0] and not p.get_cached_block(second,[0])
             and not p.get_cached_block(first,[1]),"incorrect partial eviction or group alias")
     p.free_blocks(filled+pages[:1])
@@ -186,17 +196,20 @@ def validated(data):
     expected,_=pool_replay.replay()
     require(re.fullmatch("[a-f0-9]{40}",data["revision"]) and type(data["run"]) is int and data["run"]>0
             and re.fullmatch("[a-f0-9]{64}",data["binary"]),"missing identity")
-    require(identity(data)==identity(record(data["revision"],data["run"],data["binary"],expected)),
+    require(identity(data)==identity(record(data["revision"],data["run"],data["binary"],expected,priority=True)),
             "different result")
     return expected
 
 
-def record(sha,run,binary,results):
-    return dict(revision=sha,run=run,binary=binary,vllm=gpu_inputs.CORE,cpu=gpu_inputs.VLLM+"+cpu",
+def record(sha,run,binary,results,*,priority=False):
+    value=dict(revision=sha,run=run,binary=binary,vllm=gpu_inputs.CORE,cpu=gpu_inputs.VLLM+"+cpu",
                 magnitude=build.LOCK["magnitude"]["commit"],sources=MAG|VLLM,upstream_tests=list(CASES),
                 lock=digest(ROOT/"tools/renderer-requirements.txt"),
                 rust=digest(ROOT/"research/graph_accounting.rs"),replay=results,
                 partial_eviction=True,release_claim=False,measured_gpu=False)
+    if priority:
+        value.update(uncached_first=True,checker=digest(Path(__file__)))
+    return value
 
 
 def measure():
@@ -206,7 +219,7 @@ def measure():
     result,graph_plan=pool_replay.replay(lambda ops: exercise_blocks(BlockPool,ops))
     exercise_graphs(graph_plan)
     require(verify()==binary,"binary changed")
-    data=record(os.environ["REFLOW_REVISION"],int(os.environ["REFLOW_RUN"]),binary,result)
+    data=record(os.environ["REFLOW_REVISION"],int(os.environ["REFLOW_RUN"]),binary,result,priority=True)
     print(f"::notice::Compared {len(graph_plan)} graph histories and 512 block histories on CPU")
     (ROOT/"work/pools.json").write_text(json.dumps(data,sort_keys=True,indent=2)+"\n",encoding="ascii")
 

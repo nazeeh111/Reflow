@@ -76,3 +76,38 @@ class PoolControl(unittest.TestCase):
         self.assertEqual(len(checked.MAG),2)
         self.assertEqual(len(checked.VLLM),2)
         self.assertEqual(len(checked.CASES),5)
+
+    def test_reconstructed_cpu_receipt_matches_the_hosted_ledger(self):
+        source=p.SOURCE.parent
+        proof=json.loads((source/"allocator-receipt.json").read_bytes())
+        data=(source/"allocator-check.json").read_bytes()
+        body=json.loads(data)
+        self.assertEqual(checked.sha256(data).hexdigest(),proof["sha256"])
+        self.assertEqual(proof["sha256"],"92f60fba0e744d88f5bc0934fa25e992bafa775a886f7a2fcf9c86fef32d63ac")
+        self.assertEqual((proof["run"],proof["job"]),(49404218708,152061937471))
+        self.assertEqual((body["revision"],body["run"],body["binary"]),
+                         (proof["revision"],proof["run"],proof["binary"]))
+        expected=json.loads((source/"allocator-plan.json").read_bytes())
+        self.assertEqual(body,checked.record(proof["revision"],proof["run"],proof["binary"],expected))
+        totals=Counter()
+        for group in expected["groups"].values():
+            totals.update(group)
+        self.assertEqual(totals["reserve"],totals["release"])
+        self.assertEqual((totals["denied"],totals["wait"],totals["shared"],totals["hits"]),
+                         (662,115217,4343,7619))
+        self.assertEqual(totals["offers"]-totals["denied"]-totals["reserve"],32)
+        self.assertEqual(totals["cancelled_live"],480)
+
+    def test_unused_pages_must_be_taken_before_an_idle_prefix(self):
+        from unittest.mock import Mock,patch
+        pool=Mock()
+        pages=[Mock(block_id=i) for i in range(1,5)]
+        pages[0].ref_cnt=1
+        pool.null_block.is_null=True
+        pool.reset_prefix_cache.return_value=False
+        pool.get_num_free_blocks.side_effect=[4,3,3,3,1]
+        pool.get_new_blocks.side_effect=[pages,ValueError("too many"),[pages[1],pages[3]]]
+        pool.is_block_writable.return_value=False
+        with patch.object(checked,"publish"), self.assertRaisesRegex(ValueError,"before uncached"):
+            checked.boundary(lambda *_:pool)
+        self.assertEqual([call.args[0] for call in pool.get_new_blocks.call_args_list],[4,4,2])

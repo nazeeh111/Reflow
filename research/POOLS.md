@@ -26,3 +26,13 @@ python3 -m research.pool_replay --all
 ```
 
 The first numerical command reconstructs the expected histories. The second covers all 102,400 original simulated arrivals, including the cases outside the two allocator checks.
+
+## Recorded CPU result
+
+The [first job](https://github.com/nazeeh111/Reflow/actions/runs/49404218708/job/152061937471) passed the five upstream tests and compared 111 graph histories and 512 KV histories against the [frozen test code](https://github.com/nazeeh111/Reflow/tree/e2095bb07a20a9a8598331f9cf4dbe8cbb2305da). The [result](../evidence/simulation/allocator-check.json) was reconstructed from the numerical plan, source hashes and binary digest. Its complete JSON SHA-256 matches the [original job notice](../evidence/simulation/allocator-receipt.json). The archive digest identifies the separate ZIP. The compressed archive was not retrieved locally.
+
+The block histories contain 16,384 synthetic arrivals. There were 15,690 grants and the same number of releases. Another 662 arrivals were rejected or exceeded capacity and 32 cancellations occurred before a grant. Of the granted requests, 480 canceled while live. The replay checked 7,619 prefix hits including 4,343 acquired while another simulated request held the prefix. It also checked 51,792 logical page evictions and 115,217 failed reservation attempts, including repeated waits. Those attempts are not additional arrivals.
+
+The tested vLLM block pool held an additional reference for each prefix owned by the replay. The real vLLM scheduler did not select those requests. Magnitude's actual pool accounting preserved its prior charge on drop and refused an unpriceable insertion without changing the live count. The graph node counts and page requests were synthetic, with no comparison of device throughput or observed free bytes.
+
+The first control allocated all three available blocks at once. The partial eviction check could pass even if the idle prefix was chosen before an uncached page. A [revised check](../tools/check_pools.py) first requests two blocks, requires both to be uncached and verifies that both lookups still work. The third request must acquire the idle prefix's page and preserve the live reader. A synthetic priority reversal fails the intermediate check. The first receipt does not attest that additional step.
