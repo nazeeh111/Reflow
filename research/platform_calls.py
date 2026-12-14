@@ -199,13 +199,13 @@ def grade(records):
     return score(records,SPEC,cases,POLICIES)
 
 
-def score(records,spec,generate,policies,*,desktop=False,invalid=()):
+def score(records,spec,generate,policies,*,desktop=False,invalid=(),workers=WORKERS):
     rounds=spec["rounds"]
     total=rounds+spec.get("transfer_rounds",0)
     _,candidate=policies
     cfg=records[0]["configuration"]
     require(records[0]["id"]==identity(cfg) and all(cfg[k]==v for k,v in spec.items()) and
-            cfg["worker"]==WORKERS[cfg["system"]] and cfg["device"]=="cpu" and
+            cfg["worker"]==workers[cfg["system"]] and cfg["device"]=="cpu" and
             re.fullmatch("[a-f0-9]{40}",cfg["revision"]),"changed configuration")
     if "resumed" in cfg:
         require((cfg["resumed"],records[1]["seed"])==resume_seed(cfg),"recovery changed the draw")

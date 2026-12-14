@@ -65,10 +65,10 @@ def inspect_calls(port,key,state,when):
             "worker changed")
 
 
-def main(observer=inspect_calls):
+def main(observer=inspect_calls, *, files=FILES):
     require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("REFLOW_RUNNER_TYPE")=="github-hosted",
             "only on disposable hosted runners")
-    name,sha=FILES[sys.platform]
+    name,sha=files[sys.platform]
     package=(Path("dist")/("Reflow-0.1.0-native-"+name)).resolve(strict=True)
     require(digest(package)==sha,"unexpected installer")
     with tempfile.TemporaryDirectory() as directory:

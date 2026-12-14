@@ -44,10 +44,10 @@ def exclusions():
     return frozenset(used)
 
 
-def cases(seed,panel):
+def cases(seed,panel,*,exclude=exclusions):
     require(type(seed) is int and 0<=seed<2**63 and panel in ("a","b"),"invalid paired draw")
     rng=random.Random(seed)
-    used=set(exclusions())
+    used=set(exclude())
     def pool(name,choices):
         draws=[t for t in choices if (name,t) not in used]
         return rng.sample(draws,2*ROUNDS)
@@ -76,11 +76,11 @@ def cases(seed,panel):
             yield from batch
 
 
-def all_cases(seed,panel):
-    yield from cases(seed,panel)
+def all_cases(seed,panel,*,exclude=exclusions,first_value=10):
+    yield from cases(seed,panel,exclude=exclude)
     # The unpartitioned guard uses another draw, distinct names and argument keys.
     rng=random.Random(seed ^ (1<<63))
-    start=10 if panel=="a" else 55
+    start=first_value if panel=="a" else first_value+45
     a,b,c,d,e,f,g,h=rng.sample(range(start,start+45),8)
     details={
         "read_page":("page","Read one page by number"),
@@ -198,13 +198,13 @@ def safety_checks(records,desktop):
                 invalid_rounds=sorted(set(memory_failures+timer_failures+invalid_calls)),changed_or_invalid_failures=changes)
 
 
-def grade(records):
+def grade(records,*,spec=SPEC,generate=all_cases,exclude=exclusions,workers=first.WORKERS):
     cfg=records[0]["configuration"]
-    require("resumed" not in cfg and cfg["exclusions"]==identity(sorted(exclusions())),"changed exclusions")
+    require("resumed" not in cfg and cfg["exclusions"]==identity(sorted(exclude())),"changed exclusions")
     desktop=cfg["system"]=="darwin"
     require(cfg["desktop"] is desktop and cfg["cpus"]==(3 if desktop else 4),"changed host profile")
     checks=safety_checks(records,desktop)
-    report=first.score(records,SPEC,all_cases,POLICIES,desktop=desktop,invalid=checks["invalid_rounds"])
+    report=first.score(records,spec,generate,POLICIES,desktop=desktop,invalid=checks["invalid_rounds"],workers=workers)
     primary=report["groups"]["2"]
     primary["paired_97_5_exact"]=exact_interval(primary["delta"])
     report["panel_pass"]=report["panel_pass"] and primary["paired_97_5_exact"][0]>0

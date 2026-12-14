@@ -1,12 +1,17 @@
 name: Confirm repeated tool use across installed workers
 on:
   workflow_dispatch:
+    inputs:
+      linux:
+        type: boolean
+        default: false
+        description: Test two new panels on the failed Ubuntu installer
 permissions:
   contents: read
   actions: read
 jobs:
   draw:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (inputs.linux && github.ref == 'refs/heads/codex/sampling-control')
     runs-on: ubuntu-24.04
     outputs:
       seed: ${{ steps.common.outputs.seed }}
@@ -20,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        os: ${{ fromJSON(inputs.linux && '["ubuntu-24.04"]' || '["macos-15","windows-2025"]') }}
         panel: [a, b]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 110
@@ -36,23 +41,29 @@ jobs:
           python-version: '3.13'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: ${{ matrix.os == 'macos-15' && 'reflow-macos-ARM64' || 'reflow-windows-X64' }}
-          run-id: 49231661688
+          name: ${{ inputs.linux && 'reflow-linux-X64' || matrix.os == 'macos-15' && 'reflow-macos-ARM64' || 'reflow-windows-X64' }}
+          run-id: ${{ inputs.linux && '49253353727' || '49231661688' }}
           github-token: ${{ github.token }}
           path: dist
           digest-mismatch: error
+      - name: Install the Linux package prerequisite
+        if: inputs.linux
+        run: |
+          apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_source[@]}" update -qq
+          sudo apt-get "${apt_source[@]}" install -y -qq python3-tk
       - name: Verify the monitoring package
         run: |
           mkdir -p evidence/live
           python -m pip install --disable-pip-version-check --no-cache-dir --force-reinstall --no-deps --only-binary=:all: --require-hashes -r tools/panel-requirements.txt
-          python -m unittest tests.test_platform_calls tests.test_repeat_calls tests.test_foreground
+          python -m unittest tests.test_platform_calls tests.test_repeat_calls tests.test_foreground tests.test_linux_calls
       - name: Compare new tasks and then run the original mixed check
         env:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
           PYTHONUTF8: '1'
           PANEL: ${{ matrix.panel }}
           SHARED_DRAW: ${{ needs.draw.outputs.seed }}
-        run: python -m research.repeat_calls evidence/live/platform-calls.jsonl --panel "$PANEL"
+        run: python -m ${{ inputs.linux && 'research.linux_calls' || 'research.repeat_calls' }} evidence/live/platform-calls.jsonl --panel "$PANEL"
       - name: Keep all synthetic observations even when the original package fails
         if: always()
         run: python -m tools.report evidence/live
