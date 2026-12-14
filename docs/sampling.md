@@ -34,7 +34,7 @@ The two jobs offered 384 requests to each arm. All 1,152 returned complete respo
 | Stock with sampling off | 383 | 182 | 202 |
 | Reflow | 382 | 184 | 200 |
 
-The three failures had the same question. In job B, round 4, request 0, with reuse disabled, the model returned 69 for 68 + 3. Reflow did this cold and warm. Unsampled stock did so warm. Default stock returned 71 both times. Each reported 313 input tokens, 3 generated tokens and zero cache hits. The mistaken replies took 27.626 s, 27.378 s and 25.504 s respectively. The original analysis retains all losses, even when neither response earned deadline credit. The aggregate difference cannot justify a change in the scheduler.
+The three failures had the same question. In job B, round 4, request 0, with reuse disabled, the model returned 69 for 68 + 3. Reflow did this cold and warm. Unsampled stock did so warm. Default stock returned 71 both times. Each reported 313 input tokens, 3 generated tokens and zero cache hits. The mistaken replies took 27.626 s, 27.378 s and 25.504 s respectively. The original analysis retains all losses, even when neither response earned deadline credit. Against sampling off, Reflow gained 14 timely responses and lost 16. The aggregate difference cannot justify a change in the scheduler.
 
 ## How close were the controls?
 
@@ -55,7 +55,7 @@ Mean time differences are withheld when any pair in that cell fails to match. On
 
 ## Latency and throughput
 
-All latencies below are in seconds except dispatch. End-to-end time includes client dispatch, worker waiting, prefill and generation. No dedicated server queue header was available in these direct runs. Progress wait sums observed queued intervals and can include prefill. First means first text or tool delta. Gap measures consecutive delta events. Throughputs are the median of six whole-phase rates. See the linked summaries for full tails, including p99 and distributions of credited tasks per second.
+All latencies below are in seconds except dispatch. End-to-end time includes client dispatch, worker waiting, prefill and generation. No dedicated server queue header was available in these direct runs. Progress wait sums observed queued intervals and can include prefill. First means first text or tool delta. Gap measures consecutive delta events. Throughputs use the nearest-rank p50 of six whole-phase rates, the third value in ascending order. See the linked summaries for full tails, including p99 and distributions of credited tasks per second.
 
 | Job | Reuse, phase | Worker | Dispatch p95 ms | Progress p95 | First p95 | Gap p95 | End p50 | End p95 | End p99 | Replies/s | Tokens/s |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -86,9 +86,9 @@ All latencies below are in seconds except dispatch. End-to-end time includes cli
 
 ## What did it cost?
 
-Preparing the common tuning snapshot took 179.57 s on A and 69.68 s on B. The two-second search parameter does not cap launch time. Interruption controls took a further 417.78 s and 543.01 s. Each total below includes 12 measured launches, both phases and shutdown, excluding the separate common preparation and controls. Memory is peak sampled process-tree RSS in decimal GB. The limits were 6 GiB, 250 ms maximum memory sampling gap and 50 ms host p99 wake delay. The table gives the maximum p99 across complete launch windows and phase monitors. Sampling can miss short peaks and shared pages can be counted more than once. There is no VRAM or tuning payback measurement.
+Preparing the common tuning snapshot took 179.57 s on A and 69.68 s on B. The two-second search parameter does not cap launch time. Interruption controls took a further 417.78 s and 543.01 s. Readiness also uses nearest-rank p50. Each total below includes 12 measured launches, both phases and shutdown, excluding the separate common preparation and controls. Memory is peak sampled process-tree RSS in decimal GB. The limits were 6 GiB, 250 ms maximum memory sampling gap and 50 ms host p99 wake delay. The table gives the maximum p99 across complete launch windows and phase monitors. Sampling can miss short peaks and shared pages can be counted more than once. There is no VRAM or tuning payback measurement.
 
-| Job | Worker | Median ready s | Trial total s | Peak GB | Worst p99 wake ms | Identical final kernel directory |
+| Job | Worker | Ready p50 s | Trial total s | Peak GB | Worst p99 wake ms | Identical final kernel directory |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | A | Default | 6.763 | 544.31 | 4.759 | 2.61 | 12/12 |
 | A | Sampling off | 6.763 | 490.64 | 4.749 | 2.22 | 12/12 |
@@ -97,7 +97,7 @@ Preparing the common tuning snapshot took 179.57 s on A and 69.68 s on B. The tw
 | B | Sampling off | 9.016 | 680.41 | 4.705 | 1.99 | 12/12 |
 | B | Reflow | 9.017 | 687.43 | 4.704 | 2.24 | 0/12 |
 
-All 72 launches used verified private copies of the corresponding job's starting kernel files. On A and B the final Reflow directories had one additional file and unchanged total byte counts. Their manifest hashes changed. The original ledgers cannot identify that file. These kernel directories are distinct from the per-request KV cache. Neither file counts nor logical cache hits establish physically reclaimed bytes.
+Both prepared worker digests and all 216 native memory snapshots were checked. Each showed one group place and one capacity. All 72 launches used verified private copies of the corresponding job's starting kernel files. On A and B the final Reflow directories had one additional file and unchanged total byte counts. Their manifest hashes changed. The original ledgers cannot identify that file. These kernel directories are distinct from the per-request KV cache. Neither file counts nor logical cache hits establish physically reclaimed bytes.
 
 ```sh
 python3 -m research.sampling evidence/serving/sampling-a.jsonl evidence/serving/sampling-b.jsonl

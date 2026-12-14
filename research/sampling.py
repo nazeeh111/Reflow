@@ -28,6 +28,11 @@ from .paired import CONTEXT, Setup, pair
 from .slots import LIMITS, workload as prior_workload
 
 MODES=("default","unsampled","reflow")
+# Both prepared executables in the frozen CPU jobs. A different build needs
+# its own explicit provenance before it may enter this comparison.
+STOCK="d5bf12837f2ac3b8bb633158ad8eb942476e5518371d3cb5acf31fcb5a464dc3"
+REFLOW="eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f"
+BINARIES=dict(default=STOCK,unsampled=STOCK,reflow=REFLOW)
 ORDERS=tuple(itertools.permutations(MODES))
 PHASES=("cold","warm")
 PLANNED=len(ORDERS)*len(PHASES)*2*len(MODES)*8
@@ -131,6 +136,7 @@ def experiment(home,output):
     cache=private_dir(root/"base")
     def binaries():
         return {mode:digest(BINS[int(mode=="reflow")]) for mode in MODES}
+    require(binaries()==BINARIES,"prepared binary hashes differ")
     config=dict(SPEC,revision=os.environ["REFLOW_REVISION"],hardware=cpu_name(),
                 cpu_count=os.cpu_count(),kernel=platform.release(),binaries=binaries())
     with output.open("x",encoding="ascii",newline="\n") as f:
@@ -283,15 +289,33 @@ def contrast(controls,candidates):
                             all(n==len(rows) for n in matches.values())))
 
 
+def capacity(observations):
+    """Require all three CPU memory censuses on a successful worker."""
+    if not isinstance(observations,list) or len(observations)!=3:
+        return False
+    amounts=("model_bytes","compute_bytes","context_bytes","auxiliary_bytes")
+    for m in observations:
+        if (not isinstance(m,dict) or not all(type(m.get(k)) is int and m[k]==1
+                for k in ("group_capacity","group_places"))
+                or not isinstance(m.get("stores"),list) or len(m["stores"])!=1):
+            return False
+        host=m["stores"][0]
+        if (not isinstance(host,dict) or host.get("kind")!="host"
+                or not all(type(host.get(k)) is int and host[k]>=0 for k in (*amounts,"headroom","charged"))
+                or host["model_bytes"]==0 or host["charged"]!=sum(host[k] for k in amounts)
+                or "proven_reclaimable" not in host or host["proven_reclaimable"] is not None):
+            return False
+    return True
+
+
 def review(records):
     require(len(records)==6+7*len(ORDERS) and records[-1]=={"verified_end":True},"incomplete schedule")
     cfg=records[0]["configuration"]
     bins=cfg["binaries"]
     require(all(cfg[k]==v for k,v in SPEC.items()) and records[0]["id"]==identity(cfg)
             and re.fullmatch("[a-f0-9]{40}",cfg["revision"]) and cfg["hardware"]!="unknown"
-            and cfg["cpu_count"]>0 and set(bins)==set(MODES)
-            and bins["default"]==bins["unsampled"]!=bins["reflow"]
-            and all(re.fullmatch("[a-f0-9]{64}",v) for v in bins.values()),"changed settings or worker")
+            and type(cfg["cpu_count"]) is int and cfg["cpu_count"]>0
+            and bins==BINARIES,"changed settings or worker")
     original=records[1]["calibrated"]
     require(records[1]["seconds"]>0 and original["count"]>0 and original["bytes"]>0
             and re.fullmatch("[a-f0-9]{64}",original["sha256"]),"missing preparation")
@@ -315,10 +339,10 @@ def review(records):
                     trial["index"]==i and trial["stage"]=="sampling" and trial["name"]==arm(mode).name and
                     trial["settings"]==dataclasses.asdict(arm(mode)) and trial["workload_id"]==identity(tasks)
                     and [p["phase"] for p in trial["phases"]]==list(PHASES),"changed pair or order")
-            ok=not trial.get("failure") and valid(item["coverage"])
+            ok=not trial.get("failure") and valid(item["coverage"]) and capacity(trial.get("memory"))
             if not trial.get("failure"):
                 require(0<trial["startup_s"]<=trial["cost_s"]<=item["coverage"]["elapsed_s"]
-                        and len(trial["memory"])==3 and sum(p["elapsed_s"] for p in trial["phases"])
+                        and sum(p["elapsed_s"] for p in trial["phases"])
                         +trial["startup_s"]<=trial["cost_s"]+.001,"impossible launch clock")
             totals[mode].append(item)
             for phase in trial["phases"]:

@@ -95,6 +95,7 @@ jobs:
             fi
             if [[ "$EXPERIMENT" == "sampling" || "$EXPERIMENT" == "variance" ]]; then
               sha256sum build/stock-magnitude-engine reflow/bin/reflow-engine
+              echo "d5bf12837f2ac3b8bb633158ad8eb942476e5518371d3cb5acf31fcb5a464dc3  build/stock-magnitude-engine" | sha256sum -c
               echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
             fi
             if [[ "$EXPERIMENT" == "sampling" || "$EXPERIMENT" == "variance" || "$EXPERIMENT" == "tool-order" || "$EXPERIMENT" == "tool-return" ]]; then

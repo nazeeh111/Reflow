@@ -11,7 +11,10 @@ from research import sampling as s
 
 def report(start=1):
     info=dict(s.SPEC,revision="0"*40,hardware="test",cpu_count=4,
-              binaries=dict(default="d"*64,unsampled="d"*64,reflow="a"*64))
+              binaries=dict(s.BINARIES))
+    store=dict(kind="host",charged=15,headroom=16,model_bytes=9,context_bytes=2,
+               compute_bytes=4,auxiliary_bytes=0,proven_reclaimable=None)
+    memory=dict(group_capacity=1,group_places=1,stores=[store])
     cache=dict(sha256="e"*64,bytes=11,count=1)
     data=[dict(configuration=info,id=s.identity(info)),dict(calibrated=cache,seconds=10)]
     ref=dict(completion_tokens=6,prompt_tokens=38,sha256="f"*64)
@@ -44,7 +47,7 @@ def report(start=1):
                 phases.append(dict(reading(1),phase=phase,rows=rows,arrivals=8,failed=0,late=0,
                                    rejected=0,eligible=True,correct=8,credited=8,on_time=8))
             trial=dict(index=i,stage="sampling",workload_id=s.identity(tasks),failure=None,cost_s=4,
-                       name=s.arm(mode).name,settings=vars(s.arm(mode)),phases=phases,memory=[{}]*3,startup_s=1)
+                       name=s.arm(mode).name,settings=vars(s.arm(mode)),phases=phases,memory=[copy.deepcopy(memory) for _ in range(3)],startup_s=1)
             data.append(dict(trial=trial,mode=mode,reuse=reuse,coverage=reading(5),before=cache,after=cache))
     data.append(dict(verified_end=True))
     return data
@@ -203,6 +206,36 @@ class Sampling(unittest.TestCase):
         finally:
             done.set()
             worker.join(7)
+
+    def test_otherwise_positive_comparison_needs_prepared_workers_and_actual_capacity(self):
+        panels=[report(),report(14)]
+        for data in panels:
+            for t in data:
+                if t.get("mode") not in ("default","unsampled"):
+                    continue
+                trial=t["trial"]
+                trial["cost_s"]=29
+                t["coverage"].update(elapsed_s=30,rss_samples=600)
+                t["coverage"]["host_ms"]["n"]=600
+                for phase in trial["phases"]:
+                    phase.update(elapsed_s=13,rss_samples=260,credited=7,on_time=7,late=1)
+                    phase["host_ms"]["n"]=260
+                    phase["rows"][0]["e2e_ms"]=12300
+        self.assertTrue(s.compare(panels)["passed"])
+        example=panels[0][6]["trial"]["memory"]
+        self.assertTrue(s.capacity(example))
+        for bad in (None,[],[{}]*3,example[1:],[dict(example[0],group_capacity=2)]*3,
+                    [dict(example[0],group_places=True)]*3,[dict(example[0],stores=[])]*3):
+            self.assertFalse(s.capacity(bad))
+        for row in example:
+            row.clear()
+        self.assertFalse(s.review(panels[0])["passed"])
+        for data in panels:
+            config=data[0]["configuration"]
+            config["binaries"].update(default="0"*64,unsampled="0"*64)
+            data[0]["id"]=s.identity(config)
+        with self.assertRaisesRegex(ValueError,"worker"):
+            s.compare(panels)
 
     def test_delayed_done_does_not_convert_a_timeout_into_a_completion(self):
         import http.client

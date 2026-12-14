@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import json
 import os
@@ -173,6 +174,34 @@ def run(home,binary,path):
                   Library(home).load(MODEL)["sha256"]==WEIGHTS and digest(BINS[-1])==cfg["worker"] and isolation()))
 
 
+PUBLISHED={
+    "7dcebb3b68362e91ce4e5ec03be00fe43da1375d":"a4426c6f764e295ec5f974b45d0a6972fa99f801baa68ff3c70c9755b325dd5b",
+}
+
+
+def git_manifest(revision):
+    """Bind every direct Python source in the task to a locally available commit."""
+    require(re.fullmatch("[0-9a-f]{40}",revision),"unexpected revision")
+    def git(*args):
+        return subprocess.check_output(["git","--no-replace-objects",*args],cwd=ROOT,
+                   env=dict(os.environ,GIT_NO_LAZY_FETCH="1",GIT_TERMINAL_PROMPT="0"))
+    names=git("ls-tree","--name-only","-z",revision+":reflow").decode().split("\x00")
+    return {"reflow/"+n:hashlib.sha256(git("show",revision+":reflow/"+n)).hexdigest()
+            for n in names if n.endswith(".py")}
+
+
+def source_matches(cfg):
+    commit=cfg["revision"]
+    if commit in PUBLISHED:
+        return identity(cfg["files"])==PUBLISHED[commit]
+    return git_manifest(commit)==cfg["files"]
+
+
+def require_live_success(report):
+    if report["credits"]!=len(SLOTS):
+        raise SystemExit("one or more planner tasks did not qualify within budget")
+
+
 def review(data):
     require(len(data)==7 and data[-1]=={"verified_end":True},"incomplete project check")
     cfg=data[0]["configuration"]
@@ -186,6 +215,7 @@ def review(data):
             and "reflow/plan.py" in cfg["files"] and "reflow/__main__.py" in cfg["files"] and
             all(re.fullmatch(r"reflow/[a-z_]+[.]py",f) and re.fullmatch("[a-f0-9]{64}",v)
                 for f,v in cfg["files"].items()),"worker or source provenance missing")
+    require(source_matches(cfg),"incomplete or changed source manifest")
     contexts=data[2]["draw"]
     require(len(contexts)==len(set(contexts))==3,"expected distinct contexts")
     results=[]
@@ -221,5 +251,5 @@ if __name__=="__main__":
         run(args.home.resolve(),args.codex.resolve(),args.file)
     report=review(list(map(strict_json,args.file.read_bytes().splitlines())))
     print(json.dumps(report,indent=2,sort_keys=True))
-    if args.home and report["correct"]<len(SLOTS):
-        raise SystemExit("incomplete project tasks")
+    if args.home:
+        require_live_success(report)

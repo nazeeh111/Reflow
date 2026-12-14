@@ -64,3 +64,31 @@ class PlannerProject(unittest.TestCase):
         self.assertEqual([r["responses_completed"] for r in report["rows"]],[2]*3)
         data[3]["result"]["reply_sha256"]="0"*64
         self.assertEqual(p.review(data)["credits"],2)
+
+    def test_provenance_and_resource_limits_change_the_live_exit(self):
+        import copy
+        path=p.ROOT/"evidence/agent/codex-project.jsonl"
+        rows=list(map(p.strict_json,path.read_bytes().splitlines()))
+        p.require_live_success(p.review(rows))
+        for change in ("deadline","rss","gap","wake"):
+            data=copy.deepcopy(rows)
+            r=data[4]["reading"]
+            if change=="deadline":
+                r.update(elapsed_s=61,rss_samples=1250)
+                r["host_ms"]["n"]=1250
+            elif change=="rss":
+                r["peak_rss"]=(6<<30)+1
+            elif change=="gap":
+                r["max_rss_gap_s"]=.3
+            else:
+                r["host_ms"].update(p99=55,max=85)
+            report=p.review(data)
+            self.assertEqual((report["correct"],report["credits"]),(3,2))
+            self.assertEqual(report["rows"][1]["eligible"],change=="deadline")
+            with self.assertRaises(SystemExit):
+                p.require_live_success(report)
+        cfg=rows[0]["configuration"]
+        del cfg["files"]["reflow/engine.py"]
+        rows[0]["id"]=p.identity(cfg)
+        with self.assertRaisesRegex(ValueError,"source manifest"):
+            p.review(rows)
