@@ -114,3 +114,15 @@ class Panel(unittest.TestCase):
                     announced_port(out,weights,worker)
             out.write_text(json.dumps(ready)+"\n")
             self.assertEqual(announced_port(out,weights,worker),(43212,"test"))
+
+    def test_recount_every_installed_order_panel(self):
+        root=Path(__file__).resolve().parents[1]/"evidence"/"serving"
+        for label,totals in (("mac-a",(54,69)),("mac-b",(57,72)),
+                             ("windows-a",(45,72)),("windows-b",(66,72))):
+            seq=list(map(p.strict_json,(root/("platform-"+label+".jsonl")).read_bytes().splitlines()))
+            report=p.grade(seq)
+            self.assertEqual(report,p.strict_json((root/("platform-"+label+"-summary.json")).read_bytes()))
+            self.assertEqual(report["eligible"],label.startswith("windows"))
+            self.assertEqual(report["panel_pass"],label=="windows-a")
+            self.assertFalse(report["serving_gain"])
+            self.assertEqual(tuple(report["groups"]["all"]["arms"][v]["correct"] for v in p.POLICIES),totals)

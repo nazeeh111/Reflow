@@ -39,6 +39,6 @@ The [diagnostic](https://github.com/nazeeh111/Reflow/commit/14ea509f817e29608f71
 | [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49233019588/job/151461181667) | 0/6 | 0/6 | 6/6 | 6/6 |
 | [Apple Silicon](https://github.com/nazeeh111/Reflow/actions/runs/49233019588/job/151461181327) | 0/6 | 0/6 | 6/6 | 6/6 |
 
-[Raw observations](../evidence/qualification/probes.json) · [Prompt variants](../research/package_calls.py) · [Prospective comparison](../research/PLATFORM.md)
+[Raw observations](../evidence/qualification/probes.json) · [Prompt variants](../research/package_calls.py) · [Prospective comparison](../research/PLATFORM.md) · [Four installed panels](platform.md)
 
 The first variant that restored the pair asked for all requested calls in the same response, in order. The other allowed repeated use of a function. Neither named a tool, a number, or an answer. These observations concern one familiar prompt in fixed order. The original mixed checks still failed on Windows and macOS. The two successful variants received no installer credit. The different results across builds do not identify a hardware or kernel cause.
