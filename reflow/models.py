@@ -155,7 +155,7 @@ def _skip(f, n, length):
     f.seek(n, 1)
 
 
-def inspect_gguf(path):
+def _gguf_directory(path, allowed):
     """Read bounded scalar metadata and tensor directory, never evaluate templates."""
     size = regular(path).st_size
     if size > MAX_BYTES:
@@ -200,7 +200,7 @@ def inspect_gguf(path):
             else:
                 raise ValueError("unknown GGUF value type")
         arch = meta.get("general.architecture")
-        if arch not in ALLOWED or meta.get("split.count", 1) != 1:
+        if arch not in allowed or meta.get("split.count", 1) != 1:
             raise ValueError("unsupported model architecture or sharded model")
         extents, names = [], set()
         for _ in range(tensors):
@@ -227,6 +227,13 @@ def inspect_gguf(path):
             if begin % align or begin < previous or start + end > size:
                 raise ValueError("misaligned, overlapping or truncated tensor")
             previous = end
+    return size, meta, names
+
+
+def inspect_gguf(path):
+    """Accept only the model families supported by the application."""
+    size, meta, _ = _gguf_directory(path, ALLOWED)
+    arch = meta["general.architecture"]
 
     def field(key, default=None, maximum=1 << 20):
         value = meta.get(arch + "." + key, default)

@@ -1,0 +1,25 @@
+name: Check GGUF tensor names
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  names:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check capacity and stage pinned public files
+        run: |
+          mkdir -p work
+          python3 -m tools.check_gpu_inputs work/inputs --prepare --accept-license Apache-2.0
+      - name: Compare GGUF directories against the original Qwen tensor index on CPU
+        run: |
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            ip -o link show
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LANG=C.UTF-8 python3 -m tools.check_gpu_inputs work/inputs
+          ' reflow "$PWD" "$(id -un)" "$PATH"

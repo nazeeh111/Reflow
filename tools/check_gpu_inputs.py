@@ -1,0 +1,112 @@
+"""Rehearse the fixed-weight loading prerequisites on CPU without importing a CUDA extension."""
+import argparse
+import json
+import os
+from pathlib import Path
+import time
+from urllib.request import build_opener, urlopen
+
+from reflow.client import strict_json
+from reflow.models import CATALOG, Library, MiB, Redirect, check_source, digest, fetch_part, private_dir
+from reflow.plan import Workload, local_plan
+from research import gpu_inputs as inputs
+from research.nvidia import tokenizer_identity
+from research.protocols import require
+from tools.offline_codex import isolation
+from tools.prepare_models import prepare
+
+INDEX = "model.safetensors.index.json"
+
+
+def download(url, path, limit, expected=None):
+    for attempt in range(3):
+        try:
+            opener = build_opener(Redirect()).open if expected is None else urlopen
+            with opener(url, timeout=90) as src:
+                if not expected:
+                    check_source(src.geturl())
+                payload = src.read(limit+1)
+                require(src.status==200 and 0<len(payload)<=limit, "unexpected file response")
+            break
+        except (OSError,EOFError):
+            if attempt==2:
+                raise
+            time.sleep(2**attempt)
+    with path.open("xb") as out:
+        out.write(payload)
+    if expected:
+        require(digest(path)==expected,"source digest changed")
+
+
+def stage(root):
+    root.mkdir(mode=0o700)
+    spec = CATALOG[inputs.MODEL]
+    # Include the projector, pinned input assets and source files in the capacity check.
+    plan = local_plan(dict(spec,max_bytes=spec["max_bytes"]+256*MiB),Workload(4096,4),
+                      "cpu",root,download=True)
+    print("CPU preparation estimate",json.dumps(plan,sort_keys=True),flush=True)
+    require(plan["fit"]=="likely","insufficient measured headroom")
+    prepare(private_dir(root/"profile"), inputs.MODEL, 4096, 4)
+    part = root/"projector.part"
+    for attempt in range(3):
+        try:
+            fetch_part(part,dict(url=spec["url"].rsplit("/",1)[0]+"/mmproj-BF16.gguf",
+                                 sha256=inputs.PROJECTOR,max_bytes=210*MiB))
+            break
+        except (OSError,EOFError):
+            if attempt==2:
+                raise
+            time.sleep(2**attempt)
+    part.rename(root/"mmproj-BF16.gguf")
+    tok = private_dir(root/"tokenizer")
+    for name in (*inputs.TOKENIZER,INDEX):
+        download(f"https://huggingface.co/Qwen/Qwen3.5-0.8B/resolve/{inputs.QWEN}/{name}",
+                 (root if name==INDEX else tok)/name, 16*MiB)
+    for rel,want in inputs.SOURCES.items():
+        repo,sha = (("vllm",inputs.CORE) if rel.startswith("vllm/") else
+                    ("vllm-gguf-plugin",inputs.PLUGIN))
+        path = root/"sources"/rel
+        path.parent.mkdir(parents=True,exist_ok=True)
+        download(f"https://raw.githubusercontent.com/vllm-project/{repo}/{sha}/{rel}",path,MiB,want)
+
+
+def reconcile(text, vision, index):
+    names = set(index)
+    targets = set(text.values()) | set(vision.values())
+    return dict(source_names=len(names),matched=len(targets & names),
+                missing=sorted(names-targets),unexpected=sorted(targets-names))
+
+
+def verify(root):
+    require(isolation() and os.geteuid()!=0,"use an unprivileged network namespace with only loopback")
+    weights = Library(root/"profile").path(inputs.MODEL)
+    tokenizer = root/"tokenizer"
+    source = inputs.sources(root/"sources")
+    tokenizer_hash = tokenizer_identity(tokenizer)
+    text,vision = inputs.check(weights,root/"mmproj-BF16.gguf",tokenizer,source)
+    index = strict_json((root/INDEX).read_bytes())["weight_map"]
+    result = reconcile(text,vision,index)
+    evidence = dict(**inputs.pins(text,vision),weights=digest(weights),tokenizer=tokenizer_hash,
+                    qwen_revision=inputs.QWEN,index_sha256=digest(root/INDEX),gpu_measured=False,
+                    matched=result["matched"],source_names=result["source_names"],
+                    missing=len(result["missing"]),unexpected=len(result["unexpected"]))
+    print("TENSOR_MAP",json.dumps(evidence,sort_keys=True),flush=True)
+    for k in ("missing","unexpected"):
+        if result[k]:
+            print(k,json.dumps(result[k][:8]))
+    require(not result["missing"] and not result["unexpected"],"tensor name sets differ")
+    require(isolation(),"network changed during check")
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory",type=Path)
+    parser.add_argument("--prepare",action="store_true")
+    parser.add_argument("--accept-license",choices=["Apache-2.0"])
+    args = parser.parse_args()
+    if args.prepare:
+        if not args.accept_license:
+            parser.error("online preparation requires --accept-license Apache-2.0 for the public model assets")
+        stage(args.directory)
+    else:
+        verify(args.directory)
