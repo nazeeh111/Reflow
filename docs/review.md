@@ -87,3 +87,11 @@ A fresh reviewer reconstructed all 1,728 [instruction study](tool-instruction.md
 The review found that the Mac installer always tested a smaller context where the new instruction rule was inactive. Both 0.8B workers now require three complete rounds at 4,096 tokens, one slot and 256 prefill tokens on every platform. An old capacity refusal remains in the historical report. The release validator rejects that outcome for new installers. The native build cache now includes the route fixture, verifier and request constructor.
 
 The installed checks compare decoded answers before and after a stream interruption. The separate CPU replay compares prefill and decode interruptions with fresh processes. The installed Magnitude test also checks both phases using progress events and separate cache partitions. The portable API check observes a streamed decode interruption.
+
+## Coding evidence and timing sensitivity
+
+A fresh-context AI reviewer regenerated 48 distinct Python fixtures across [six jobs](code-tasks.md). They checked each ledger's digest, command evidence, execution counts, error and timeout totals and the timing rows. They independently confirmed that neither the worker comparison nor the added instructions and examples earned any original-deadline credit. The stored flags permit regrading. No transcripts are available for an independent reading of the actual replies.
+
+The reviewer found that the recommendation helper could suggest an untested worker on the same weights. The normal CLI comparison selected the catalog route, but a custom worker directory could still inherit the suggestion. The [corrected comparison](../reflow/guidance.py) requires a matching engine, workload and historical evidence. The [tests](../tests/test_guidance.py) check the explicit portable route, custom worker settings and a supplied conflicting worker identity. A pre-download observation cannot verify the bytes of a future installation.
+
+The same review checked the [timing sensitivity analysis](simulation.md#does-the-result-depend-on-the-timing-model), including the four inconsistent medians and all 120 combined or panel intervals from the supplied paired differences. The reviewer did not inspect the external measurements or the runners. The four timing variations reuse the original workload. No GPU qualification follows.

@@ -1,0 +1,360 @@
+{
+  "calibration_s": 143.25355561499998,
+  "comparison_available": false,
+  "hardware": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "measured_payback": null,
+  "measured_vram": null,
+  "phases": {
+    "cold": {
+      "all_wire": {
+        "pairs": 8,
+        "same": 0
+      },
+      "checked": {
+        "api_calls": 30,
+        "arrivals": 8,
+        "correct": 0,
+        "credits": 0,
+        "eligible": 8,
+        "exact_replies": 0,
+        "expected_prefix": 0,
+        "failed_calls": 1,
+        "first_delta_ms": {
+          "max": 13472.719506000089,
+          "min": 1664.6962569998323,
+          "n": 30,
+          "p50": 2768.8498570000775,
+          "p95": 13429.748263999954,
+          "p99": 13472.719506000089
+        },
+        "full_answer_present": 3,
+        "harness_errors": 1,
+        "late": 1,
+        "operator_suffix": 4,
+        "peak_rss": {
+          "max": 4498112512,
+          "min": 4314882048,
+          "n": 8,
+          "p50": 4471631872,
+          "p95": 4498112512,
+          "p99": 4498112512
+        },
+        "queue_ms": {
+          "max": 1.381,
+          "min": 0.742,
+          "n": 30,
+          "p50": 0.945,
+          "p95": 1.35,
+          "p99": 1.381
+        },
+        "reads": 7,
+        "rejected_calls": 0,
+        "reproductions": 7,
+        "returned_function": 7,
+        "returned_ticket": 5,
+        "single_line": 2,
+        "task_s": {
+          "max": 110.02908908199993,
+          "min": 40.025445562000186,
+          "n": 8,
+          "p50": 52.93323017099988,
+          "p95": 110.02908908199993,
+          "p99": 110.02908908199993
+        },
+        "tokens_per_s": {
+          "max": 3.420920301041692,
+          "min": 1.8663902900666556,
+          "n": 7,
+          "p50": 2.871542120308295,
+          "p95": 3.420920301041692,
+          "p99": 3.420920301041692
+        },
+        "unavailable": 0,
+        "wake_ms": {
+          "max": 2.5942730001133896,
+          "min": 1.713518000087788,
+          "n": 8,
+          "p50": 2.159633000019312,
+          "p95": 2.5942730001133896,
+          "p99": 2.5942730001133896
+        },
+        "with_output": 8
+      },
+      "comparison_available": false,
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_before_examples": {
+        "pairs": 8,
+        "same": 8
+      },
+      "first_wire": {
+        "pairs": 8,
+        "same": 0
+      },
+      "gained": 0,
+      "lost": 0,
+      "lost_correct": 0,
+      "paired_95": null,
+      "plain": {
+        "api_calls": 58,
+        "arrivals": 8,
+        "correct": 0,
+        "credits": 0,
+        "eligible": 8,
+        "exact_replies": 0,
+        "expected_prefix": 0,
+        "failed_calls": 1,
+        "first_delta_ms": {
+          "max": 13194.470427999988,
+          "min": 1694.4384350000519,
+          "n": 57,
+          "p50": 3952.842034000014,
+          "p95": 12871.994933999986,
+          "p99": 13194.470427999988
+        },
+        "full_answer_present": 0,
+        "harness_errors": 0,
+        "late": 1,
+        "operator_suffix": 0,
+        "peak_rss": {
+          "max": 5280534528,
+          "min": 4314456064,
+          "n": 8,
+          "p50": 4471762944,
+          "p95": 5280534528,
+          "p99": 5280534528
+        },
+        "queue_ms": {
+          "max": 1.899,
+          "min": 0.667,
+          "n": 58,
+          "p50": 0.957,
+          "p95": 1.734,
+          "p99": 1.899
+        },
+        "reads": 7,
+        "rejected_calls": 0,
+        "reproductions": 7,
+        "returned_function": 7,
+        "returned_ticket": 7,
+        "single_line": 2,
+        "task_s": {
+          "max": 259.888169488,
+          "min": 40.51315331700016,
+          "n": 8,
+          "p50": 53.38232450600003,
+          "p95": 259.888169488,
+          "p99": 259.888169488
+        },
+        "tokens_per_s": {
+          "max": 3.638655405559909,
+          "min": 1.923449940199269,
+          "n": 7,
+          "p50": 3.1283763220395104,
+          "p95": 3.638655405559909,
+          "p99": 3.638655405559909
+        },
+        "unavailable": 0,
+        "wake_ms": {
+          "max": 3.347418999965157,
+          "min": 1.7683870000837487,
+          "n": 8,
+          "p50": 2.2609190000366652,
+          "p95": 3.347418999965157,
+          "p99": 3.347418999965157
+        },
+        "with_output": 8
+      },
+      "same_hits": {
+        "pairs": 6,
+        "same": 0
+      }
+    },
+    "warm": {
+      "all_wire": {
+        "pairs": 8,
+        "same": 0
+      },
+      "checked": {
+        "api_calls": 63,
+        "arrivals": 8,
+        "correct": 0,
+        "credits": 0,
+        "eligible": 8,
+        "exact_replies": 0,
+        "expected_prefix": 0,
+        "failed_calls": 1,
+        "first_delta_ms": {
+          "max": 2960.163761999979,
+          "min": 1233.9819809999426,
+          "n": 63,
+          "p50": 2654.7644759999685,
+          "p95": 2880.024883000033,
+          "p99": 2960.163761999979
+        },
+        "full_answer_present": 5,
+        "harness_errors": 0,
+        "late": 1,
+        "operator_suffix": 5,
+        "peak_rss": {
+          "max": 5172510720,
+          "min": 4785176576,
+          "n": 8,
+          "p50": 4944740352,
+          "p95": 5172510720,
+          "p99": 5172510720
+        },
+        "queue_ms": {
+          "max": 2.328,
+          "min": 0.752,
+          "n": 63,
+          "p50": 1.04,
+          "p95": 1.885,
+          "p99": 2.328
+        },
+        "reads": 7,
+        "rejected_calls": 0,
+        "reproductions": 7,
+        "returned_function": 7,
+        "returned_ticket": 7,
+        "single_line": 0,
+        "task_s": {
+          "max": 242.83258193099994,
+          "min": 28.403959433999944,
+          "n": 8,
+          "p50": 32.34573380500001,
+          "p95": 242.83258193099994,
+          "p99": 242.83258193099994
+        },
+        "tokens_per_s": {
+          "max": 6.347322195639639,
+          "min": 5.421779324739487,
+          "n": 7,
+          "p50": 5.6110996208295925,
+          "p95": 6.347322195639639,
+          "p99": 6.347322195639639
+        },
+        "unavailable": 0,
+        "wake_ms": {
+          "max": 2.9199990000279286,
+          "min": 2.366876000223783,
+          "n": 8,
+          "p50": 2.608195999982854,
+          "p95": 2.9199990000279286,
+          "p99": 2.9199990000279286
+        },
+        "with_output": 8
+      },
+      "comparison_available": true,
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_before_examples": {
+        "pairs": 8,
+        "same": 8
+      },
+      "first_wire": {
+        "pairs": 8,
+        "same": 0
+      },
+      "gained": 0,
+      "lost": 0,
+      "lost_correct": 0,
+      "paired_95": [
+        0,
+        0
+      ],
+      "plain": {
+        "api_calls": 30,
+        "arrivals": 8,
+        "correct": 0,
+        "credits": 0,
+        "eligible": 8,
+        "exact_replies": 0,
+        "expected_prefix": 0,
+        "failed_calls": 0,
+        "first_delta_ms": {
+          "max": 5891.297072000043,
+          "min": 1226.7510210001547,
+          "n": 30,
+          "p50": 2419.202369000004,
+          "p95": 2809.027533999995,
+          "p99": 5891.297072000043
+        },
+        "full_answer_present": 0,
+        "harness_errors": 0,
+        "late": 1,
+        "operator_suffix": 0,
+        "peak_rss": {
+          "max": 5324791808,
+          "min": 4628414464,
+          "n": 8,
+          "p50": 4942204928,
+          "p95": 5324791808,
+          "p99": 5324791808
+        },
+        "queue_ms": {
+          "max": 1.257,
+          "min": 0.662,
+          "n": 30,
+          "p50": 0.795,
+          "p95": 1.063,
+          "p99": 1.257
+        },
+        "reads": 8,
+        "rejected_calls": 0,
+        "reproductions": 8,
+        "returned_function": 8,
+        "returned_ticket": 8,
+        "single_line": 5,
+        "task_s": {
+          "max": 78.03658763700014,
+          "min": 16.053228604000196,
+          "n": 8,
+          "p50": 22.296703449000006,
+          "p95": 78.03658763700014,
+          "p99": 78.03658763700014
+        },
+        "tokens_per_s": {
+          "max": 6.317549433264171,
+          "min": 4.709216330574159,
+          "n": 8,
+          "p50": 4.796542919772094,
+          "p95": 6.317549433264171,
+          "p99": 6.317549433264171
+        },
+        "unavailable": 0,
+        "wake_ms": {
+          "max": 4.6447380000245175,
+          "min": 2.293904999987717,
+          "n": 8,
+          "p50": 2.906107999933738,
+          "p95": 4.6447380000245175,
+          "p99": 4.6447380000245175
+        },
+        "with_output": 8
+      },
+      "same_hits": {
+        "pairs": 7,
+        "same": 0
+      }
+    }
+  },
+  "revision": "0bb5a0fabed6bd22eb7141c63c4ff73a6015268d",
+  "serving_gain": false
+}

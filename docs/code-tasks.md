@@ -1,6 +1,6 @@
 # Can the local agent diagnose a comparison bug?
 
-**Neither worker earned an exact answer in 64 offers.** Codex did read the source and reproduce the bug on 56 attempts. In all 56, the final message contained the correct ticket and function name. No verified reply ended in a slash followed by the right operator. The recorded checks cannot distinguish an incorrect operator from an otherwise correct solution presented in a different format. The task required all three fields, with no explanation. No partial credit was awarded.
+**On the original prompt neither worker earned an exact answer in 64 offers.** Codex did read the source and reproduce the bug on 56 attempts. In all 56, the final message contained the correct ticket and function name. No verified reply ended in a slash followed by the right operator. The recorded checks cannot distinguish an incorrect operator from an otherwise correct solution presented in a different format. The task required all three fields, with no explanation. The grader stripped outer whitespace from the last completed agent message and hashed the remaining text. No partial credit was awarded.
 
 [Question, code and scoring](../research/code_tasks.py) · [Frozen task design](../research/CODE.md) · [Job 1](../evidence/serving/code-1.jsonl) · [Job 2](../evidence/serving/code-2.jsonl) · [Job 1 statistics](../evidence/serving/code-1-summary.json) · [Job 2 statistics](../evidence/serving/code-2-summary.json)
 
@@ -68,6 +68,57 @@ Each interval estimates the mean change in credited tasks per pair from 4,000 re
 
 The [first startup job](../evidence/serving/code-startup-1.jsonl) and [second startup job](../evidence/serving/code-startup-2.jsonl) at [5efbd34](https://github.com/nazeeh111/Reflow/commit/5efbd3464b1474cdb3a611c4512998c512b41b4b) returned a success status yet recorded 64 failed offers before any model calls. They supply no evidence about model answers. A local reproduction found that the temporary profile wrote a key with mode 0644 under umask 022. The client rejected the file before launching Codex. The original logs only identify the exception class. The [fix](https://github.com/nazeeh111/Reflow/commit/f13d5ae392ee92025bed69a3f68eb2744e74aebb) creates the key as 0600 and fails the live comparison when required evidence is missing. The original inputs and failures are kept apart from the 64 subsequent offers.
 
+## Format instructions and examples on a fixed worker
+
+**Keep the original agent configuration.** In a separate experiment the complete expected answer appeared somewhere as a substring of the stripped reply in 19 of 32 attempts with additional instructions and examples, versus zero of 32 without. Eighteen of those 19 messages had multiple lines. Only one matched the required response exactly. That answer took 217.44 seconds, past its 90-second deadline. Neither arm earned any deadline credit. The examples were part of this experiment alone.
+
+[Predeclared rules](../research/CODE.md#separate-prompt-experiment) · [Source revision](https://github.com/nazeeh111/Reflow/tree/0bb5a0fabed6bd22eb7141c63c4ff73a6015268d) · [First log](../evidence/serving/format-1.jsonl) · [Second log](../evidence/serving/format-2.jsonl) · [First summary](../evidence/serving/format-1-summary.json) · [Second summary](../evidence/serving/format-2-summary.json)
+
+These jobs used the **same Reflow worker in both arms**. The plain arm used the original question. The arm labeled Examples appended a paragraph specifying the ticket length, separators and when to stop, with four unrelated examples, one per operator. This experiment cannot separate the effects of the instructions from the examples. The procedure, Codex executable, model file, greedy generation, deadlines and exact criteria were unchanged. The two jobs drew 16 fresh modules. None repeated any of the 32 modules in the earlier four jobs. Each new process started with a verified copy of that job's kernel files. All 32 copies retained their initial digest. This is separate from the prompt cache.
+
+The first job ran on a Xeon Platinum 8573C with four logical CPUs and 143.25 seconds of shared preparation. The second ran on an EPYC 7763 with four logical CPUs and 93.59 seconds of preparation. All 64 attempts met the sampled resource limits. Four exceeded their deadlines on the first host and 28 did on the second. Two CLI invocations timed out on the first host. Another ended with invalid Codex events and no verified final reply. The first workflow correctly failed. Both jobs retained all arrivals.
+
+| Job, phase and arm | Read | Reproduced | Exact reply | Correct | Late | Eligible | Credited |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 cold Plain | 7 | 7 | 0 | 0 | 1 | 8 | 0 |
+| 1 cold Examples | 7 | 7 | 0 | 0 | 1 | 8 | 0 |
+| 1 warm Plain | 8 | 8 | 0 | 0 | 1 | 8 | 0 |
+| 1 warm Examples | 7 | 7 | 0 | 0 | 1 | 8 | 0 |
+| 2 cold Plain | 8 | 8 | 0 | 0 | 8 | 8 | 0 |
+| 2 cold Examples | 8 | 8 | 1 | 1 | 8 | 8 | 0 |
+| 2 warm Plain | 8 | 8 | 0 | 0 | 5 | 8 | 0 |
+| 2 warm Examples | 8 | 8 | 0 | 0 | 7 | 8 | 0 |
+
+The 32 plain attempts are additional observations with the same question and worker as the 32 Reflow attempts in the stock comparison. The planner reports the original comparison separately.
+
+All 304 Responses calls had status 200. Three lacked a recorded positive output count. One also lacked a first delta. No call was rejected. The following table counts attempts containing the full expected answer anywhere, single-line answers, answers beginning with the ticket and function in the right format, and answers ending with the expected slash and operator. All 19 messages containing the expected substring also ended with the requested slash and operator. For an answer ending in a strict comparison operator, a substring alone could also match an inclusive comparison. These diagnostics overlap and do not alter the grade.
+
+| Job, phase and arm | Contains answer | One line | Correct prefix | Operator suffix | Calls | Failed | Rejected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 cold Plain | 0 | 2 | 0 | 0 | 58 | 1 | 0 |
+| 1 cold Examples | 3 | 2 | 0 | 4 | 30 | 1 | 0 |
+| 1 warm Plain | 0 | 5 | 0 | 0 | 30 | 0 | 0 |
+| 1 warm Examples | 5 | 0 | 0 | 5 | 63 | 1 | 0 |
+| 2 cold Plain | 0 | 2 | 0 | 0 | 29 | 0 | 0 |
+| 2 cold Examples | 5 | 1 | 1 | 5 | 33 | 0 | 0 |
+| 2 warm Plain | 0 | 2 | 0 | 0 | 29 | 0 | 0 |
+| 2 warm Examples | 6 | 0 | 0 | 6 | 32 | 0 | 0 |
+
+The initial request matched for all 32 pairs before adding the paragraph and differed for all pairs afterward. No pair with complete hit counts had identical prompt cache hit sequences. All eight within-phase changes were zero in each comparison. The invalid event stream precluded a paired interval for job 1 cold. The three remaining intervals were [0, 0] from 4,000 resamples of whole rounds. This is a small study of prompt behavior. It cannot estimate performance gains, GPU usage or tuning payback.
+
+| Job, phase and arm | Task p50 s | Task p95 s | Queue p95 ms | First delta p95 s | Median tokens/s | Max RSS GiB | Max p99 wake ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 cold Plain | 53.38 | 259.89 | 1.734 | 12.872 | 3.13 | 4.918 | 3.35 |
+| 1 cold Examples | 52.93 | 110.03 | 1.350 | 13.430 | 2.87 | 4.189 | 2.59 |
+| 1 warm Plain | 22.30 | 78.04 | 1.063 | 2.809 | 4.80 | 4.959 | 4.64 |
+| 1 warm Examples | 32.35 | 242.83 | 1.885 | 2.880 | 5.61 | 4.817 | 2.92 |
+| 2 cold Plain | 137.07 | 190.31 | 1.396 | 63.295 | 1.19 | 4.180 | 3.58 |
+| 2 cold Examples | 143.42 | 217.44 | 1.336 | 66.176 | 1.19 | 4.402 | 3.88 |
+| 2 warm Plain | 62.55 | 68.41 | 1.435 | 11.256 | 2.49 | 4.598 | 4.78 |
+| 2 warm Examples | 65.63 | 71.05 | 1.348 | 11.296 | 2.56 | 4.708 | 5.23 |
+
+Timing and RAM definitions match the original comparison. The [hosted regrade](https://github.com/nazeeh111/Reflow/actions/runs/49219740918/job/151418399898) checked both original artifact hashes before evaluating the 64 new attempts. Its aggregates match the published logs. Offline verification uses those logs directly and requires no access to expiring artifacts.
+
 ## Offline regrading
 
 Run the following from the full checkout. The newer scorer withholds intervals on the two zero-call jobs. Regrading needs no weights or account.
@@ -77,5 +128,6 @@ python3 -m research.code_tasks --output evidence/serving/code-startup-1.jsonl
 python3 -m research.code_tasks --output evidence/serving/code-startup-2.jsonl
 python3 -m research.code_tasks --output evidence/serving/code-1.jsonl
 python3 -m research.code_tasks --output evidence/serving/code-2.jsonl
-python3 -m unittest tests.test_code_tasks
+python3 -m research.format_review evidence/serving/format-1.jsonl evidence/serving/format-2.jsonl
+python3 -m unittest tests.test_code_tasks tests.test_format_review
 ```

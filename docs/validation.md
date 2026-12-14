@@ -33,6 +33,8 @@ In a post hoc analysis, Reflow finished sooner on all eight tasks per phase. Mea
 
 On [16 unseen Python fixtures](code-tasks.md), the same 4B weights produced no exact diagnosis in 32 attempts through Reflow and 32 through stock Magnitude. On 56 attempts the agent read the file and ran the reproducer successfully. Five tasks timed out and three lacked usable final evidence. All 64 count. Two earlier setup jobs with no calls remain separate. The memory planner shows the Reflow denominator alongside the file-test results.
 
+A [separate prompt trial](code-tasks.md#format-instructions-and-examples-on-a-fixed-worker) tested 16 new bugs on the same Reflow worker. With added format instructions and examples, 19 replies contained the full expected answer and one matched exactly. That answer missed its deadline. None of the 64 offers earned credit.
+
 ## Prompt quality with the worker fixed
 
 [Run](https://github.com/nazeeh111/Reflow/actions/runs/48964333735) · [Raw data](../evidence/agent/codex-check.jsonl) · [Summary](../evidence/agent/codex-check-summary.json)

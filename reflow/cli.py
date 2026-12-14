@@ -59,13 +59,14 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
                 and worker_sha and previous.get("worker_sha256") == worker_sha):
             result["calibration"] = previous.get("timing")
     observed = None
+    custom_worker = bin_dir is not None or bool(os.environ.get("REFLOW_BIN"))
     if (threads is None and batch_threads is None and tuning_seconds is None and queue==8
-            and queue_order=="fifo" and bin_dir is None and not os.environ.get("REFLOW_BIN")):
+            and queue_order=="fifo" and not custom_worker):
         observed = guidance.tool_observation(spec,work,device)
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
             "tool_observation": observed,
             "license": spec["license"], "tuning_seconds": tuning_seconds,
-            "agent_observation": None if spec.get("portable") else guidance.observation(spec["sha256"]), **result}
+            "agent_observation": None if custom_worker or spec.get("portable") else guidance.observation(spec["sha256"]), **result}
 
 
 async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527,

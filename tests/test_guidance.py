@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -50,10 +51,41 @@ class Advice(unittest.TestCase):
                 self.assertEqual(data[0]["configuration"]["weights"],spec["sha256"])
                 actual.extend(r["correct"] for arm in data if arm.get("run")=="reflow" for r in arm["rows"])
             result=info["code_diagnosis"]
+            self.assertIn("Stock versus Reflow",result["scope"])
+            self.assertIn("worker comparison",info["summary"])
             self.assertEqual((result["correct"],result["offers"]),(sum(actual),len(actual)))
             self.assertIn(f"{sum(actual)}/{len(actual)}",info["summary"])
             self.assertTrue((root/result["source"]).is_file())
 
+    @patch.dict(os.environ, {"REFLOW_BIN":""})
+    def test_candidate_requires_observed_engine_and_matching_workload(self):
+        from reflow.cli import describe
+        from reflow.guidance import compare, OBSERVED_WORKER
+        from reflow.plan import Workload
+        w=Workload(32768)
+        with tempfile.TemporaryDirectory() as d:
+            def plan(**opts):
+                return describe(Path(d),"qwen35-4b",w,"cpu",ram=16<<30,**opts)
+            def candidate(row):
+                return compare([row],w,"cpu")["codex_candidate"]
+            original=plan()
+            recorded=original["agent_observation"]
+            self.assertEqual(candidate(original),"qwen35-4b")
+            self.assertEqual(recorded["observed_worker_sha256"],OBSERVED_WORKER)
+            root=Path(__file__).resolve().parents[1]/"evidence/serving"
+            cfg=json.loads((root/"code-1.jsonl").read_bytes().splitlines()[0])["configuration"]
+            self.assertEqual(cfg["binaries"]["reflow"],OBSERVED_WORKER)
+            self.assertIsNone(candidate(dict(original,worker_sha256=cfg["binaries"]["stock"])))
+            self.assertIsNone(candidate(dict(original,device="metal")))
+            self.assertIsNone(candidate(dict(original,engine="llama")))
+            self.assertIsNone(candidate(dict(original,workload=dict(original["workload"],context=1024))))
+            self.assertIsNone(candidate(plan(portable=True)))
+            self.assertIsNone(candidate(plan(bin_dir=Path(d))))
+            with patch.dict(os.environ,{"REFLOW_BIN":d}):
+                self.assertIsNone(candidate(plan()))
+                self.assertIsNone(plan()["agent_observation"])
+
+    @patch.dict(os.environ, {"REFLOW_BIN":""})
     def test_exclude_unknown_different_or_oversized(self):
         with tempfile.TemporaryDirectory() as d, patch("urllib.request.build_opener",side_effect=AssertionError):
             def choose(*args):
@@ -125,7 +157,6 @@ class Advice(unittest.TestCase):
     def test_two_call_evidence_is_a_separate_worker_observation(self):
         from reflow.cli import describe
         from reflow.plan import Workload
-        import os
         root=Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{"REFLOW_BIN":""}):
             def plan(work=Workload(),model="qwen35-08b",device="cpu",**opts):

@@ -10,7 +10,7 @@ The [last CPU package rehearsal](installer-candidate.json) includes both workers
 
 The [separate simulation](../docs/simulation.md) has its own [receipt](simulation/receipt.json), [raw ledger](simulation/replays.jsonl), [summary](simulation/summary.json) and [offline report](simulation/results.html). Its synthetic task credit cannot be pooled with actual inference. The [model checker results](simulation/ownership.json) include all seven deliberately broken cases.
 
-[Codex diagnosis](../research/CODE.md) retains two startup jobs with no calls and both later coding jobs with calls. One later job exited unsuccessfully because the grading evidence was incomplete. Each of the four logs retains all 32 offers.
+[Codex diagnosis](../research/CODE.md) retains two startup jobs with no calls and both later coding jobs with calls. One later job exited unsuccessfully because the grading evidence was incomplete. Each of the four logs retains all 32 offers. The [two fixed-worker trials](../docs/code-tasks.md#format-instructions-and-examples-on-a-fixed-worker) retain 64 more offers on distinct inputs, including a failed job.
 
 Each Linux file below comes from a separate public test job. Numbers in the last column count JSON lines, including configuration and control records. The job result is the workflow exit status. A successful measurement job can contain wrong answers or no deadline credits. Several agent jobs intentionally return failure on an incorrect answer. Keep all observations when regrading.
 
@@ -72,3 +72,4 @@ The [Mac library experiment](../docs/evidence.md#mac-cpu-controls) ran separatel
 | [selection-2b.jsonl](serving/selection-2b.jsonl) | [02f4ce00](https://github.com/nazeeh111/Reflow/commit/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) | [success](https://github.com/nazeeh111/Reflow/actions/runs/49027284115/job/150817987236) | 20 |
 | [selection-4b.jsonl](serving/selection-4b.jsonl) | [02f4ce00](https://github.com/nazeeh111/Reflow/commit/02f4ce003dd1774cf0e81f44c59cfbdfaf5fdcb4) | [success](https://github.com/nazeeh111/Reflow/actions/runs/49027284115/job/150817987239) | 20 |
 | [format-1.jsonl](serving/format-1.jsonl) | [0bb5a0fa](https://github.com/nazeeh111/Reflow/commit/0bb5a0fabed6bd22eb7141c63c4ff73a6015268d) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49037087774/job/150834415148) | 27 |
+| [format-2.jsonl](serving/format-2.jsonl) | [0bb5a0fa](https://github.com/nazeeh111/Reflow/commit/0bb5a0fabed6bd22eb7141c63c4ff73a6015268d) | [success](https://github.com/nazeeh111/Reflow/actions/runs/49037095174/job/150834437925) | 27 |
