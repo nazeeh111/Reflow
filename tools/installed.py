@@ -325,10 +325,27 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
                       concurrency=plan["workload"]["concurrency"], rounds=rounds, **extra)
 
 
+def drive_desktop(cmd, root, env, home):
+    """Run only the installed application modules with the isolated test data."""
+    app = (cmd.parent if sys.platform=="win32" else Path("/Applications/Reflow.app/Contents/Resources")
+           if sys.platform=="darwin" else Path("/usr/lib/reflow"))
+    test = Path(__file__).with_name("desktop_live.py").resolve()
+    python = (["xvfb-run","-a","-s","-screen 0 1280x960x24","/usr/bin/python3"]
+              if sys.platform=="linux" else [sys.executable])
+    subprocess.run([*python,"-I","-B","-c",
+                    "import runpy,sys; sys.path.insert(0,sys.argv[2]); "
+                    "sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')",
+                    str(test),str(app),str(home)],
+                   cwd=root,env=env,stdin=subprocess.DEVNULL,timeout=1300,check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--attest-build", type=int)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--desktop-only",action="store_true",help="test a pinned original package on its own")
+    mode.add_argument("--live-desktop",action="store_true",help="also serve an imported file using the UI")
     args = parser.parse_args()
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("REFLOW_RUNNER_TYPE") == "github-hosted",
             "installation smoke test requires disposable hosted runner")
@@ -336,6 +353,11 @@ def main():
     expected, name = (directory / "SHA256SUMS").read_text().strip().split("  ")
     pkg = directory / name
     require(name == pkg.name and digest(pkg) == expected and "-native-" in name, "artifact mismatch")
+    if args.desktop_only:
+        from research.package_calls import FILES
+        suffix, original=FILES[sys.platform]
+        require(args.attest_build is None and expected==original and name.endswith(suffix),
+                "standalone UI control requires the original artifact and cannot attest a release")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         env = {k: v for k,v in os.environ.items() if k.upper() in (
@@ -352,6 +374,17 @@ def main():
             engine = "llama" if portable else CATALOG[model]["engine"]
             checks[model + "/" + engine] = results
 
+        if args.desktop_only:
+            data = root/"data-qwen3-06b"
+            launch = [cmd,"--home",data]
+            name06 = "qwen3-06b"
+            plan = json.loads(run([*launch,"plan",name06,"--context","1024"],env=env,cwd=root,
+                                  capture_output=True,text=True).stdout)
+            require(plan["fit"]=="likely" and plan["sha256"]==CATALOG[name06]["sha256"],
+                    "standalone UI capacity check failed")
+            run([*launch,"fetch",name06,"--context","1024","--accept-license","Apache-2.0"],
+                env=env,cwd=root,capture_output=True)
+            order = ()
         for model in order:
             # Run an independent, lighter check first on a constrained Mac.
             # Stop its worker before querying actual headroom for Magnitude.
@@ -380,6 +413,8 @@ def main():
                 "installed offline import identity mismatch")
         homes.append(target)
         print("Verified local GGUF import",sys.platform,model["sha256"],flush=True)
+        if args.desktop_only or args.live_desktop:
+            drive_desktop(cmd,root,env,target)
         if uninstall:
             run([uninstall], env=env)
             require(not cmd.exists() and all((h / "models").exists() for h in homes), "uninstall was not reversible")

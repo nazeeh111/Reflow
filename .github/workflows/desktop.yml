@@ -1,0 +1,45 @@
+name: Serve an imported model through the installed desktop
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, artifact: reflow-linux-X64}
+          - {os: macos-15, artifact: reflow-macos-ARM64}
+          - {os: windows-2025, artifact: reflow-windows-X64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 49231661688
+          github-token: ${{ github.token }}
+          path: dist
+          digest-mismatch: error
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          apt_source=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_source[@]}" update -qq
+          sudo apt-get "${apt_source[@]}" install -y -qq python3-tk xvfb xauth
+      - name: Exercise the installed desktop using an imported model without a mock
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+        run: python -m tools.installed dist --desktop-only
