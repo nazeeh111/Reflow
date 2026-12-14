@@ -274,9 +274,14 @@ def exercise(cmd, directory, env, name, portable=False, *, inspect_calls=None):
             else:
                 # Historical diagnostic packages predate the hint. The current
                 # installation must expose its actual eligibility on this session.
-                require(state.get("repeat_hint") is (sys.platform in ("win32","darwin")),
+                variant = {"linux":"separate", "darwin":"repeat", "win32":"repeat"}[sys.platform]
+                require(state.get("repeat_hint") is True and state.get("tool_hint") == variant,
                         "installed tool profile mismatch")
-                extra["repeat_hint"]=state["repeat_hint"]
+                if sys.platform == "linux":
+                    require(state["threads"] is None and state["batch_threads"] is None
+                            and state["tuning_seconds"] == 2, "unmatched Linux launch options")
+                extra.update(repeat_hint=True, tool_hint=state["tool_hint"])
+                print("Installed instruction", sys.platform, state["tool_hint"], flush=True)
                 print("Installed hint",sys.platform,state["worker_sha256"],state["repeat_hint"],flush=True)
             extra["integrity"] = interruption_checks(port, key, name)
             if inspect_calls:

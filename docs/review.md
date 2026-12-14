@@ -245,3 +245,17 @@ A fresh AI reviewer reconstructed ownership independently from original request,
 The reader showed that reversing eviction priority would still pass the original partial eviction control. The new fixture requires both uncached pages to be reused before evicting the idle prefix. This validates an additional block policy check. Physical device memory and serving results remain unmeasured by these checks.
 
 Review packet `88d98793ab74d4589902f6c09122f9981cbe46caf2dc4eddf73e290a84e477dd` and checked revision `fa6b7d914a6b256d9ffc88856aff4851c4c431d05b4ebf4167539cf02a7ee6a4`.
+
+## Fresh Linux tool requests
+
+A fresh AI reviewer independently recounted the [1,080 responses](guidance.md), all 28 digit pairs, all 12 interruption checks and both interval calculations. The reviewer matched 1,008 request hashes and did not independently regenerate the 72 transfer hashes or 817 historical exclusions. Both jobs supported a new installation test on the specific Linux profile. The review does not certify an installer.
+
+The reviewer found that a correctly formatted but different ZIP hash could pass the offline check. I repeated the [original hosted check](https://github.com/nazeeh111/Reflow/actions/runs/49410365295) on the [same archives](https://github.com/nazeeh111/Reflow/actions/runs/49413875978). The Git trees matched. Both offline readers now pin the entire original receipt, including archive length and SHA-256. Tests substitute different plausible digests, sizes and IDs. The reviewer saw only the public evidence in the packet. Neither the reviewer nor the local machine retrieved the compressed files.
+
+Review packet `f7b097bd4477de9fab169bc3dd23d6b5104d6e495675b7918a89c78399cc691e` and checked revision `193994e30707c4099b6044eef7517586163113afa21b6bc82b06b2cab7a2e4ad`.
+
+## Results at the 384-token prefill step
+
+A different fresh AI reviewer regraded all 1,152 answers, 72 interruption comparisons and the resampled intervals. The reader confirmed the [negative decision](intermediate.md), including all nine losses of credit from 256 to 384 despite unchanged paired output on those nine requests. The reviewer found missing task-family detail across workers. A separate [replay](../research/prefill_families.py) now reconciles the gains and losses within each job, phase and task family against the original comparisons. The note also distinguishes scheduled arrival from actual dispatch and cache behavior during timed and interruption trials.
+
+Review packet `a4eb6399edde129388187dfcd448014f3679e4f3a7640a7ca4431e7ddf413633` and checked revision `59fe3ee42f68198d78c6d6f3f8828e8fe4022b92f149be4ff092e0f44f1f37dd`.

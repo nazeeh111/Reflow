@@ -9,12 +9,13 @@ from tools.release import WORKERS, PROBES, receipt, verify_tag, NAMES, assemble,
 
 
 def records(filename="linux-amd64.deb"):
-    from reflow.guidance import REPEAT_WORKERS
+    from reflow.guidance import LINUX_WORKER, REPEAT_WORKERS
     data = {key:dict(weights=CATALOG[key.split("/")[0]]["sha256"],worker="e"*64,context=4096,
                      prefill=256,concurrency=1,rounds=[dict.fromkeys(PROBES,"pass") for i in range(3)])
             for key in WORKERS}
     system="win32" if filename.endswith("windows.zip") else "darwin" if filename.endswith("macos.pkg") else "linux"
-    data["qwen35-08b/magnitude"].update(worker=REPEAT_WORKERS.get(system,"f"*64),repeat_hint=system!="linux")
+    data["qwen35-08b/magnitude"].update(worker=REPEAT_WORKERS.get(system, LINUX_WORKER), repeat_hint=True,
+                                         tool_hint="separate" if system=="linux" else "repeat")
     ref = dict(sha256="d"*64,completion_tokens=4,prompt_tokens=25)
     data["qwen35-08b/magnitude"]["integrity"] = dict(reference=ref,rows=[
         dict(phase=phase,cancellations=1,result=dict(ref),
@@ -66,7 +67,7 @@ class Release(unittest.TestCase):
             def verify(data):
                 return receipt("b"*40,17,filename,"5"*64,45,data)
             verify(records(filename))
-            for error in ("absent","changed","unknown","invalid","portable"):
+            for error in ("absent","changed","unknown","invalid","portable","missing_variant","wrong_variant"):
                 data=records(filename)
                 native=data["qwen35-08b/magnitude"]
                 if error=="absent":
@@ -78,6 +79,10 @@ class Release(unittest.TestCase):
                         records("windows.zip")["qwen35-08b/magnitude"]["worker"])
                 elif error=="invalid":
                     native["repeat_hint"]=int(native["repeat_hint"])
+                elif error=="missing_variant":
+                    del native["tool_hint"]
+                elif error=="wrong_variant":
+                    native["tool_hint"]="repeat" if native["tool_hint"]=="separate" else "separate"
                 elif error=="portable":
                     data["qwen3-06b/llama"]["worker"]="9"*64
                 with self.assertRaises(ValueError,msg=error):

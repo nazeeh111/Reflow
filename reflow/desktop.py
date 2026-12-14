@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import queue
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -164,7 +165,14 @@ class Desktop:
         self.portable_box.pack(side="left",padx=(14,0))
         self.button(serve, "Start server", self.toggle, "server", True).pack(side="right")
         self.button(serve, "Calibrate", self.calibrate, "calibrate").pack(side="right", padx=8)
-        self.label(body, "127.0.0.1:9527  ·  CPU  ·  Authentication required", 11, MUTED).pack(anchor="w")
+        service = self.row(body)
+        self.label(service, "127.0.0.1:9527  ·  CPU  ·  Authentication required", 11, MUTED).pack(side="left")
+        self.tool_box = None
+        self.tool_settings = tk.BooleanVar(value=False)
+        if sys.platform == "linux":
+            self.tool_box = ttk.Checkbutton(service, text="2 s tuning + tool hint", variable=self.tool_settings,
+                                            command=lambda: self.schedule(keep_tool=True), style="CPU.TCheckbutton")
+            self.tool_box.pack(side="right")
         self.rule(body, 15)
         agents = self.row(body)
         self.label(agents, "Codex", 13, bold=True).pack(side="left")
@@ -233,7 +241,9 @@ class Desktop:
             raise ValueError("Select a model.")
         return self.model_names[idx], Workload(int(self.context.get()), int(self.slots.get()))
 
-    def schedule(self, *_):
+    def schedule(self, *_, keep_tool=False):
+        if not keep_tool:
+            self.tool_settings.set(False)
         if self.changed:
             self.root.after_cancel(self.changed)
         self.changed = self.root.after(180, self.refresh)
@@ -248,6 +258,9 @@ class Desktop:
         linked = (self.home / "codex" / "reflow.json").is_file()
         lock = running or self.busy
         self.portable_box.configure(state="disabled" if lock else "normal")
+        if self.tool_box is not None:
+            available = self.plan and self.plan.get("tool_settings")
+            self.tool_box.configure(state="normal" if available and not lock else "disabled")
         self.selector.configure(state="disabled" if lock else "readonly")
         self.ctx.configure(state="disabled" if lock else "readonly")
         self.parallel.configure(state="disabled" if lock else "normal")
@@ -279,9 +292,14 @@ class Desktop:
                 v.configure(text="")
             return
         portable = self.portable.get()
-        self.job(lambda: describe(self.home, name, w, "cpu",portable=portable), self.show_plan, "Checking workload and file integrity…")
+        tuning = 2 if self.tool_settings.get() else None
+        self.job(lambda: describe(self.home, name, w, "cpu", portable=portable, tuning_seconds=tuning),
+                 self.show_plan, "Checking workload and file integrity…")
 
     def show_plan(self, plan):
+        if self.tool_settings.get() and not plan.get("tool_settings"):
+            self.schedule()
+            return
         self.plan = plan
         finding = plan.get("tool_observation") or plan.get("agent_observation")
         self.agent_note.configure(text=finding["summary"] if finding else "No agent trial for this model and worker.")
@@ -376,11 +394,12 @@ class Desktop:
                                     "Confirm you may use these weights under this license and download them?"):
             return
         portable = self.portable.get()
+        tuning = 2 if self.tool_settings.get() else None
         def download():
-            if describe(self.home, name, w, "cpu", download=True,portable=portable)["fit"] != "likely":
+            if describe(self.home, name, w, "cpu", download=True, portable=portable, tuning_seconds=tuning)["fit"] != "likely":
                 raise ValueError("Available memory or disk space changed. Check fit again.")
             return self.library.install(name, spec["license"], spec["sha256"])
-        self.job(download, lambda _: self.schedule(), "Downloading and verifying. Interrupted transfers can resume.")
+        self.job(download, lambda _: self.schedule(keep_tool=True), "Downloading and verifying. Interrupted transfers can resume.")
 
     def import_model(self):
         source = filedialog.askopenfilename(filetypes=[("GGUF weights", "*.gguf")])
@@ -405,11 +424,16 @@ class Desktop:
         name, w = self.current()
         self.stop.clear()
         portable = self.portable.get()
+        tuning = 2 if self.tool_settings.get() else None
+        def ready(info):
+            if tuning and info.get("tool_hint") != "separate":
+                raise ValueError("The tested worker changed. Refresh the plan before trying the tool hint.")
+            self.events.put(("server-ready", None, None))
         def run():
             error = None
             try:
-                asyncio.run(run_server(self.home, name, w, stop=self.stop,portable=portable,
-                                       ready=lambda _: self.events.put(("server-ready", None, None))))
+                asyncio.run(run_server(self.home, name, w, stop=self.stop, portable=portable,
+                                       tuning_seconds=tuning, ready=ready))
             except Exception as exc:
                 error = str(exc)
                 if not portable and "engine exited during startup" in error:

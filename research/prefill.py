@@ -390,6 +390,8 @@ def grade(records):
 def verify_jobs(sets,raw,dispatch,records):
     from tools.qualification import bind_assignment
     require(raw is not None and len(raw)==2 and dispatch and records,"original job and archive receipts needed")
+    from .receipts import verify_archived
+    verify_archived("intermediate", sets[0][0]["configuration"]["revision"], records)
     proof=records["receipts"]
     require(len(proof)==2 and len({x["job"] for x in proof})==len({x["id"] for x in proof})==2
             and records["revision"]==dispatch["revision"]==sets[0][0]["configuration"]["revision"]

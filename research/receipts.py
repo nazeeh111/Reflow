@@ -9,6 +9,26 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 
 
+# These SHA-256 values cover both original GitHub archive receipts, including the
+# ZIP digests, byte lengths, job IDs, raw ledger hashes and reconciliation commit.
+# New runs have no such independent reference until their originals are checked.
+ARCHIVES = {
+    "guidance": ("891ca9226513ce97a8faf286902616a22c1c3d9d",
+                 "acea095b052a84d54a61f149adcbb85c25dd5dfaa85d6edb161fd93ce694b948"),
+    "intermediate": ("1f16f98cc89c8f0208bf13d29761e2cf5e771ceb",
+                     "81e5eb0a39fa2cd480d00b5601396c064f86bc3fff3d44e8036ca4d63764a2f6"),
+}
+
+
+def verify_archived(study, revision, observations):
+    """Require the exact published receipts when regrading the original draws."""
+    expected, fingerprint = ARCHIVES[study]
+    if revision == expected:
+        data = json.dumps(observations, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        if hashlib.sha256(data).hexdigest() != fingerprint:
+            raise ValueError("original archive receipts changed")
+
+
 def check(root=ROOT, *, history=False):
     metadata = json.loads((root/"runs.json").read_bytes())
     files = {p.relative_to(root).as_posix():p for folder in ("agent","serving")
@@ -33,6 +53,11 @@ def check(root=ROOT, *, history=False):
         count += len(lines)
         jobs.add(record["job"])
         revisions.add(revision)
+    for study, (original, _) in ARCHIVES.items():
+        if original in revisions:
+            from reflow.client import strict_json
+            receipts = strict_json((root/"qualification"/f"{study}-records.json").read_bytes())
+            verify_archived(study, original, receipts)
     if history:
         for rev in sorted(revisions):
             subprocess.run(["git","merge-base","--is-ancestor",rev,"HEAD"],check=True,cwd=root.parent)

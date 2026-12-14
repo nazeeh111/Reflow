@@ -99,12 +99,29 @@ def repeat_profile(platform, worker, info, workload, device):
     return bool(worker and REPEAT_WORKERS.get(platform)==worker and tested_tool_profile(info,workload,device))
 
 
-def repeat_turn(path, obj):
+LINUX_WORKER = "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f"
+SEPARATE_HINT = "Each call handles one input. Return all required function calls in order in this response."
+
+
+def tool_hint(platform, worker, info, workload, device, *, threads=None, batch_threads=None, tuning_seconds=None):
+    """Select a tested instruction by worker identity and launch options only."""
+    if repeat_profile(platform, worker, info, workload, device):
+        return "repeat"
+    if (platform == "linux" and worker == LINUX_WORKER and tested_tool_profile(info, workload, device)
+            and threads is None and batch_threads is None and type(tuning_seconds) is int and tuning_seconds == 2):
+        return "separate"
+    return None
+
+
+def repeat_turn(path, obj, *, variant="repeat"):
     """Add a fixed template to a short, mandatory, single-integer function request.
 
     The gateway checks the original byte bound. No question or answer inspection.
     Leave unknown fields, opt-outs and instructions supplied by callers alone.
     """
+    if variant not in ("repeat", "separate"):
+        return None
+    instruction = SEPARATE_HINT if variant == "separate" else REPEAT_HINT
     tools=obj.get("tools")
     if (obj.get("stream") is not True or type(obj.get("temperature")) not in (int,float)
             or obj["temperature"]!=0 or obj.get("parallel_tool_calls",True) is not True
@@ -140,7 +157,7 @@ def repeat_turn(path, obj):
                 and tool.get("type")=="function" and choice=="required" and obj.get("store",False) is False
                 and obj.get("reasoning")=={"effort":"none"}
                 and isinstance(obj.get("input"),str) and obj["input"].strip()):
-            return dict(obj,instructions=REPEAT_HINT)
+            return dict(obj,instructions=instruction)
         return None
     messages=obj.get("messages")
     if (not isinstance(messages,list) or len(messages)!=1 or not isinstance(messages[0],dict)
@@ -151,8 +168,8 @@ def repeat_turn(path, obj):
     allowed.update(("max_tokens","messages"))
     if (nested and set(obj)<=allowed|{"enable_thinking"} and obj.get("enable_thinking") is False
             and choice=="required"):
-        return dict(obj,messages=[dict(role="system",content=REPEAT_HINT),*messages])
+        return dict(obj,messages=[dict(role="system",content=instruction),*messages])
     if (msg and set(obj)<=allowed|{"thinking"} and obj.get("thinking")=={"type":"disabled"}
             and choice=={"type":"tool","name":tool["name"]}):
-        return dict(obj,system=REPEAT_HINT)
+        return dict(obj,system=instruction)
     return None

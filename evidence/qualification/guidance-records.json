@@ -1,0 +1,43 @@
+{
+  "receipts": [
+    {
+      "archive": "disconnected-qwen35-08b-guidance-a",
+      "assignments": {
+        "a": 49397720823,
+        "b": 49397739908
+      },
+      "attempt": 1,
+      "bytes": 93265,
+      "digest": "sha256:081ab9d76a6929185c6e44b406bf6feb2569539258d9713dff27cbf8d426def9",
+      "file": "guidance.jsonl",
+      "id": 16817372424,
+      "job": 152038761801,
+      "outcome": "success",
+      "records": 560,
+      "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+      "run": 49397720823,
+      "sha256": "1f67465ae31af0acc0327dd4a383854b1d434a94b975375cc9739e22e7aaa941"
+    },
+    {
+      "archive": "disconnected-qwen35-08b-guidance-b",
+      "assignments": {
+        "a": 49397720823,
+        "b": 49397739908
+      },
+      "attempt": 1,
+      "bytes": 92422,
+      "digest": "sha256:57b41ea44b24976328d1d4a76daece554bf3052b39e328aa5d66e5c0600fb1ee",
+      "file": "guidance.jsonl",
+      "id": 16815119252,
+      "job": 152038832609,
+      "outcome": "success",
+      "records": 560,
+      "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+      "run": 49397739908,
+      "sha256": "e2359aadddcdebc16e0687f65d559f8d661537c0a8a9724c098177192b9e5b69"
+    }
+  ],
+  "review": 49410365295,
+  "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+  "source": "520bbf7a32e4b8a7d2dcb5428842f0c885ba3a99"
+}

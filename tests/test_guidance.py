@@ -251,8 +251,41 @@ class Advice(unittest.TestCase):
                 self.assertTrue((root/group["source"]).is_file())
             for other in (plan(Workload(1024)),plan(Workload(4096,2)),plan(Workload(4096,1,128)),
                           plan(model="qwen35-4b"),plan(device="cuda"),plan(threads=2),
-                          plan(tuning_seconds=2),plan(queue_order="deadline")):
+                          plan(tuning_seconds=3),plan(queue_order="deadline")):
                 self.assertIsNone(other["tool_observation"])
+
+
+    @patch.dict(os.environ, {"REFLOW_BIN":""})
+    def test_linux_tool_settings_follow_the_verified_binary_before_fetch(self):
+        from reflow.cli import describe
+        from reflow.guidance import LINUX_WORKER
+        from reflow.plan import Workload
+        with tempfile.TemporaryDirectory() as folder, patch("reflow.cli.sys.platform","linux"):
+            def plan(work=Workload(),device="cpu",**opts):
+                return describe(Path(folder),"qwen35-08b",work,device,ram=8<<30,**opts)
+            with patch("reflow.cli.executable",return_value=Path(folder)/"worker"):
+                with patch("reflow.cli.digest",return_value=LINUX_WORKER):
+                    first=plan()
+                    active=plan(tuning_seconds=2)
+                    self.assertEqual(first["tool_settings"],dict(tool_hint="separate",
+                                     tuning_seconds=2,worker_sha256=LINUX_WORKER))
+                    self.assertEqual(first["tool_settings"],active["tool_settings"])
+                    self.assertIsNone(first["tuning_seconds"])
+                    self.assertIn("360/360",active["tool_observation"]["summary"])
+                    self.assertNotEqual(first["tool_observation"],active["tool_observation"])
+                    for key in ("fit","sha256","ram_needed","estimated_slot_limit","agent_observation"):
+                        self.assertEqual(first[key],active[key])
+                    self.assertIsNone(active["speed_prediction"])
+                    for wrong in (plan(Workload(4096,2)),plan(threads=2),plan(tuning_seconds=3),
+                                  plan(portable=True),plan(bin_dir=Path(folder)),plan(device="cuda"),
+                                  plan(queue=9),plan(queue_order="deadline")):
+                        self.assertNotIn("tool_settings",wrong)
+                for digest in ("f"*64,None):
+                    with patch("reflow.cli.digest",return_value=digest,side_effect=OSError if digest is None else None):
+                        other=plan(tuning_seconds=2)
+                        self.assertNotIn("tool_settings",other)
+                        self.assertIsNone(other["tool_observation"])
+            self.assertFalse(list(Path(folder).rglob("*.gguf")))
 
 
 class WorkerPresence(unittest.TestCase):

@@ -12,7 +12,7 @@ import subprocess
 
 from reflow import __version__
 from reflow.models import CATALOG
-from reflow.guidance import REPEAT_WORKERS
+from reflow.guidance import LINUX_WORKER, REPEAT_WORKERS
 
 TAG = "v" + __version__
 NAMES = {
@@ -90,15 +90,15 @@ def receipt(sha, build, filename, checksum, verification_run, checks, *, histori
             continue
         fields = {"weights","worker","context","prefill","concurrency","rounds"}
         if engine == "magnitude" and not historical:
-            fields.update(("integrity","repeat_hint"))
+            fields.update(("integrity","repeat_hint","tool_hint"))
         require(isinstance(record,dict) and set(record)==fields, "invalid check record")
         if "integrity" in fields:
             verify_integrity(record["integrity"])
             system=("darwin" if filename.endswith("macos.pkg") else
                     "win32" if filename.endswith("windows.zip") else "linux")
-            expected=REPEAT_WORKERS.get(system)
-            require(record["repeat_hint"] is (expected is not None) and
-                    (record["worker"]==expected if expected else record["worker"] not in REPEAT_WORKERS.values()),
+            expected = LINUX_WORKER if system == "linux" else REPEAT_WORKERS[system]
+            require(record["repeat_hint"] is True and record["worker"] == expected
+                    and record["tool_hint"] == ("separate" if system == "linux" else "repeat"),
                     "unverified worker or tool hint")
         require(record["weights"] == CATALOG[model]["sha256"] and
                 re.fullmatch("[0-9a-f]{64}",record["worker"]), "incorrect model or worker")

@@ -215,6 +215,24 @@
     "outcome": "success",
     "artifact": "paired.jsonl"
   },
+  "serving/guidance-a.jsonl": {
+    "artifact": "guidance.jsonl",
+    "job": 152038761801,
+    "outcome": "success",
+    "records": 560,
+    "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+    "run": 49397720823,
+    "sha256": "1f67465ae31af0acc0327dd4a383854b1d434a94b975375cc9739e22e7aaa941"
+  },
+  "serving/guidance-b.jsonl": {
+    "artifact": "guidance.jsonl",
+    "job": 152038832609,
+    "outcome": "success",
+    "records": 560,
+    "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+    "run": 49397739908,
+    "sha256": "e2359aadddcdebc16e0687f65d559f8d661537c0a8a9724c098177192b9e5b69"
+  },
   "serving/hint-check-a.jsonl": {
     "artifact": "hint-check.jsonl",
     "job": 151673688234,
@@ -304,6 +322,24 @@
     "job": 151619822926,
     "outcome": "failure",
     "artifact": "host-calls.jsonl"
+  },
+  "serving/intermediate-a.jsonl": {
+    "artifact": "intermediate.jsonl",
+    "job": 152053620805,
+    "outcome": "success",
+    "records": 53,
+    "revision": "1f16f98cc89c8f0208bf13d29761e2cf5e771ceb",
+    "run": 49401876850,
+    "sha256": "1a6156f46a4a70cbfc8d70d652487b0b0c0ef0b5f4bb849c3fe6a79b73eab0b8"
+  },
+  "serving/intermediate-b.jsonl": {
+    "artifact": "intermediate.jsonl",
+    "job": 152053707968,
+    "outcome": "success",
+    "records": 53,
+    "revision": "1f16f98cc89c8f0208bf13d29761e2cf5e771ceb",
+    "run": 49401900676,
+    "sha256": "f8590077d5afb8331610792d66e4ab76c40d3fc29850d6098acd62e3fac9fbea"
   },
   "agent/llama-guided.jsonl": {
     "sha256": "39d360d878f6f7c7b997d95bd5e900461b049640d46a0699656c5df548d326c9",

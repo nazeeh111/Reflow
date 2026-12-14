@@ -90,8 +90,64 @@ class ShortCalls(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(await self.forward(path,original,enabled=False),original)
                     self.assertEqual(await self.forward(path,expected),expected)
 
-    async def forward(self,path,obj,enabled=True,engine="magnitude",header="",pad=0):
-        server=Gateway("qwen35-08b",engine,"a"*64,"b"*64,1234,1,identity=dict(repeat_hint=enabled))
+    def test_separate_instruction_requires_the_exact_linux_profile(self):
+        from reflow import guidance
+        from research import hint_check
+        cfg=hint_check.GUIDANCE
+        self.assertEqual(guidance.SEPARATE_HINT,cfg["hints"]["separate"])
+        self.assertEqual(guidance.LINUX_WORKER,cfg["worker"])
+        profile=dict(platform="linux",worker=cfg["worker"],info=CATALOG["qwen35-08b"],
+                     workload=Workload(4096,1,256),device="cpu",tuning_seconds=2)
+        self.assertEqual(guidance.tool_hint(**profile),"separate")
+        for change in (dict(platform="win32"),dict(platform="darwin"),dict(worker="b"*64),
+                       dict(device="cuda"),dict(threads=1),dict(batch_threads=4),dict(tuning_seconds=None),
+                       dict(tuning_seconds=3),dict(tuning_seconds=2.0),dict(workload=Workload(4096,2)),
+                       dict(workload=Workload(2048)),dict(workload=Workload(4096,1,128)),
+                       dict(info=CATALOG["qwen35-4b"]),dict(info=dict(profile["info"],engine="llama"))):
+            self.assertIsNone(guidance.tool_hint(**dict(profile,**change)),change)
+        for os,sha in REPEAT_WORKERS.items():
+            self.assertEqual(guidance.tool_hint(**dict(profile,platform=os,worker=sha)),"repeat")
+
+    async def test_forwarding_recreates_both_linux_panels_and_respects_opt_out(self):
+        from research import hint_check
+        from research.measure import identity
+        root=Path(__file__).resolve().parents[1]/"evidence"/"serving"
+        count=0
+        for panel in "ab":
+            data=(root/f"guidance-{panel}.jsonl").read_bytes().splitlines()
+            seed=json.loads(data[1])["seed"]
+            for _,entries in hint_check.blocks(seed,panel,True):
+                for i in range(0,len(entries),3):
+                    if count%8==0:
+                        await asyncio.sleep(0)
+                    group={v["variant"]:(v,b) for v,b in entries[i:i+3]}
+                    desc,original=group["base"]
+                    path=PATHS[desc["api"]]
+                    receipt,expected=group["separate"]
+                    self.assertEqual(receipt["request_id"],identity(expected))
+                    if "cache_salt" in expected:
+                        expected=dict(expected,cache_salt=original["cache_salt"])
+                    self.assertEqual(await self.forward(path,original,variant="separate"),expected)
+                    self.assertEqual(await self.forward(path,original,variant="separate",
+                                                        header="X-Reflow-Tool-Hint: off\r\n"),original)
+                    self.assertEqual(await self.forward(path,expected,variant="separate"),expected)
+                    count+=1
+        self.assertEqual(count,360)
+        for api,path in PATHS.items():
+            original=study.pilot.body(api,"original","before")
+            self.assertEqual(await self.forward(path,original,variant="separate",pad=1024),original)
+            self.assertEqual(await self.forward(path,original,variant="unknown"),original)
+            self.assertEqual(await self.forward(path,original,variant="separate",engine="llama"),original)
+            if api=="responses":
+                body=dict(original,instructions="caller's instructions")
+            elif api=="messages":
+                body=dict(original,system="caller's instructions")
+            else:
+                body=dict(original,messages=[dict(role="system",content="caller's instructions"),*original["messages"]])
+            self.assertEqual(await self.forward(path,body,variant="separate"),body)
+
+    async def forward(self,path,obj,enabled=True,engine="magnitude",header="",pad=0,variant="repeat"):
+        server=Gateway("qwen35-08b",engine,"a"*64,"b"*64,1234,1,identity=dict(repeat_hint=enabled,tool_hint=variant))
         body=json.dumps(obj).encode()+b" "*pad
         r=asyncio.StreamReader()
         line=(f"POST {path} HTTP/1.1\r\nAuthorization: Bearer {'a'*64}\r\n{header}"

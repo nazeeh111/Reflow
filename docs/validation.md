@@ -10,6 +10,8 @@ These are Linux CPU observations on separate four-vCPU hosted runners. Compare a
 
 | Experiment | What changed | Decision |
 | --- | --- | --- |
+| [Intermediate prefill step](intermediate.md) | At 384 tokens Reflow earned 109 of 192 credits. At 512 it earned 144 and stock earned 145. Some previously timely answers were late. | Keep 256 as the default. |
+| [Linux follow-up on 1,080 tool requests](guidance.md) | Separate earned 360 credits. Repeat earned 288. The original request earned 180. | Test the specific two-second CPU profile in the installer. |
 | [Native Apple M4 CPU](native-arm.md) | Each policy earned 94 of 160 credits. All 960 pairs matched within the tested build. Changing buffer settings changed one reference token. | Keep current defaults. |
 | [1,152 direct CPU offers](prefill.md) | 512 instead of 256 prefill tokens increased deadline credit but lost a correct answer on stock. | Keep 256. |
 | [Larger launch](prefill.md#what-stopped-the-larger-launch) | Both pinned stock workers rejected 1,024 before drawing any inputs. | Stop unsupported profiles [before downloading](PLANNING.md). |

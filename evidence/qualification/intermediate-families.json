@@ -1,0 +1,594 @@
+{
+  "jobs": {
+    "a": {
+      "256": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 4,
+            "before": 4,
+            "gained": 2,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 1,
+            "before": 0,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 2,
+            "before": 4,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      },
+      "384": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 5,
+            "before": 2,
+            "gained": 4,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 8,
+            "before": 3,
+            "gained": 6,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 1,
+            "before": 1,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 6,
+            "before": 6,
+            "gained": 2,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 10,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      },
+      "512": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 2,
+            "before": 1,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 10,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      }
+    },
+    "b": {
+      "256": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 3,
+            "before": 4,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 1,
+            "before": 0,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 5,
+            "before": 5,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      },
+      "384": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 6,
+            "before": 6,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 5,
+            "before": 7,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 1,
+            "before": 0,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 9,
+            "before": 7,
+            "gained": 3,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 10,
+            "before": 10,
+            "gained": 2,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      },
+      "512": {
+        "cold": {
+          "json": {
+            "after": 0,
+            "before": 0,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 10,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 2,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 11,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        },
+        "warm": {
+          "json": {
+            "after": 3,
+            "before": 3,
+            "gained": 1,
+            "improved_correct": 0,
+            "lost": 1,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "long": {
+            "after": 12,
+            "before": 9,
+            "gained": 3,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "short": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          },
+          "tools": {
+            "after": 12,
+            "before": 12,
+            "gained": 0,
+            "improved_correct": 0,
+            "lost": 0,
+            "lost_correct": 0,
+            "offers": 12
+          }
+        }
+      }
+    }
+  },
+  "maximum_dispatch_delay_ms": 5.966155000123763,
+  "serving_gain": false,
+  "totals": {
+    "256": {
+      "json": {
+        "after": 2,
+        "before": 0,
+        "gained": 2,
+        "improved_correct": 0,
+        "lost": 0,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "long": {
+        "after": 14,
+        "before": 17,
+        "gained": 3,
+        "improved_correct": 0,
+        "lost": 6,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "short": {
+        "after": 48,
+        "before": 48,
+        "gained": 0,
+        "improved_correct": 0,
+        "lost": 0,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "tools": {
+        "after": 0,
+        "before": 0,
+        "gained": 0,
+        "improved_correct": 0,
+        "lost": 0,
+        "lost_correct": 0,
+        "offers": 48
+      }
+    },
+    "384": {
+      "json": {
+        "after": 2,
+        "before": 1,
+        "gained": 2,
+        "improved_correct": 0,
+        "lost": 1,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "long": {
+        "after": 26,
+        "before": 21,
+        "gained": 10,
+        "improved_correct": 0,
+        "lost": 5,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "short": {
+        "after": 48,
+        "before": 48,
+        "gained": 0,
+        "improved_correct": 0,
+        "lost": 0,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "tools": {
+        "after": 33,
+        "before": 32,
+        "gained": 8,
+        "improved_correct": 0,
+        "lost": 7,
+        "lost_correct": 0,
+        "offers": 48
+      }
+    },
+    "512": {
+      "json": {
+        "after": 5,
+        "before": 4,
+        "gained": 2,
+        "improved_correct": 0,
+        "lost": 1,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "long": {
+        "after": 44,
+        "before": 45,
+        "gained": 3,
+        "improved_correct": 0,
+        "lost": 4,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "short": {
+        "after": 48,
+        "before": 48,
+        "gained": 0,
+        "improved_correct": 0,
+        "lost": 0,
+        "lost_correct": 0,
+        "offers": 48
+      },
+      "tools": {
+        "after": 47,
+        "before": 48,
+        "gained": 0,
+        "improved_correct": 0,
+        "lost": 1,
+        "lost_correct": 0,
+        "offers": 48
+      }
+    }
+  }
+}

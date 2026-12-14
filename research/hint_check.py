@@ -392,7 +392,9 @@ def grade(data):
 def verify_archives(sets,raw,dispatch,reconciled):
     """An advisory score never substitutes for original job and byte evidence."""
     require(raw is not None and len(raw)==2 and dispatch and reconciled,"missing original bytes or receipts")
+    from .receipts import verify_archived
     revision=sets[0][0]["configuration"]["revision"]
+    verify_archived("guidance", revision, reconciled)
     require(dispatch["revision"]==reconciled["revision"]==revision and len(reconciled["receipts"])==2
             and len({r["id"] for r in reconciled["receipts"]})==2
             and type(reconciled["review"]) is int and reconciled["review"]>0

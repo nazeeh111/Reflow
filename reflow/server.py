@@ -269,7 +269,7 @@ class Gateway:
             guided = None
             if (self.engine == "magnitude" and self.identity.get("repeat_hint") is True
                     and len(body) <= 1024 and b"x-reflow-tool-hint" not in fields):
-                guided = repeat_turn(path, obj)
+                guided = repeat_turn(path, obj, variant=self.identity.get("tool_hint", "repeat"))
                 # A Responses namespace can normalize to one declaration. Only
                 # guide an original, standalone function as in the measured pairs.
                 if guided and path == "/v1/responses" and json.loads(body)["tools"] != obj["tools"]:

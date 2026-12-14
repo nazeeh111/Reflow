@@ -3,6 +3,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import tkinter as tk
@@ -10,6 +11,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from reflow.desktop import Desktop
+from reflow.guidance import LINUX_WORKER
 from reflow.models import GiB
 
 
@@ -56,9 +58,35 @@ def main():
                     raise AssertionError("desktop obscured a failed mixed check")
             ui.ready = False
             ui.controls()
+            if sys.platform == "linux":
+                # The client-only build lacks a real worker. Use a digest fixture only
+                # for its control transitions. Exercise the real digest after install.
+                if ui.plan.get("tool_settings"):
+                    if ui.plan["tool_settings"]["worker_sha256"] != LINUX_WORKER:
+                        raise AssertionError("unverified Linux profile")
+                    ui.tool_box.invoke()
+                    wait(root, lambda: ui.plan and ui.plan["tuning_seconds"] == 2)
+                    if "360/360" not in ui.agent_note.cget("text") or ui.keys["server"].instate(["!disabled"]):
+                        raise AssertionError("profile estimate launched a worker or lost its observation")
+                    print("Verified installed Linux tool setting before download", flush=True)
+                else:
+                    if not ui.tool_box.instate(["disabled"]):
+                        raise AssertionError("worker identity is required")
+                    with patch("reflow.cli.executable",return_value=Path(home)/"fixture"), \
+                            patch("reflow.cli.digest",return_value=LINUX_WORKER):
+                        ui.schedule()
+                        wait(root, lambda: ui.plan and ui.plan.get("tool_settings"))
+                        ui.tool_box.invoke()
+                        wait(root, lambda: ui.plan and ui.plan["tuning_seconds"] == 2)
+                        if "360/360" not in ui.agent_note.cget("text"):
+                            raise AssertionError("missing instruction evidence")
+            elif ui.tool_box is not None:
+                raise AssertionError("Linux-only control on another platform")
             original = ui.plan["sha256"]
             ui.portable_box.invoke()
             wait(root, lambda: ui.plan and ui.plan["engine"]=="llama")
+            if ui.tool_settings.get() or ui.plan["tuning_seconds"] is not None:
+                raise AssertionError("portable worker inherited the Linux instruction profile")
             if ui.plan["sha256"] != original or ui.plan["agent_observation"] is not None:
                 raise AssertionError("portable CPU route changed identity or borrowed another benchmark")
             if not ui.plan.get("tool_observation") or "Portable CPU" not in ui.agent_note.cget("text"):

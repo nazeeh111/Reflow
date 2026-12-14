@@ -1,0 +1,27 @@
+{
+  "jobs": [
+    {
+      "artifact": "guidance.jsonl",
+      "attempt": 1,
+      "job": 152038761801,
+      "outcome": "success",
+      "panel": "a",
+      "records": 560,
+      "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+      "run": 49397720823,
+      "sha256": "1f67465ae31af0acc0327dd4a383854b1d434a94b975375cc9739e22e7aaa941"
+    },
+    {
+      "artifact": "guidance.jsonl",
+      "attempt": 1,
+      "job": 152038832609,
+      "outcome": "success",
+      "panel": "b",
+      "records": 560,
+      "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d",
+      "run": 49397739908,
+      "sha256": "e2359aadddcdebc16e0687f65d559f8d661537c0a8a9724c098177192b9e5b69"
+    }
+  ],
+  "revision": "891ca9226513ce97a8faf286902616a22c1c3d9d"
+}

@@ -14,6 +14,10 @@ python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary eviden
 python3 -m research.analyze evidence/mac/replay.jsonl
 python3 -m research.cpu_replication evidence/mac/replication
 python3 -m unittest tests.test_linux_records tests.test_apple_controls tests.test_cpu_contract
+python3 -m research.hint_check --manifest evidence/qualification/guidance.json evidence/serving/guidance-a.jsonl evidence/serving/guidance-b.jsonl
+python3 -m research.prefill evidence/serving/intermediate-a.jsonl evidence/serving/intermediate-b.jsonl
+python3 -m research.prefill_families
+python3 -m unittest tests.test_qualification_records tests.test_repeat_hint
 python3 -m research.backlog_live evidence/serving/backlog-a.jsonl evidence/serving/backlog-b.jsonl
 python3 -m research.hint_check --manifest evidence/qualification/hint-check.json evidence/serving/hint-check-a.jsonl evidence/serving/hint-check-b.jsonl
 python3 -m research.prefill evidence/serving/wave-a.jsonl evidence/serving/wave-b.jsonl

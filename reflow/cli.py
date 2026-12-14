@@ -43,6 +43,7 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
     check_tuning(spec["engine"], tuning_seconds)
     result = local_plan(spec, work, device, home, ram, vram, download,
                         partial_bytes=library.staged(name) if download else 0, read_memory=read_memory)
+    worker_sha = None
     calibration = home / "calibration.json"
     if calibration.is_file() and not calibration.is_symlink() and calibration.stat().st_size <= 1 << 20:
         try:
@@ -63,6 +64,21 @@ def describe(home, name, work, device, ram=None, vram=None, download=False, thre
     if (threads is None and batch_threads is None and tuning_seconds is None and queue==8
             and queue_order=="fifo" and not custom_worker):
         observed = guidance.tool_observation(spec,work,device)
+    # A specific optional Linux launch was measured. Check the installed engine
+    # before offering it, even for a model that has not been downloaded.
+    if (sys.platform == "linux" and not custom_worker and guidance.tested_tool_profile(spec, work, device)
+            and tuning_seconds in (None, 2) and threads is None and batch_threads is None
+            and queue == 8 and queue_order == "fifo"):
+        try:
+            worker_sha = worker_sha or digest(executable("magnitude"))
+        except (ValueError, OSError):
+            worker_sha = None
+        if guidance.tool_hint(sys.platform, worker_sha, spec, work, device, tuning_seconds=2) == "separate":
+            result["tool_settings"] = dict(tuning_seconds=2, tool_hint="separate", worker_sha256=worker_sha)
+            if tuning_seconds == 2:
+                observed = dict(summary="Linux CPU trial with this hint · 360/360 correct on short tool requests.",
+                                source="docs/guidance.md", engine="magnitude", requests_per_job=180,
+                                scope="Two Linux jobs. Required integer calls only. No Codex or speed claim.")
     return {"name": name, "sha256": spec["sha256"], "engine": spec["engine"],
             "tool_observation": observed,
             "license": spec["license"], "tuning_seconds": tuning_seconds,
@@ -86,8 +102,10 @@ async def run_server(home, name, work, device="cpu", host="127.0.0.1", port=9527
     async with worker(home, info, work, device, bin_dir, threads, batch_threads, stop=stop,
                       tuning_seconds=tuning_seconds) as state:
         process, worker_port, worker_key, startup = state
+        hint = guidance.tool_hint(sys.platform, worker_sha, info, work, device, threads=threads,
+                                  batch_threads=batch_threads, tuning_seconds=tuning_seconds)
         identity = dict(worker_sha256=worker_sha, session=secrets.token_hex(10), model=name, engine=info["engine"], sha256=info["sha256"], device=device,
-                        repeat_hint=guidance.repeat_profile(sys.platform,worker_sha,info,work,device),
+                        repeat_hint=hint is not None, tool_hint=hint,
                         workload=asdict(work), startup_seconds=startup, threads=threads,
                         batch_threads=batch_threads, tuning_seconds=tuning_seconds, queue_order=queue_order, queue=queue)
         gateway = Gateway(name, info["engine"], key, worker_key, worker_port, work.concurrency,
