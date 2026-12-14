@@ -65,3 +65,39 @@ class WheelPlan(unittest.TestCase):
         for invalid in (rows[:3], rows+rows[:1], rows+self.example()["install"][2:]):
             with self.assertRaises(ValueError):
                 resolver.torch_wheels({"install":invalid})
+
+
+class ServerInput(unittest.TestCase):
+    def test_preprocessor_does_not_load_model_or_user_plugins(self):
+        from tools import renderer as m
+        cmd=m.command(8221,None)
+        self.assertEqual(cmd[2],"vllm.entrypoints.launchers.render.entry")
+        self.assertNotIn("--trust-remote-code",cmd)
+        self.assertNotIn("--chat-template",cmd)
+        self.assertEqual(cmd[cmd.index("--model")+1],str(m.SOURCE))
+        self.assertEqual(cmd[cmd.index("--host")+1],"127.0.0.1")
+        self.assertEqual(m.command(8221,"custom.jinja"),cmd+["--chat-template","custom.jinja"])
+        self.assertEqual(m.FILES["vllm/entrypoints/launchers/api_server/entry.py"],
+                         m.gpu_inputs.SOURCES["vllm/entrypoints/launchers/api_server/entry.py"])
+
+    def test_identities_include_every_token_and_decoding_controls(self):
+        from tools import renderer as m
+        jobs=m.gpu_trace(m.native.SEED,4)
+        native=m.control.controls()
+        entry=dict(native[2],native_ids=m.identity([1,2]))
+        params=dict(max_tokens=96,seed=11,temperature=0.0,top_p=1.0)
+        data=dict(model="fixed",stream=True,token_ids=[1,2],sampling_params=params)
+        def attempt(result,code=200):
+            return m.compare("instruction",jobs[2],entry,code,result)
+        row=attempt(data)
+        self.assertTrue(row["match"] and row["decoding_match"])
+        self.assertFalse(row["publisher"])
+        self.assertFalse(attempt(dict(data,token_ids=[1,3]))["match"])
+        self.assertFalse(attempt(dict(data,sampling_params=dict(params,seed=12)))["decoding_match"])
+        self.assertFalse(attempt(dict(data,sampling_params=dict(params,temperature=False)))["decoding_match"])
+        self.assertFalse(attempt({},400)["match"])
+        for value in ([], [False], [2**31], ["1"], [-1], [1]*4097):
+            with self.assertRaises(ValueError):
+                attempt(dict(data,token_ids=value))
+        with self.assertRaises(ValueError):
+            m.compare("instruction",jobs[6],entry,200,data)

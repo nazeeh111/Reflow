@@ -4,9 +4,9 @@ on:
     inputs:
       renderer:
         type: choice
-        options: ['off', plan]
+        options: ['off', plan, run]
         default: 'off'
-        description: Resolve the upstream CPU rendering server separately
+        description: Resolve or run upstream vLLM CPU rendering without inference
       control:
         type: boolean
         default: false
@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   renderer:
-    if: inputs.renderer == 'plan'
+    if: inputs.renderer != 'off'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -26,7 +26,24 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check the CPU renderer wheel and resolve binary dependencies only
+        if: inputs.renderer == 'plan'
         run: python -m tools.renderer_lock
+      - name: Stage only the verified tokenizer and locked CPU renderer
+        if: inputs.renderer == 'run'
+        run: |
+          mkdir -m 700 work
+          python -m tools.encoding_control --prepare
+          python -m venv work/cpu
+          work/cpu/bin/python -m pip --isolated install --disable-pip-version-check --only-binary=:all: --require-hashes --no-deps -r tools/renderer-requirements.txt
+          work/cpu/bin/python -m pip --isolated check
+      - name: Compare native inputs with both vLLM rendering modes offline
+        if: inputs.renderer == 'run'
+        run: |
+          sudo unshare --net bash -euc '
+            ip link set lo up
+            cd "$1"
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" "$1/work/cpu/bin/python" -m tools.renderer
+          ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA"
   plan:
     if: inputs.renderer == 'off' && !inputs.control
     runs-on: ubuntu-24.04
