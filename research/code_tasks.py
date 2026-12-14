@@ -107,7 +107,7 @@ def prepare(root,index,seed):
     return identity(files)
 
 
-def evidence(transcript,index,seed):
+def observed_turn(transcript,index,seed):
     _,_,broken,expected,answer=generate(index,seed)
     final=""
     final_after=0
@@ -132,9 +132,13 @@ def evidence(transcript,index,seed):
             ran=bool(re.search(r"\bpython3\s+-B\s+(?:\./)?check\.py\b",cmd)
                      and all(e in out.splitlines() for e in expected))
             observations.append(dict(ok=passed,read=read,reproduced=ran))
+    return answer,final,dict(commands=observations,final_after=final_after,turn_completed=completed)
+
+
+def evidence(transcript,index,seed):
+    answer,final,turn=observed_turn(transcript,index,seed)
     ticket,name,op=answer.split("/")
-    return dict(expected_sha256=sha(answer),actual_sha256=sha(final),commands=observations,
-                final_after=final_after,turn_completed=completed,ticket_present=ticket in final,
+    return dict(expected_sha256=sha(answer),actual_sha256=sha(final),**turn,ticket_present=ticket in final,
                 function_present=name in final,operator_suffix=final.endswith("/"+op),
                 full_answer_present=answer in final,single_line=len(final.splitlines())==1,
                 expected_prefix=final.startswith(ticket+"/"+name+"/"))
@@ -149,7 +153,8 @@ def correct(task):
                 and any(x["ok"] and x["reproduced"] for x in commands))
 
 
-def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,client_home,ticket_only):
+def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,client_home,ticket_only,
+             question=QUESTION,schema=None,parse=evidence):
     folder,index,seed=fixed_case
     files=generate(index,seed)[0]
     require(unchanged(folder,files) and isolation() and digest(binary)==trusted_sha256==CODEX,
@@ -166,7 +171,12 @@ def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,clie
         with os.fdopen(os.open(profile/"server.key",flags,0o600),"wb") as f:
             f.write((key+"\n").encode())
         try:
-            args,env=agent.command(profile,QUESTION,binary,json_events=True)
+            args,env=agent.command(profile,question,binary,json_events=True)
+            if schema is not None:
+                contract=Path(loc)/"answer-schema.json"
+                contract.write_text(json.dumps(schema),encoding="ascii")
+                require(args[-2:]==["--",question],"unexpected command layout")
+                args[-2:-2]=["--output-schema",str(contract)]
             env.update(HOME=loc,USERPROFILE=loc,TMPDIR=str(private_dir(Path(loc)/"tmp")))
             try:
                 result=subprocess.run(args,cwd=folder,env=env,stdin=subprocess.DEVNULL,
@@ -180,7 +190,7 @@ def exercise(home,name,port,binary,root,timeout,*,trusted_sha256,fixed_case,clie
     same=all(before[k]==after[k] for k in ("model","worker_sha256","session","sha256"))
     counts={k:after["counters"][k]-before["counters"][k] for k in ("responses_started","responses_completed")}
     try:
-        events=evidence(output,index,seed)
+        events=parse(output,index,seed)
     except (ValueError,KeyError,TypeError,AttributeError):
         # Retain the rejected offer without disclosing stderr or command output.
         return dict(correct=False,error="InvalidCodexEvents")
