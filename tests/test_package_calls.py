@@ -125,3 +125,54 @@ class InstallerFindings(unittest.TestCase):
                         self.assertTrue(exact(row["calls"],[4,7] if correct else [4]))
                         self.assertEqual(row["ordered"],correct)
         self.assertEqual(seen,{"win32","darwin","linux"})
+
+    def test_interim_x64_checks_bind_installer_and_interruption_bytes(self):
+        import ast
+        import re
+        from research.platform_calls import WORKERS
+        from reflow.models import CATALOG
+        report=self.records("x64.json")
+        self.assertEqual((report["run"],report["build"],report["release"]),(49261625340,49253353727,False))
+        self.assertEqual(report["source"],"6662d7769740a26568c75bf516b1b272b7215a70")
+        digests={"linux":"5b12eb4cde528da13115d317fb2daede1459bbc940790fd2fa0edc3e8f59e32f",
+                 "win32":"e8da3f3105da08c776af5f14ef96424d8e7e43411612f94d89490e205f365909"}
+        self.assertCountEqual([r["system"] for r in report["jobs"]],digests.keys())
+        for job in report["jobs"]:
+            sys,lines=job["system"],job["lines"]
+            self.assertEqual(job["conclusion"],"success")
+            self.assertEqual(job["sha256"],digests[sys])
+            self.assertTrue(lines[-1].startswith("Verified Reflow-0.1.0-native-"))
+            self.assertTrue(lines[-1].endswith(" "+digests[sys]))
+            self.assertEqual(self.recount(dict(observations=lines)),(108,0,6))
+            [hint]=[l.split() for l in lines if l.startswith("Installed hint ")]
+            self.assertEqual(hint[2:],[sys,WORKERS.get(sys,"eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f"),
+                                       str(sys=="win32")])
+            refs=[]
+            for n,line in enumerate(l for l in lines if l.startswith("Installed interruption ")):
+                mark="decode" if n%2 else "prefill"
+                found=re.fullmatch(r"Installed interruption %d %s (\{[^}]+\}) (\{[^}]+\})"%(n//2,mark),line)
+                self.assertIsNotNone(found)
+                where,follow=map(ast.literal_eval,found.groups())
+                if n%2:
+                    self.assertGreaterEqual(where["visible_chunks"],2)
+                else:
+                    self.assertTrue(0 < where["prefill"] < where["prompt"])
+                refs.append(follow)
+            self.assertEqual(refs,[dict(sha256="e2f6e357672e20a2feebe5311e37026e88fb7cfecf573a614c938651f323fd84",
+                                        completion_tokens=10,prompt_tokens=221)]*6)
+            [client]=[json.loads(l.removeprefix("DESKTOP_LIVE ")) for l in lines if l.startswith("DESKTOP_LIVE ")]
+            self.assertEqual((client["platform"],client["weights"]),(sys,CATALOG["qwen3-06b"]["sha256"]))
+            self.assertEqual([client[k] for k in ("mixed","cancelled","rejected","calibration_correct",
+                            "calibration_attempts","stopped","profile_undone")],[12,3,0,0,3,True,True])
+            self.assertEqual(client["calibration_outcomes"]["unexpected_text"],3)
+
+    def test_both_visible_apple_client_studies_miss_the_unchanged_limit(self):
+        from research.activity import STAGES
+        for label,version in (("mac-timer-activity","15.8.3"),("mac-timer-activity26","26.7.3")):
+            data=self.records(label+".json")
+            self.assertEqual(data["header"]["os"],version)
+            self.assertTrue(data["header"]["desktop"] and not data["header"]["gpu"])
+            self.assertEqual(tuple((r["busy"],r["activity"]) for r in data["rows"]),STAGES)
+            for row in data["rows"]:
+                for key in ("event_ms","tk_ms"):
+                    self.assertTrue(row[key]["n"]>0 and row[key]["p99"]>50)

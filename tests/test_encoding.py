@@ -39,3 +39,17 @@ class Encoding(unittest.TestCase):
         self.assertEqual(template.count(c.REQUIRED),1)
         self.assertTrue(template.endswith("original template"))
         self.assertNotIn("lookup",template)
+
+    def test_reference_with_native_instruction_reproduces_all_inputs(self):
+        from tools import encoding_control as c
+        record=c.strict_json(c.OBSERVED.with_name("encoding-control.json").read_bytes())
+        self.assertEqual((record["run"],record["job"],record["outcome"]),(49262111628,151558461187,"success"))
+        header,*results=record["observations"]
+        self.assertEqual(header["reference"],c.RECORD_SHA)
+        self.assertEqual(header["revision"],"2c0389db8c5ded53ba134ddf751b42c5564eeef1")
+        self.assertFalse(header["gpu_measured"] or header["vllm_measured"])
+        self.assertEqual(header["variant"],"78a5f69fecd5d59b0917fc5ff2995f149678ab99d45a5035ae988bcf5b06dcbb")
+        for result,native in zip(results,c.controls(),strict=True):
+            self.assertEqual(result,dict(index=native["index"],body=native["body"],original=native["reference_ids"],
+                             control_ids=native["native_ids"],control_prompt=native["native_prompt"],
+                             control_count=native["native_count"],match=True))

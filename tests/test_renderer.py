@@ -53,3 +53,15 @@ class WheelPlan(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolver.lock(data)
             fetch.assert_not_called()
+
+    def test_require_all_four_cpu_distributions_before_pypi_resolution(self):
+        rows=[]
+        for name in sorted(resolver.TORCH):
+            row=copy.deepcopy(self.example()["install"][1])
+            row["metadata"]["name"]=name
+            row["download_info"]["url"]=row["download_info"]["url"].replace("torch.whl",name+".whl")
+            rows.append(row)
+        self.assertEqual(len(resolver.torch_wheels({"install":rows})),4)
+        for invalid in (rows[:3], rows+rows[:1], rows+self.example()["install"][2:]):
+            with self.assertRaises(ValueError):
+                resolver.torch_wheels({"install":invalid})

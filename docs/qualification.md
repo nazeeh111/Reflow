@@ -56,3 +56,14 @@ The first variant that restored the pair asked for all requested calls in the sa
 [Stored outcomes](../evidence/qualification/desktop.json) · [Recount](../tests/test_desktop_live.py)
 
 For each system, the Responses route began six requests and completed five. Its cancellation deliberately stopped the other one. Every arithmetic prompt finished without a stream error. None returned the exact required integer alone. No median time for correct answers was available. The calibration result is a separate quality observation. A successful UI check cannot substitute for the original full-context installer suite or a real disconnected Codex task.
+
+## Retesting the Windows and Ubuntu installers
+
+While two Mac builds waited for a runner, a [separate check](https://github.com/nazeeh111/Reflow/actions/runs/49261625340) installed the two available x64 files from [build 49253353727](https://github.com/nazeeh111/Reflow/actions/runs/49253353727). Both earlier Mac attempts ended before a runner started. The third acquired an Apple Silicon host. This interim test checked the two x64 package hashes at download and again after use.
+
+| CPU installer | Original mixed tests | Included cancellations | Additional interruptions with matched follow-up | Extra desktop checks | Exact calibration answers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49261625340/job/151556793954) | 108/108 | 27 | 6/6 | 12/12 | 0/3 |
+| [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49261625340/job/151556793407) | 108/108 | 27 | 6/6 | 12/12 | 0/3 |
+
+Each desktop also cancelled three requests, undid its temporary agent profile and stopped the worker. The three arithmetic replies on each platform contained unexpected text. Only the verified Windows Magnitude worker used the [repeated-call instruction](repeat.md) here. This check excluded Apple Silicon and supplied no release attestation. [Installer observations](../evidence/qualification/x64.json) · [Recount](../tests/test_package_calls.py)

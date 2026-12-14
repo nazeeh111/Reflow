@@ -33,6 +33,26 @@ def fetched_hash(source):
         return digest(wheel)
 
 
+def torch_url(source):
+    url = urlsplit(source)
+    require(url.scheme == "https" and not url.query and not url.fragment
+            and url.netloc in {"download.pytorch.org", "download-r2.pytorch.org"}
+            and re.fullmatch(r"/whl/(cpu/)?[a-zA-Z0-9%._+-]+\.whl", url.path),
+            "unexpected CPU source")
+    return source
+
+
+def torch_wheels(report):
+    result = {}
+    for p in report["install"]:
+        name = p["metadata"]["name"].lower()
+        require(name in TORCH and name not in result and p["metadata"]["version"].endswith("+cpu"),
+                "unexpected CPU requirement")
+        result[name] = torch_url(urlsplit(p["download_info"]["url"])._replace(fragment="").geturl())
+    require(result.keys() == TORCH, "incomplete CPU resolution")
+    return [result[k] for k in sorted(result)]
+
+
 def lock(report):
     resolved = {}
     for package in report["install"]:
@@ -52,14 +72,13 @@ def lock(report):
             sha = sha or fetched_hash(source)
             require(sha == WHEELS[name][1], "unexpected upstream hash")
             spec = f"{name} @ {source}"
-        elif name in TORCH and url.netloc in {"download.pytorch.org", "download-r2.pytorch.org"}:
-            require(re.fullmatch(r"/whl/(cpu/)?[a-zA-Z0-9%._+-]+\.whl", url.path), "unexpected CPU source")
-            spec = f"{name} @ {source}"
+        elif name in TORCH:
+            spec = f"{name} @ {torch_url(source)}"
             sha = sha or fetched_hash(source)
         else:
             require(url.netloc == "files.pythonhosted.org" and sha, f"registry or digest unavailable for {name}")
             spec = f"{name}=={version}"
-        if name in TORCH - {"torchcodec"}:
+        if name in TORCH:
             require(version.endswith("+cpu"), "CPU distribution required")
         resolved[name] = f"{spec} --hash=sha256:{sha}"
     require({"vllm", "torch", "transformers", "tokenizers"} <= resolved.keys(), "missing renderer requirements")
@@ -69,11 +88,16 @@ def lock(report):
 if __name__ == "__main__":
     report = Path("renderer-plan.json")
     wheel, sha = WHEELS["vllm"]
-    subprocess.run([sys.executable, "-m", "pip", "--isolated", "install",
-                    "--dry-run", "--disable-pip-version-check", "--ignore-installed",
-                    "--only-binary=:all:", "--report", str(report),
-                    "--extra-index-url", "https://download.pytorch.org/whl/cpu",
-                    wheel + "#sha256=" + sha, "torch==2.13.0+cpu", "transformers==5.10.4",
-                    "tokenizers==0.22.2"], check=True)
+    # Restrict the PyTorch index to CPU builds of the four related packages.
+    # Resolve unrelated names exclusively on PyPI, even if mirrored elsewhere.
+    base = [sys.executable, "-m", "pip", "--isolated", "install", "--dry-run",
+            "--disable-pip-version-check", "--ignore-installed", "--only-binary=:all:",
+            "--report", str(report)]
+    subprocess.run([*base, "--no-deps", "--index-url", "https://download.pytorch.org/whl/cpu",
+                    "torch==2.13.0+cpu", "torchvision==0.28.0+cpu",
+                    "torchcodec==1.0.0+cpu", "torchaudio==2.11.1+cpu"], check=True)
+    urls = torch_wheels(json.loads(report.read_bytes()))
+    subprocess.run([*base, wheel + "#sha256=" + sha, *urls, "transformers==5.10.4", "tokenizers==0.22.2",
+                    "jinja2==3.1.6"], check=True)
     for item in lock(json.loads(report.read_bytes())):
         print("RENDERER-LOCK", item)

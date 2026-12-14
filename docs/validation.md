@@ -142,6 +142,10 @@ The [one-round timing report](../evidence/mac/recheck-summary.json) covers five 
 
 A [fresh clone](../evidence/mac/candidate-commit) of the package candidate [passed 141 tests](../evidence/mac/candidate-tests.txt) and [three consecutive numerical controls](../evidence/mac/candidate.jsonl) with the same pinned library and model identities. Each cleared seven positions at decode and two at partial prefill. The surviving request, three-token reuse and both follow-ups matched fresh references. [Five timed offers per phase](../evidence/mac/candidate-summary.json) produced three correct answers cold and three warm, with no rejections. All ten finished too late for credit. Peak worker RSS was 705,036,288 bytes. The p99 wake delays were 109.94 and 6.74 ms respectively. This is a fixed-seed check on a loaded M4 under Rosetta.
 
+## Input matching before a GPU comparison
+
+The [CPU prompt checks](../research/NVIDIA.md#did-the-engines-receive-the-same-tokens) found a 14-token difference on both required-tool requests. Applying the native instruction to the reference template restored all eight token sequences. This establishes a condition for a fair replay. No GPU throughput, capacity or speedup follows from it.
+
 ## Matched direct engine controls
 
 Both follow-ups used a Xeon 6975P-C with Qwen3.5 0.8B Q4_K_M, a 4,096-token context, 256 prefill tokens and one planned conversation. Five paired rounds covered 40 tasks per worker per phase. Cold requests began after a fresh process became ready. Warm replay used that process's own history. The starting kernel files came from separately verified copies of the same calibrated directory. Native code could still add records during a run.
