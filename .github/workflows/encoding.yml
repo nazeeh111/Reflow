@@ -2,6 +2,11 @@ name: Check prompt encodings on CPU
 on:
   workflow_dispatch:
     inputs:
+      renderer:
+        type: choice
+        options: ['off', plan]
+        default: 'off'
+        description: Resolve the upstream CPU rendering server separately
       control:
         type: boolean
         default: false
@@ -9,8 +14,21 @@ on:
 permissions:
   contents: read
 jobs:
+  renderer:
+    if: inputs.renderer == 'plan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Check the CPU renderer wheel and resolve binary dependencies only
+        run: python -m tools.renderer_lock
   plan:
-    if: '! inputs.control'
+    if: inputs.renderer == 'off' && !inputs.control
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -37,6 +55,7 @@ jobs:
               print(f"RESOLVED {name}=={version} --hash=sha256:{sha}")
           PY
   compare:
+    if: inputs.renderer == 'off'
     runs-on: ubuntu-24.04
     timeout-minutes: 160
     steps:

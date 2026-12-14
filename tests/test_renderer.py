@@ -1,0 +1,38 @@
+"""CPU-only vLLM comparator checks. No installed framework or model is needed."""
+import copy
+import unittest
+
+from tools import renderer_lock as resolver
+
+
+class WheelPlan(unittest.TestCase):
+    @staticmethod
+    def example():
+        def row(name, url, version="1", sha="a"*64):
+            return {"metadata": {"name": name, "version": version},
+                    "download_info": {"url": url, "archive_info": {"hashes": {"sha256": sha}}}}
+        wheel, digest = resolver.WHEELS["vllm"]
+        return {"install": [row("vllm", wheel, "0.31.0+cpu", digest),
+                            row("torch", "https://download.pytorch.org/whl/cpu/torch.whl", "2.13.0+cpu"),
+                            row("tokenizers", "https://files.pythonhosted.org/tokenizers.whl"),
+                            row("transformers", "https://files.pythonhosted.org/transformers.whl")]}
+
+    def test_only_approved_cpu_wheels(self):
+        data = self.example()
+        self.assertTrue(all(" --hash=sha256:" in line for line in resolver.lock(data)))
+        for i, key, val in [(0, "url", "https://github.com/unrelated.whl"),
+                            (1, "url", "https://download.pytorch.org/whl/cu130/torch.whl"),
+                            (2, "url", "https://files.pythonhosted.org/tokenizers.tar.gz"),
+                            (3, "url", "https://example.org/changed.whl")]:
+            altered = copy.deepcopy(data)
+            altered["install"][i]["download_info"][key] = val
+            with self.assertRaises(ValueError):
+                resolver.lock(altered)
+        for i, key, val in [(1, "version", "2.13.0"), (2, "name", "nvidia-cublas"), (3, "name", "torch")]:
+            altered = copy.deepcopy(data)
+            altered["install"][i]["metadata"][key] = val
+            with self.assertRaises(ValueError):
+                resolver.lock(altered)
+        data["install"][0]["download_info"]["archive_info"]["hashes"]["sha256"] = "0"*64
+        with self.assertRaises(ValueError):
+            resolver.lock(data)
