@@ -69,6 +69,8 @@ Only the exact 0.8B weight digest on CPU with 4,096 context tokens, one slot and
 
 [Panel A](../evidence/serving/selection-08b-a.jsonl) · [Panel B](../evidence/serving/selection-08b-b.jsonl) · [2B](../evidence/serving/selection-2b.jsonl) · [4B](../evidence/serving/selection-4b.jsonl)
 
+The [two-turn check](tool-return.md) also returned two synthetic results and verified the final JSON on all three APIs.
+
 To reconstruct all four panels without downloading a model, run the following from a checkout.
 
 ```sh

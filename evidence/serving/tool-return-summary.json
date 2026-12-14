@@ -1,0 +1,96 @@
+{
+  "llama": {
+    "by_api": {
+      "chat": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      },
+      "messages": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      },
+      "responses": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      }
+    },
+    "elapsed_s": {
+      "max": 5.437887050000029,
+      "min": 4.938496353000005,
+      "n": 18,
+      "p50": 5.296508065000012,
+      "p95": 5.437887050000029,
+      "p99": 5.437887050000029
+    },
+    "eligible": true,
+    "incomplete": 0,
+    "late": 0,
+    "queue_ms": {
+      "max": 0.255,
+      "min": 0.136,
+      "n": 36,
+      "p50": 0.166,
+      "p95": 0.213,
+      "p99": 0.255
+    },
+    "rejected": 0,
+    "requests": 36,
+    "unavailable": 0
+  },
+  "magnitude": {
+    "by_api": {
+      "chat": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      },
+      "messages": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      },
+      "responses": {
+        "correct": 6,
+        "credit": 6,
+        "offers": 6,
+        "ordered": 6,
+        "structured": 6
+      }
+    },
+    "elapsed_s": {
+      "max": 4.077039787999979,
+      "min": 2.4561913480000044,
+      "n": 18,
+      "p50": 2.816826479000042,
+      "p95": 4.077039787999979,
+      "p99": 4.077039787999979
+    },
+    "eligible": true,
+    "incomplete": 0,
+    "late": 0,
+    "queue_ms": {
+      "max": 0.301,
+      "min": 0.136,
+      "n": 36,
+      "p50": 0.165,
+      "p95": 0.236,
+      "p99": 0.301
+    },
+    "rejected": 0,
+    "requests": 36,
+    "unavailable": 0
+  }
+}

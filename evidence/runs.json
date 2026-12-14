@@ -475,5 +475,14 @@
     "job": 150788109334,
     "outcome": "success",
     "artifact": "tool-order.jsonl"
+  },
+  "serving/tool-return.jsonl": {
+    "sha256": "735dade46c66ae5ef23a5a5ff22756d59181fd9f519715acd6a355c809848b7d",
+    "records": 5,
+    "revision": "56a6f3d37b17ce49f02bec69238aac9c63afaa99",
+    "run": 49229025277,
+    "job": 151448308037,
+    "outcome": "success",
+    "artifact": "tool-return.jsonl"
   }
 }

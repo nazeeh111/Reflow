@@ -83,6 +83,10 @@ The [paired worker check](tool-choice.md) tested 864 requests across two CPU hos
 
 A [second, same-engine comparison](tool-instruction.md) isolated a redundant prompt instruction. On the two 0.8B panels the number of correct, timely results rose from 182 and 160 to 216 of 216 each. Both larger controls tied without losing a correct answer. Prompt lengths and actual cache use can differ. This is an improvement on a specific tool-use task, separate from a serving performance claim.
 
+### Returning both results
+
+The [two-turn compatibility test](tool-return.md) sent two different synthetic results under their original call IDs and requested a structured answer. Both 0.8B workers passed all six pairs on all three APIs. The 36 exchanges comprised 72 completed requests. The first Magnitude startup took 171.83 seconds, separately from the exchange deadline.
+
 ## Installed applications
 
 The historical rehearsals below predate the 4,096-token instruction change. For the downloaded revision use the release's `CHECKS.json`. Both 0.8B workers must now complete three rounds at 4,096 tokens on every OS. A capacity refusal stops qualification.

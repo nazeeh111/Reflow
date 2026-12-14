@@ -145,3 +145,25 @@ class ReturnResults(unittest.TestCase):
             change(mutated)
             with self.assertRaises(ValueError):
                 study.grade(mutated)
+
+    def test_recorded_mixed_protocol_exchange_with_actual_workers(self):
+        root = Path(__file__).resolve().parents[1]/"evidence"/"serving"
+        data=list(map(study.strict_json,(root/"tool-return.jsonl").read_bytes().splitlines()))
+        result=study.grade(data)
+        self.assertEqual(result,study.strict_json((root/"tool-return-summary.json").read_bytes()))
+        pairs=study.draw(data[1]["draw"])
+        self.assertEqual(pairs[0][1],[673,290])
+        self.assertEqual(len({v for _,codes in pairs for v in codes}),12)
+        for src in data[2:4]:
+            arm=src["worker"]
+            summary=result[arm["engine"]]
+            self.assertTrue(summary["eligible"])
+            self.assertEqual((summary["requests"],summary["rejected"],summary["incomplete"],summary["late"]),
+                             (36,0,0,0))
+            for api,values in summary["by_api"].items():
+                self.assertEqual(set(values.values()),{6})
+                observed=[r["value"] for r in arm["rows"] if r["api"]==api]
+                self.assertEqual(observed,[codes for route,codes in pairs if route==api])
+            for row in arm["rows"]:
+                self.assertTrue(all(q["complete"] and q["http_status"]==200 for q in row["requests"]))
+                self.assertEqual([b["id_hash"] for b in row["bindings"]],[c["id_hash"] for c in row["calls"]])
