@@ -71,7 +71,10 @@ def check_direct(home, name, arm, context, repeats=3, cache_factory=None):
                     actual = check_completion(*state[:2], probe)
                     rows.append(dict(repeat=i, boundary=boundary, observed=position, seconds=elapsed,
                                      expected=expected, actual=actual, passed=expected == actual))
+                    if expected != actual:
+                        return dict(direct_integrity=arm.name, passed=False, repeat_count=repeats, results=rows)
         except Exception as exc:
             rows.append(dict(repeat=i, passed=False, error=type(exc).__name__, reason=str(exc)[:200]))
+            break
     return dict(direct_integrity=arm.name, passed=len(rows) == repeats*2 and all(r["passed"] for r in rows),
                 repeat_count=repeats, results=rows)

@@ -655,5 +655,14 @@
     "job": 151448308037,
     "outcome": "success",
     "artifact": "tool-return.jsonl"
+  },
+  "serving/variance.jsonl": {
+    "sha256": "d6d71cb3ec325c7a8a2b3a457926beb6b23c10231da7fe5797e53f9e49cf66d6",
+    "records": 21,
+    "revision": "26cdaa36b33754b6a23645406ecb4b45814cf63c",
+    "run": 49266894092,
+    "job": 151574864662,
+    "outcome": "success",
+    "artifact": "variance.jsonl"
   }
 }

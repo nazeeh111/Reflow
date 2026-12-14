@@ -90,8 +90,29 @@ def distinct_draw(i,seen):
 
 def complete_usage(row,reuse,maximum):
     inputs,outputs,hits=(row.get(k) for k in ("input_tokens","output_tokens","cached_tokens"))
-    return (all(type(n) is int for n in (inputs,outputs,hits)) and inputs>0 and
-            0<outputs<=maximum and 0<=hits<=inputs and (reuse or hits==0))
+    if not (all(type(n) is int for n in (inputs,outputs,hits)) and inputs>0 and
+            0<outputs<=maximum and 0<=hits<=inputs and (reuse or hits==0)):
+        return False
+    backend=row.get("timings")
+    steps=row.get("progress")
+    if not isinstance(backend,dict) or not isinstance(steps,list) or len(steps)<3:
+        return False
+    counts=[backend.get(k) for k in ("prompt_n","predicted_n","cache_n")]
+    if not (all(type(n) is int for n in counts) and counts==[inputs-hits,outputs,hits]):
+        return False
+    def number(v):
+        return type(v) in (int,float) and math.isfinite(v) and v>=0
+    dispatch,first,end,wait=(row.get(k) for k in ("dispatch_wait_ms","first_ms","e2e_ms","native_queue_ms"))
+    prompt,predicted,ttft=(backend.get(k) for k in ("prompt_ms","predicted_ms","time_to_first_token_ms"))
+    if not (all(map(number,(dispatch,first,end,wait,prompt,predicted,ttft)))
+            and prompt<=ttft+.001 and dispatch+ttft<=first+.001 and dispatch+prompt+predicted<=end+.001
+            and all(isinstance(v,list) and len(v)==2 and number(v[0]) for v in steps)):
+        return False
+    # Progress is stored to 0.001 ms. Each queued endpoint may have rounded.
+    stamps=[step[0] for step in steps]
+    return (sorted(stamps)==stamps and dispatch<=stamps[0]+.001 and stamps[-1]<=end+.001
+            and [v[1] for v in steps]==["preparing","queued"]+["prefill"]*(len(steps)-3)+["generating"]
+            and abs(wait-(stamps[2]-stamps[1]))<=.00101)
 
 
 def account_usage(phase,tasks,reuse):
@@ -114,11 +135,11 @@ def account_usage(phase,tasks,reuse):
                 completed_s=sum(r["status"]=="complete" for r in rows)/phase["elapsed_s"])
 
 
-def run_trial(home,mode,reuse,i,seed,cache,original):
+def run_trial(home,mode,reuse,i,seed,cache,original,*,prefill=256,stage='sampling'):
     jobs=workload(seed,reuse)
     started=time.perf_counter()
     with TreeRSS(os.getpid()) as tree, Pulse() as timer:
-        trial=pair(home,MODEL,arm(mode),jobs,"sampling",i,exact_cache=cache)
+        trial=pair(home,MODEL,Setup(mode,prefill,1,None),jobs,stage,i,exact_cache=cache)
     trial["phases"]=[account_usage(p,jobs,reuse) for p in trial["phases"]]
     for phase in trial["phases"]:
         if "elapsed_s" not in phase:
@@ -171,10 +192,12 @@ def experiment(home,output):
                   and Library(home).load(MODEL)["sha256"]==WEIGHTS))
 
 
-def integrity(items):
-    for mode,item in zip(MODES,items,strict=True):
+def integrity(items,*,configs=None):
+    if configs is None:
+        configs=[arm(m) for m in MODES]
+    for setup,item in zip(configs,items,strict=True):
         result=item["check"]
-        require(item["integrity"]==mode and result["direct_integrity"]==arm(mode).name
+        require(item["integrity"]==setup.mode and result["direct_integrity"]==setup.name
                 and result["passed"] is True and result["repeat_count"]==3 and item["seconds"]>0,
                 "missing worker integrity")
         for i,row in enumerate(result["results"]):
@@ -308,6 +331,16 @@ def capacity(observations):
     return True
 
 
+def trial_eligible(item):
+    trial=item["trial"]
+    ok=not trial.get("failure") and valid(item["coverage"]) and capacity(trial.get("memory"))
+    if not trial.get("failure"):
+        require(0<trial["startup_s"]<=trial["cost_s"]<=item["coverage"]["elapsed_s"]
+                and sum(p["elapsed_s"] for p in trial["phases"])
+                +trial["startup_s"]<=trial["cost_s"]+.001,"impossible launch clock")
+    return ok
+
+
 def review(records):
     require(len(records)==6+7*len(ORDERS) and records[-1]=={"verified_end":True},"incomplete schedule")
     cfg=records[0]["configuration"]
@@ -339,11 +372,7 @@ def review(records):
                     trial["index"]==i and trial["stage"]=="sampling" and trial["name"]==arm(mode).name and
                     trial["settings"]==dataclasses.asdict(arm(mode)) and trial["workload_id"]==identity(tasks)
                     and [p["phase"] for p in trial["phases"]]==list(PHASES),"changed pair or order")
-            ok=not trial.get("failure") and valid(item["coverage"]) and capacity(trial.get("memory"))
-            if not trial.get("failure"):
-                require(0<trial["startup_s"]<=trial["cost_s"]<=item["coverage"]["elapsed_s"]
-                        and sum(p["elapsed_s"] for p in trial["phases"])
-                        +trial["startup_s"]<=trial["cost_s"]+.001,"impossible launch clock")
+            ok=trial_eligible(item)
             totals[mode].append(item)
             for phase in trial["phases"]:
                 history[mode,reuse,phase["phase"]].append(score_phase(phase,tasks,reuse,ok))

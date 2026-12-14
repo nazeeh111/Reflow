@@ -55,3 +55,25 @@ class VarianceDiagnostic(unittest.TestCase):
                 wrong["full"]["count"]+=1
             with self.assertRaises(ValueError):
                 v.reconcile(initial,wrong)
+
+    def test_replayed_error_and_inventory(self):
+        root=Path(__file__).resolve().parents[1]/"evidence/serving"
+        data=v.s.read(root/"variance.jsonl")
+        result=v.review(data)
+        self.assertEqual(result,v.s.strict_json((root/"variance-summary.json").read_bytes()))
+        rows=result["rows"]
+        self.assertEqual([sum(r[k] for r in rows) for k in ("arrivals","correct","credits","incomplete","rejected")],
+                         [162,129,0,0,0])
+        self.assertEqual([sum(r["target_correct"] for r in rows if r["mixed"]==mix) for mix in (False,True)],[0,3])
+        self.assertTrue(all(r["target"][0] in ("69","71") for r in rows))
+        self.assertTrue(all((r["input_tokens"],r["output_tokens"])==(313,3) for r in rows))
+        names=set()
+        for item in data[2:-1]:
+            changes=item["final_cache"]["changes"]
+            if item["mode"]=="reflow":
+                [delta]=changes
+                names.add(delta["path_hash"])
+                self.assertEqual((delta["kind"],delta["before"],delta["after"]),("record-lock",None,[0,v.EMPTY]))
+            else:
+                self.assertFalse(changes)
+        self.assertEqual(len(names),1)

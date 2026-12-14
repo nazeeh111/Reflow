@@ -1,0 +1,728 @@
+{
+  "diagnostic": true,
+  "gpu_measured": false,
+  "hardware": "AMD EPYC 7763 64-Core Processor",
+  "rows": [
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 8,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "71",
+        []
+      ],
+      "target_correct": true
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 0,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 8,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "71",
+        []
+      ],
+      "target_correct": true
+    },
+    {
+      "arrivals": 8,
+      "correct": 8,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "71",
+        []
+      ],
+      "target_correct": true
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 1,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 1,
+      "correct": 0,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": false,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "unsampled",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "default",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "cold",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    },
+    {
+      "arrivals": 8,
+      "correct": 7,
+      "credits": 0,
+      "failure": null,
+      "incomplete": 0,
+      "input_tokens": 313,
+      "mixed": true,
+      "mode": "reflow",
+      "output_tokens": 3,
+      "phase": "warm",
+      "rejected": 0,
+      "round": 2,
+      "status": "complete",
+      "target": [
+        "69",
+        []
+      ],
+      "target_correct": false
+    }
+  ],
+  "serving_gain": false
+}

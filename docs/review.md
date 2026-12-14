@@ -151,3 +151,11 @@ Review packet `652a40c174bbd4af769f6c18f9734ca0db84e11996480ee82d60977ae9fb08d8`
 A separate reader reproduced all 624 observed Linux calls, including the three omissions in the same paired round. Neither panel met the rule for a default instruction change. The reviewer also noted that each diagnostic sent 312 requests before the original check. Those passes cannot resolve the [installation failure](qualification.md#second-full-rehearsal). The planner now warns about intermittent missing calls. The [additional host protocol](linux-calls.md#fresh-installation-before-the-next-diagnostic) fixes the number of hosts and uses the unchanged installer order first. The two earlier cases remain regression inputs. The release gate is unchanged.
 
 Review packet `1755391f8bdd115ffe4aa184e67e80272afa97de6c0440d1e245abb115af8525` and checked revision `ffc15f76273a15e3c317f858ac9623fc813eb295ed252847bdb5e61626677597`.
+
+## CPU prefill comparison before collecting results
+
+A fresh AI reader reconstructed the [162 arithmetic responses](variance.md), the preparation order and all 46,656 resamples for a six-round contrast. The shortest prompt time for the isolated target was 12.533 seconds, already over its 12-second budget. This supports testing the [prefill setting](../research/PREFILL.md).
+
+The reader demonstrated that a response finishing before its own recorded progress could score, as could contradictory output, prompt or cache counts. The grader now checks those values and the client clock against native timings. All 1,314 previous sampling and diagnostic rows reconciled. A failed launch without timer samples now keeps all 16 offers at zero credit. The interruption checks stop at the first failure and the two jobs must share one reference signature for selection. The reader checked methods and existing data before the new jobs were launched.
+
+Review packet `a158ead2b10810757a192301f0c8a65f040c1423ba90f5cc5608ff0f786ab662` and verified revision `14b8ac90f0164c854cf2be3c3791ac1700e2c76ef370b08bc634fa0d57121066`.

@@ -28,6 +28,10 @@ if [ "$EXPERIMENT" = "variance" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.variance evidence/live/variance.jsonl --home work/profile
 fi
+if [ "$EXPERIMENT" = "prefill" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.prefill evidence/live/prefill.jsonl --home work/profile
+fi
 if [ "$EXPERIMENT" = "sampling" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.sampling evidence/live/sampling.jsonl --home work/profile

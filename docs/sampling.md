@@ -102,3 +102,5 @@ Both prepared worker digests and all 216 native memory snapshots were checked. E
 ```sh
 python3 -m research.sampling evidence/serving/sampling-a.jsonl evidence/serving/sampling-b.jsonl
 ```
+
+A [separate diagnostic](variance.md) replays one wrong answer alone and inside its original eight-request burst. It also identifies the extra file on that host.

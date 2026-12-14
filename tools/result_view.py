@@ -110,10 +110,78 @@ def breakdown(key, phase, case):
     return result+"\n</section>"
 
 
+# Keep the release page tied to the independently checked study summaries.
+MEASURED = {
+    "serving/four": "6a42cc8d38e585f4217e5fac79590c3bbfc3717ff3644ff72be4672f88fe0415",
+    "serving/primed": "9cc5c4d63023a599a516533259801cc8353a55fd35fa735fa98c08e13deefcab",
+    "serving/sampling-a": "6d7a4f568867b543d980187932deba79afca6fbfd01eaa90af0e0c4ba7c140c8",
+    "serving/sampling-b": "4d2ed85cd9f310353585b5b80f9e02cbfba3e6d5f13cdceceb5609859a675dfe",
+    "agent/codex-pairs": "1bcab040c96d547de12b740228bdb798a158f95ecfd91f5621744a50cb2cb137",
+    "agent/codex-project": "0dec3b86454d11054f408660bc5725e36a1a821da5cc8b0e5dca230ed7966a5b",
+}
+
+
+def recorded(root,key):
+    source=root/(key+".jsonl")
+    summary=root/(key+"-summary.json")
+    index=json.loads((root/"runs.json").read_bytes())
+    require(file_hash(summary)==MEASURED[key] and file_hash(source)==index[key+".jsonl"]["sha256"],
+            "changed measured inputs")
+    return json.loads(summary.read_bytes())
+
+
+def serving(root):
+    totals,details=[],[]
+    for code in ("a","b"):
+        report=recorded(root,"serving/sampling-"+code)
+        require(report["planned"]==576 and not report["passed"] and report["measured_vram"] is None,
+                "different serving cohort")
+        data=report["comparisons"]
+        for mode,name in (("default","Default"),("unsampled","Sampling off"),("reflow","Reflow")):
+            all_phases=[v["metrics"][mode] for v in data.values()]
+            def count(field):
+                return sum(row[field] for row in all_phases)
+            require(count("arrivals")==192 and not count("incomplete"),"unexpected failures")
+            totals.append([code.upper()+" · "+name,count("correct"),count("late"),count("rejected"),
+                           str(count("credits"))+"/192",fmt(report["costs"][mode]["peak_rss"]["max"]/1e9)])
+        for key in ("disabled-cold","disabled-warm","reuse-cold","reuse-warm"):
+            reuse,phase=key.split("-")
+            change=data[key]["changes"]["reflow-unsampled"]
+            rows=data[key]["metrics"]
+            first,second=rows["unsampled"],rows["reflow"]
+            details.append([code.upper()+" · "+("On" if reuse=="reuse" else "Off")+" · "+phase,
+                            first["credits"],second["credits"],interval(change["paired_95"]),
+                            fmt(first["e2e_ms"]["p95"]/1000),fmt(second["e2e_ms"]["p95"]/1000)])
+    return (table("CPU arrivals by worker",
+                  ["Job · Worker","Correct","Late","Rejected","Credited","Tree GB"],totals),
+            table("CPU matching and latency",
+                  ["Job · Reuse · Phase","Stock¹","Reflow","95% per 8","Stock¹ p95 s","Reflow p95 s"],details))
+
+
+def agents(root):
+    pairs=recorded(root,"agent/codex-pairs")
+    project=recorded(root,"agent/codex-project")
+    require(not pairs["gain_claim"] and not project["serving_gain"] and not project["gpu_measured"]
+            and project["credits"]==project["correct"]==len(project["rows"])==3,
+            "different Codex study")
+    rows=[]
+    for phase in ("cold","warm"):
+        for mode,name in (("stock","Magnitude"),("reflow","Reflow")):
+            r=pairs["results"][mode][phase]
+            require(r["scheduled"]==8 and r["late"]==r["rejected_calls"]==0,"different agent cohort")
+            rows.append([name+" · "+phase,f'{r["credits"]}/8',r["scheduled"]-r["correct"],
+                         fmt(r["total_s"]["p95"]),fmt(r["queue_ms"]["p95"]),
+                         fmt(r["rss_bytes"]["max"]/1e9),fmt(r["wake_p99_ms"]["max"])])
+    return table("Disconnected agent tasks",
+                 ["Worker · Phase","Credited","Wrong","p95 s","Queue ms","RSS GB","Wake ms"],rows)
+
+
+
+
 def measured(root):
     rows = []
     for key,name in (("four","Prior burst"),("primed","Serial priming")):
-        data = json.loads((root/"serving"/(key+"-summary.json")).read_bytes())
+        data = recorded(root,"serving/"+key)
         row = [name]
         timings = []
         for n in (2,4):
@@ -165,7 +233,8 @@ def render(root=ROOT):
     for phase in ("cold","warm"):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
-    values = dict(SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
+    totals, comparisons = serving(root)
+    values = dict(SERVING=totals, PAIRS=comparisons, AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
                   PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])
     for name,value in values.items():
         marker = f"@@{name}@@"

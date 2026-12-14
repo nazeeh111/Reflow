@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),29)
+        self.assertEqual(len(self.report.tables),32)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -116,3 +116,37 @@ class OfflineReport(unittest.TestCase):
         cpu=self.report.tables["Recorded CPU warm bursts"]
         self.assertEqual(cpu[1][1:],["28/48","43/48","15.31 s","9.53 s","[+2.17, +2.83]"])
         self.assertEqual(cpu[2][1:],["27/48","38/48","16.01 s","8.23 s","[+1.33, +2.33]"])
+
+    def test_recount_measured_tables_separately(self):
+        from collections import Counter
+        import math
+        totals=self.report.tables["CPU arrivals by worker"]
+        details=self.report.tables["CPU matching and latency"]
+        tasks=self.report.tables["Disconnected agent tasks"]
+        self.assertEqual((len(totals),len(details),len(tasks)),(7,9,5))
+        for tag in "ab":
+            raw=(ROOT/"serving"/("sampling-"+tag+".jsonl")).read_bytes()
+            observed=list(map(json.loads,raw.splitlines()))
+            for offset,mode in enumerate(("default","unsampled","reflow")):
+                trials=[r for r in observed if r.get("mode")==mode]
+                counts=Counter()
+                for trial in trials:
+                    for phase in trial["trial"]["phases"]:
+                        for row in phase["rows"]:
+                            late=row["e2e_ms"]>row["budget_ms"]
+                            counts.update(correct=row["correct"],late=late,rejected=row["status"]=="rejected",
+                                          credit=row["correct"] and not late)
+                output=totals[1+3*"ab".index(tag)+offset]
+                self.assertEqual([int(n.split("/")[0]) for n in output[1:5]],
+                                 [counts[k] for k in ("correct","late","rejected","credit")])
+                if mode=="default":
+                    continue
+                for i in range(4):
+                    index=1+4*"ab".index(tag)+i
+                    runs=[r["trial"]["phases"][i%2] for r in trials if r["reuse"]==bool(i//2)]
+                    self.assertEqual(sum(r["credited"] for r in runs),int(details[index][offset]))
+                    times=sorted(t["e2e_ms"] for r in runs for t in r["rows"])
+                    self.assertEqual(float(details[index][3+offset]),round(times[math.ceil(.95*len(times))-1]/1000,2))
+        self.assertEqual([r[1] for r in tasks[1:]],["5/8","5/8","5/8","6/8"])
+        self.assertEqual(sum(int(r[2]) for r in tasks[1:]),11)
+        self.assertIn("3 of 3 on time",self.page)

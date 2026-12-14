@@ -43,7 +43,10 @@ def report(start=1):
                     rows.append(dict(id=job["id"],budget_ms=job["budget_ms"],http=200,status="complete",
                          correct=True,answer=answer,output_hash=s.identity(answer),tool_ids=["id"] if tool else [],
                          e2e_ms=500,first_ms=70,dispatch_wait_ms=.4,stream_gaps_ms=[10,5],
-                         cached_tokens=0,input_tokens=34,output_tokens=3))
+                         cached_tokens=0,input_tokens=34,output_tokens=3,native_queue_ms=10,
+                         progress=[[1,"preparing"],[2,"queued"],[12,"prefill"],[68,"generating"]],
+                         timings=dict(prompt_n=34,cache_n=0,predicted_n=3,prompt_ms=44,
+                                      predicted_ms=25,time_to_first_token_ms=65)))
                 phases.append(dict(reading(1),phase=phase,rows=rows,arrivals=8,failed=0,late=0,
                                    rejected=0,eligible=True,correct=8,credited=8,on_time=8))
             trial=dict(index=i,stage="sampling",workload_id=s.identity(tasks),failure=None,cost_s=4,

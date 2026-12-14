@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Reflow · Scheduling results</title>
+<title>Reflow · Local agent and scheduling results</title>
 <style>
 :root{color-scheme:light dark;--paper:#f8f8f4;--ink:#152c31;--muted:#496065;--line:#d5dcd9;--accent:#066a62;--late:#acc3bf;--deny:#c66539;--tint:#e6f1ed}
 @media(prefers-color-scheme:dark){:root{--paper:#121e22;--ink:#e9f3f1;--muted:#adc1c3;--line:#375056;--accent:#59cabb;--late:#527977;--deny:#ec956b;--tint:#1e383a}}
@@ -63,6 +63,8 @@ summary{cursor:pointer;font-weight:600;padding:14px 0}
 details{border-top:1px solid var(--line)}
 #measured{margin-top:36px;border-top:1px solid var(--ink);padding-top:22px}
 #measured p{margin-top:6px}
+#measured h2{margin-top:20px}
+#measured .kicker+h2{margin-top:4px}
 footer{padding-top:24px;overflow-wrap:anywhere;letter-spacing:0}
 code{font-size:12px}
 [hidden]{display:none!important}
@@ -1997,6 +1999,175 @@ code{font-size:12px}
 </details>
 </section>
 <section id="measured"><span class="kicker">Measured separately · Linux CPU</span>
+<h2>Did more requests finish correctly on time?</h2>
+<p class="sub">No repeatable serving gain. With the same Qwen3.5 4B Q4_K_M file, stock Magnitude with trace sampling off earned 202 credits on 384 requests. Reflow earned 200 and stock with default sampling earned 167. None of the requests was rejected.</p>
+<table aria-label="CPU arrivals by worker"><thead><tr>
+<th scope="col">Job · Worker</th>
+<th scope="col">Correct</th>
+<th scope="col">Late</th>
+<th scope="col">Rejected</th>
+<th scope="col">Credited</th>
+<th scope="col">Tree GB</th>
+</tr></thead><tbody>
+<tr><th scope="row">A · Default</th>
+<td data-label="Correct">192</td>
+<td data-label="Late">74</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">118/192</td>
+<td data-label="Tree GB">4.76</td>
+</tr>
+<tr><th scope="row">A · Sampling off</th>
+<td data-label="Correct">192</td>
+<td data-label="Late">62</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">130/192</td>
+<td data-label="Tree GB">4.75</td>
+</tr>
+<tr><th scope="row">A · Reflow</th>
+<td data-label="Correct">192</td>
+<td data-label="Late">65</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">127/192</td>
+<td data-label="Tree GB">4.71</td>
+</tr>
+<tr><th scope="row">B · Default</th>
+<td data-label="Correct">192</td>
+<td data-label="Late">143</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">49/192</td>
+<td data-label="Tree GB">4.75</td>
+</tr>
+<tr><th scope="row">B · Sampling off</th>
+<td data-label="Correct">191</td>
+<td data-label="Late">120</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">72/192</td>
+<td data-label="Tree GB">4.7</td>
+</tr>
+<tr><th scope="row">B · Reflow</th>
+<td data-label="Correct">190</td>
+<td data-label="Late">119</td>
+<td data-label="Rejected">0</td>
+<td data-label="Credited">73/192</td>
+<td data-label="Tree GB">4.7</td>
+</tr>
+</tbody></table>
+<p class="sub">A used an Intel Xeon 6975P-C and B an AMD EPYC 9V45, each with four virtual CPUs. Correct and late overlap. Three incorrect answers all arrived late. The memory column gives peak sampled process-tree RSS in decimal GB. All phases met the 6 GiB and 50 ms p99 wake limits.</p>
+<details><summary>Cold and warm requests, cache reuse and tail latency</summary>
+<p class="sub">¹ Stock uses the same binary with trace sampling off. Each count is out of 48. Intervals resample six whole bursts within each job for the change in credits from stock to Reflow. The request clock includes queueing and begins at the scheduled arrival after readiness. The servers did not report exact internal queue time.</p>
+<table aria-label="CPU matching and latency"><thead><tr>
+<th scope="col">Job · Reuse · Phase</th>
+<th scope="col">Stock¹</th>
+<th scope="col">Reflow</th>
+<th scope="col">95% per 8</th>
+<th scope="col">Stock¹ p95 s</th>
+<th scope="col">Reflow p95 s</th>
+</tr></thead><tbody>
+<tr><th scope="row">A · Off · cold</th>
+<td data-label="Stock¹">17</td>
+<td data-label="Reflow">15</td>
+<td data-label="95% per 8">[-0.67, 0]</td>
+<td data-label="Stock¹ p95 s">18.84</td>
+<td data-label="Reflow p95 s">19.61</td>
+</tr>
+<tr><th scope="row">A · Off · warm</th>
+<td data-label="Stock¹">20</td>
+<td data-label="Reflow">18</td>
+<td data-label="95% per 8">[-1.33, +0.83]</td>
+<td data-label="Stock¹ p95 s">19.6</td>
+<td data-label="Reflow p95 s">18.81</td>
+</tr>
+<tr><th scope="row">A · On · cold</th>
+<td data-label="Stock¹">45</td>
+<td data-label="Reflow">46</td>
+<td data-label="95% per 8">[-0.5, +1]</td>
+<td data-label="Stock¹ p95 s">16.48</td>
+<td data-label="Reflow p95 s">16.02</td>
+</tr>
+<tr><th scope="row">A · On · warm</th>
+<td data-label="Stock¹">48</td>
+<td data-label="Reflow">48</td>
+<td data-label="95% per 8">[0, 0]</td>
+<td data-label="Stock¹ p95 s">10.28</td>
+<td data-label="Reflow p95 s">10.18</td>
+</tr>
+<tr><th scope="row">B · Off · cold</th>
+<td data-label="Stock¹">6</td>
+<td data-label="Reflow">6</td>
+<td data-label="95% per 8">[-1.17, +1.17]</td>
+<td data-label="Stock¹ p95 s">30.55</td>
+<td data-label="Reflow p95 s">30.76</td>
+</tr>
+<tr><th scope="row">B · Off · warm</th>
+<td data-label="Stock¹">6</td>
+<td data-label="Reflow">7</td>
+<td data-label="95% per 8">[-0.33, +0.67]</td>
+<td data-label="Stock¹ p95 s">30.3</td>
+<td data-label="Reflow p95 s">31.49</td>
+</tr>
+<tr><th scope="row">B · On · cold</th>
+<td data-label="Stock¹">12</td>
+<td data-label="Reflow">12</td>
+<td data-label="95% per 8">[0, 0]</td>
+<td data-label="Stock¹ p95 s">20.4</td>
+<td data-label="Reflow p95 s">19.88</td>
+</tr>
+<tr><th scope="row">B · On · warm</th>
+<td data-label="Stock¹">48</td>
+<td data-label="Reflow">48</td>
+<td data-label="95% per 8">[0, 0]</td>
+<td data-label="Stock¹ p95 s">10.58</td>
+<td data-label="Reflow p95 s">10.76</td>
+</tr>
+</tbody></table>
+<p class="sub">Only B with reuse matched all observed output hashes and token and cache counts across this comparison in both phases. With reuse on, both workers earned 48 warm credits on B. Reflow took 463 ms longer on average per warm request, with a 95% interval of 329 to 599 ms longer. No tuning payback was established.</p>
+</details>
+<h2>Could Codex complete a local file task?</h2>
+<p class="sub">On a four-vCPU Xeon 6973P-C, disconnected Codex CLI 0.177.1 read a local ticket or read the ticket and computed a sum. All eleven failures were arithmetic tasks. No call was rejected. This uses the same 4B weights at a 32,768-token context.</p>
+<table aria-label="Disconnected agent tasks"><thead><tr>
+<th scope="col">Worker · Phase</th>
+<th scope="col">Credited</th>
+<th scope="col">Wrong</th>
+<th scope="col">p95 s</th>
+<th scope="col">Queue ms</th>
+<th scope="col">RSS GB</th>
+<th scope="col">Wake ms</th>
+</tr></thead><tbody>
+<tr><th scope="row">Magnitude · cold</th>
+<td data-label="Credited">5/8</td>
+<td data-label="Wrong">3</td>
+<td data-label="p95 s">45.46</td>
+<td data-label="Queue ms">1.01</td>
+<td data-label="RSS GB">4.16</td>
+<td data-label="Wake ms">2.35</td>
+</tr>
+<tr><th scope="row">Reflow · cold</th>
+<td data-label="Credited">5/8</td>
+<td data-label="Wrong">3</td>
+<td data-label="p95 s">39.23</td>
+<td data-label="Queue ms">0.92</td>
+<td data-label="RSS GB">4.16</td>
+<td data-label="Wake ms">2.17</td>
+</tr>
+<tr><th scope="row">Magnitude · warm</th>
+<td data-label="Credited">5/8</td>
+<td data-label="Wrong">3</td>
+<td data-label="p95 s">15</td>
+<td data-label="Queue ms">1.03</td>
+<td data-label="RSS GB">4.26</td>
+<td data-label="Wake ms">4.68</td>
+</tr>
+<tr><th scope="row">Reflow · warm</th>
+<td data-label="Credited">6/8</td>
+<td data-label="Wrong">2</td>
+<td data-label="p95 s">13.09</td>
+<td data-label="Queue ms">1.3</td>
+<td data-label="RSS GB">4.26</td>
+<td data-label="Wake ms">3.87</td>
+</tr>
+</tbody></table>
+<p class="sub">Task p95 includes all eight attempts. Queue is the p95 gateway delay per call. Memory is peak RSS in decimal GB. Wake is the worst p99 host delay. The 95% intervals for the change in credit per task included zero in both phases.</p>
+<div class="insight"><strong>Separate planner task · 3 of 3 on time</strong><p class="sub">On one ready worker, Codex ran the planner once for each requested slot count and returned exact KV byte estimates. Readiness took another 199.876 seconds. This exercise had no comparison worker.</p></div>
 <h2>Two or four active requests</h2>
 <p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
 <table aria-label="Recorded CPU warm bursts"><thead><tr>

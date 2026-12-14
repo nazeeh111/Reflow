@@ -10,10 +10,10 @@ from reflow.models import CATALOG, Library, Redirect, private_dir
 from reflow.plan import Workload
 
 
-def prepare(home, name, context, concurrency):
+def prepare(home, name, context, concurrency, prefill=256):
     lib = Library(home)
     spec = CATALOG[name]
-    plan = describe(home, name, Workload(context, concurrency), "cpu", download=True)
+    plan = describe(home, name, Workload(context, concurrency, prefill), "cpu", download=True)
     print(json.dumps(plan, sort_keys=True), flush=True)
     if plan["fit"] != "likely":
         raise ValueError("insufficient measured capacity for live test")
@@ -56,5 +56,6 @@ if __name__ == "__main__":
     p.add_argument("--home", type=Path, required=True)
     p.add_argument("--context", type=int, default=32768)
     p.add_argument("--concurrency", type=int, default=2)
+    p.add_argument("--prefill", type=int, default=256)
     a = p.parse_args()
-    prepare(private_dir(a.home.resolve()), a.name, a.context, a.concurrency)
+    prepare(private_dir(a.home.resolve()), a.name, a.context, a.concurrency, a.prefill)

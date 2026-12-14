@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "prefill.jsonl": {"configuration","preparation","integrity","draw","trial","verified_end"},
     "linux-startup.jsonl": {"configuration","launch","offer","integrity","stopped","verified_end"},
     "arithmetic.jsonl": {"configuration","ready_s","calibration","draw","task","verified_end"},
     "variance.jsonl": {"configuration","calibrated","trial","verified_end"},
