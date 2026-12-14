@@ -1,6 +1,7 @@
 """Diagnose timer delay on an otherwise disposable host. No inference or task credit."""
 from __future__ import annotations
 
+import argparse
 from contextlib import ExitStack
 import json
 import os
@@ -70,10 +71,27 @@ def stage(n,monitor):
     return dict(busy=n,monitor=monitor,**result)
 
 
+def compare(timer=None):
+    for n,monitor in STAGES:
+        if timer:
+            with timer:
+                row=stage(n,monitor)
+            row["tk_ms"]=timer.delay
+        else:
+            row=stage(n,monitor)
+        print("DELAY",json.dumps(row,allow_nan=False),flush=True)
+
+
 if __name__=="__main__":
     if not (sys.platform=="darwin" and os.environ.get("REFLOW_RUNNER_TYPE")=="github-hosted"):
         raise SystemExit("load controls require a disposable macOS runner")
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--desktop",action="store_true")
+    args=parser.parse_args()
     print("DELAY",json.dumps(dict(revision=os.environ["GITHUB_SHA"],cores=os.cpu_count(),
-          arch=platform.machine(),os=platform.mac_ver()[0],gpu=False)),flush=True)
-    for n,monitor in STAGES:
-        print("DELAY",json.dumps(stage(n,monitor),allow_nan=False),flush=True)
+          arch=platform.machine(),os=platform.mac_ver()[0],gpu=False,desktop=args.desktop)),flush=True)
+    if args.desktop:
+        from .foreground import run
+        run(compare)
+    else:
+        compare()

@@ -1,6 +1,11 @@
 name: Check host wake delay without a model
 on:
   workflow_dispatch:
+    inputs:
+      desktop:
+        description: Open Reflow and measure its event loop at the same time
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -16,7 +21,12 @@ jobs:
           python-version: '3.13'
       - name: Measure three 50 ms waits with and without competing work
         env:
+          DESKTOP: ${{ inputs.desktop }}
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
         run: |
           python -m pip install --disable-pip-version-check --no-cache-dir --force-reinstall --no-deps --only-binary=:all: --require-hashes -r tools/panel-requirements.txt
-          python -m research.host_delay
+          if [[ "$DESKTOP" == "true" ]]; then
+            python -m research.host_delay --desktop
+          else
+            python -m research.host_delay
+          fi
