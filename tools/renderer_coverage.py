@@ -86,5 +86,53 @@ def measure():
     require(passed,"unmatched input domain")
 
 
+def recount(observations,revision):
+    """Verify retained input digests and parsed decoding values, without running vLLM."""
+    import re
+    from collections import Counter
+    cases=domain()
+    require(len(observations)==len(cases)+2 and re.fullmatch("[0-9a-f]{40}",revision),
+            "incomplete coverage")
+    first,*rows,end=observations
+    require(first==dict(revision=revision,bodies=identity(cases),count=len(cases),
+                        native=r.native.build.LOCK["magnitude"]["commit"],patch=digest(r.native.build.PATCH),
+                        reference=inputs.CORE,weights=CATALOG[inputs.MODEL]["sha256"],template=inputs.MATCHED_TEMPLATE,
+                        tokenizer=inputs.TOKENIZER_SHA,wheels=digest(r.LOCK),context=CONTEXT,
+                        components=identity(r.FILES|r.PARSER),inference=False,gpu_measured=False)
+            and first["inference"] is first["gpu_measured"] is False and end["verified_end"] is True,
+            "unmatched comparator or instruments")
+    previous={v["body"]:v for v in r.control.controls()}
+    old=0
+    by_kind=Counter()
+    match=Counter()
+    counts={}
+    for i,((kind,body),row) in enumerate(zip(cases,rows,strict=True)):
+        require(type(row["index"]) is int and row["index"]==i and type(row["status"]) is int
+                and row["kind"]==kind and row["body"]==identity(body)
+                and type(row["count"]) is int and row["count"]>0 and row["count"]+body["max_tokens"]<=CONTEXT
+                and all(re.fullmatch("[0-9a-f]{64}",row[key]) for key in ("stock","overlay")),
+                "changed benchmark body or invalid length")
+        by_kind[kind]+=1
+        counts.setdefault(kind,[]).append(row["count"])
+        if ref:=previous.get(row["body"]):
+            old+=1
+            require((ref["native_count"],ref["native_ids"])==(row["count"],row["stock"]),
+                    "different sequence from previous comparison")
+        good=False
+        if row["status"]==200:
+            fields=("max_tokens","temperature","top_p","seed")
+            params=row["decoding"]
+            parsed=(row["omitted"] in ([],["top_p"]) and set(params)==set(fields)
+                    and all(type(params[k]) in (int,float) and params[k]==body[k] for k in fields))
+            require(row["decoding_match"] is parsed,"contradictory parser result")
+            good=parsed and row["same_native"] is True and row["stock"]==row["overlay"]==row["vllm"]
+        require(row["match"] is good,"contradictory match")
+        match[kind]+=int(good)
+    require(old==len(previous)==8 and end["passed"] is (sum(match.values())==len(rows)),
+            "missing prior observation or changed final status")
+    return dict(tested=dict(by_kind),matched=dict(match),prior_confirmed=old,
+                counts={k:[min(v),max(v)] for k,v in counts.items()},gpu_measured=False,inference=False)
+
+
 if __name__=="__main__":
     measure()

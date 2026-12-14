@@ -48,6 +48,30 @@ The [device harness](nvidia.py) now writes the hash-verified benchmark template 
 
 [Initial evidence](../evidence/renderer-first.json) · [Validated receiver evidence](../evidence/renderer.json) · [Comparison code](../tools/renderer.py) · [Recount and negative tests](../tests/test_renderer.py)
 
+### How far the CPU comparison reaches
+
+The [domain check](https://github.com/nazeeh111/Reflow/actions/runs/49270786539/job/151588277299) compared the actual stock and patched native inputs to the vLLM HTTP renderer with the matched template. All **329 requests** had identical token ID sequences and the checked decoding values matched. The earlier eight sequence hashes also agreed. The 320 workload inputs cover every argument from 10 to 89 in each prompt family. The nine probes cover the follow-up, partial prefill and decode cases for three cache salts. These are public input checks. There were no generated answers and no benchmark draws in this job.
+
+| Family | Requests | Input tokens |
+| --- | ---: | ---: |
+| Short answer | 80 | 25–26 |
+| Long input | 80 | 289–290 |
+| Structured JSON | 80 | 289 |
+| Required tool | 80 | 302 |
+| Follow-up | 3 | 130 |
+| Interrupt during prefill | 3 | 2,122 |
+| Interrupt during decode | 3 | 125 |
+
+A [separate CPU job](https://github.com/nazeeh111/Reflow/actions/runs/49284105347/job/151634164057) sent all 48 vLLM command lines generated at concurrency four and a 1 GiB KV budget through the pinned [serve argument parser](https://github.com/vllm-project/vllm/blob/db9527a46873454610df6dbedf79a36d6bf1a7f6/vllm/entrypoints/launchers/cli_args.py) and the engine argument constructor. All 48 projections matched the requested model, decoding, graph, cache, batching and protocol options. Removing the tool parser failed validation. A 768 MiB KV override reached the engine argument object unchanged. This job instantiated no inference engine.
+
+The jobs do not establish that a CUDA driver can load the GGUF, perform graph capture, allocate that KV pool, maintain the same precision or produce a correct result. The device run still has to verify live configurations, actual memory, graph use, response integrity and deadlines. An option accepted by an argument parser can be overridden or unsupported when the engine runs.
+
+[Input ledger](../evidence/renderer-coverage.json) · [Argument ledger](../evidence/vllm-arguments.json) · [Input checker](../tools/renderer_coverage.py) · [Launch checker](../tools/verify_vllm_args.py)
+
+```sh
+python3 -m unittest tests.test_renderer tests.test_vllm_args
+```
+
 ## Prepare the hardware trial
 
 Build both Magnitude binaries together with `python3 tools/build.py --baseline --test`. Verify CUDA availability on the target. Use a trusted isolated Python environment with vLLM 0.31.0 and the GGUF plugin built from commit `e2b8ad532b8b5ea175100202c30430c1d2b5e6a8` against the same PyTorch and CUDA installation. The [input guard](gpu_inputs.py) checks ten installed files and the plugin entry point. A release number alone cannot identify the adapter. The [vLLM CLI](https://docs.vllm.ai/en/v0.31.0/cli/serve/) runs with text-only inputs. The adapter still requires the separate [BF16 projector](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/blob/main/mmproj-BF16.gguf) for the publisher's full config. Only the vLLM loader receives that path. Keep its full cost in the trial, and check actual placement before comparing memory. The desktop never installs this file as a model.

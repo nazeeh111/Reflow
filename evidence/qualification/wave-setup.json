@@ -1,0 +1,34 @@
+[
+  {
+    "run": 49290241777,
+    "job": 151655506082,
+    "revision": "a4363d60911e5df8289ad304db424e78c94c06c7",
+    "study": "wave",
+    "outcome": "failure",
+    "stage": "unit test discovery",
+    "import_error": "tools/report.py:19",
+    "invalid_clock_fixture": "tests/test_project_check.py:87",
+    "unstarted": {
+      "draws": 6,
+      "launches": 36,
+      "offers": 576
+    },
+    "inference": false
+  },
+  {
+    "run": 49290245444,
+    "job": 151655518402,
+    "revision": "a4363d60911e5df8289ad304db424e78c94c06c7",
+    "study": "wave",
+    "outcome": "failure",
+    "stage": "unit test discovery",
+    "import_error": "tools/report.py:19",
+    "invalid_clock_fixture": "tests/test_project_check.py:87",
+    "unstarted": {
+      "draws": 6,
+      "launches": 36,
+      "offers": 576
+    },
+    "inference": false
+  }
+]

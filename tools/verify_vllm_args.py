@@ -70,6 +70,33 @@ def emit(obj):
     print("ARGUMENTS",json.dumps(obj,sort_keys=True,allow_nan=False,separators=(",",":")),flush=True)
 
 
+def manifest(revision,version,count):
+    return dict(revision=revision,count=count,vllm=version,source=identity(SOURCES),
+                commit=gpu_inputs.CORE,wheels=digest(r.LOCK),tokenizer=gpu_inputs.TOKENIZER_SHA,
+                template=gpu_inputs.MATCHED_TEMPLATE,weights=CATALOG[gpu_inputs.MODEL]["sha256"],
+                projector=gpu_inputs.PROJECTOR,inference=False,gpu_measured=False,loader_executed=False)
+
+
+def recount(observations,revision):
+    """Rebuild every expected option from the grid using only recorded parser output."""
+    import re
+    choices=arms()
+    require(len(choices)==len(set(choices))==48 and len(observations)==51
+            and re.fullmatch("[0-9a-f]{40}",revision),"incomplete argument check")
+    first,controls,*rows,last=observations
+    require(identity(first)==identity(manifest(revision,gpu_inputs.VLLM+"+cpu",len(choices)))
+            and identity(controls)==identity(dict(no_tool_parser_rejected=True,kv_override=768<<20)),
+            "changed comparison inputs or failed controls")
+    hits=set()
+    for arm,row in zip(choices,rows,strict=True):
+        require(row["arm"]==arm.name and row["passed"] is True and
+                identity(row["parsed"])==identity(expected(arm)),"changed engine arguments")
+        hits.add(identity(row["parsed"]))
+    require(len(hits)==len(choices) and identity(last)==identity(dict(matched=len(hits),verified_end=True)),
+            "incomplete or repeated grid")
+    return dict(matched=len(hits),gpu_measured=False,loader_executed=False,inference=False)
+
+
 def measure():
     verify()
     from vllm.engine.arg_utils import AsyncEngineArgs
@@ -79,12 +106,7 @@ def measure():
     cli_env_setup()
     choices=arms()
     require(len(choices)==48 and len(set(choices))==48,"different tuning grid")
-    head=dict(revision=os.environ["REFLOW_REVISION"],count=len(choices),vllm=metadata.version("vllm"),
-              source=identity(SOURCES),commit=gpu_inputs.CORE,wheels=digest(r.LOCK),
-              tokenizer=gpu_inputs.TOKENIZER_SHA,template=gpu_inputs.MATCHED_TEMPLATE,
-              weights=CATALOG[gpu_inputs.MODEL]["sha256"],projector=gpu_inputs.PROJECTOR,
-              inference=False,gpu_measured=False,loader_executed=False)
-    emit(head)
+    emit(manifest(os.environ["REFLOW_REVISION"],metadata.version("vllm"),len(choices)))
     matches=0
     with tempfile.TemporaryDirectory(dir=r.native.HOME) as tmp:
         root=r.native.INPUTS

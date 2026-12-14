@@ -68,6 +68,29 @@ class WheelPlan(unittest.TestCase):
 
 
 class ServerInput(unittest.TestCase):
+    def test_recorded_rendering_across_the_full_input_domain(self):
+        from tools import renderer_coverage as c
+        f=c.r.control.OBSERVED.with_name("renderer-coverage.json")
+        self.assertEqual(c.digest(f),"48c89ee52bbe9c6703bda5b2037fcb02d00a1fb769a3f34cc0a4d729a26c947b")
+        record=c.r.strict_json(f.read_bytes())
+        self.assertEqual((record["run"],record["job"],record["outcome"]),(49270786539,151588277299,"success"))
+        revision="68d6a702d137a668614961f93dafc798003caa54"
+        source=record["observations"]
+        counts=c.recount(source,revision)
+        self.assertEqual(counts["matched"],counts["tested"])
+        self.assertEqual((sum(counts["tested"].values()),counts["prior_confirmed"]),(329,8))
+        self.assertEqual(counts["counts"],{"long-text":[289,290],"short-text":[25,26],"schema":[289,289],
+                            "tools":[302,302],"prefill":[2122,2122],"follow":[130,130],"decode":[125,125]})
+        for change in (lambda r:r.pop(50), lambda r:r[0].update(inference=True),
+                       lambda r:r[1].update(index=False), lambda r:r[150].update(body="0"*64),
+                       lambda r:r[8].update(vllm="1"*64),lambda r:r[320].update(count=4096),
+                       lambda r:r[200].update(omitted=["seed"]),lambda r:r[15]["decoding"].update(seed=4),
+                       lambda r:r[-1].update(passed=False)):
+            rows=copy.deepcopy(source)
+            change(rows)
+            with self.assertRaises(ValueError):
+                c.recount(rows,revision)
+
     def test_preprocessor_does_not_load_model_or_user_plugins(self):
         from tools import renderer as m
         cmd=m.command(8221,None)

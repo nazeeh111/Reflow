@@ -150,7 +150,7 @@ A [fresh clone](../evidence/mac/candidate-commit) of the package candidate [pass
 
 ## Input matching before a GPU comparison
 
-The [CPU prompt checks](../research/NVIDIA.md#did-the-engines-receive-the-same-tokens) found a 14-token difference on both required-tool requests. Applying the native instruction to the reference template restored all eight token sequences. The [vLLM HTTP renderer](../research/NVIDIA.md#real-vllm-http-rendering) reproduced those exact IDs after the same change. The receiving API confirmed all four checked decoding parameters and both nondefault controls. No GPU throughput, capacity or speedup follows from it.
+The [CPU prompt checks](../research/NVIDIA.md#did-the-engines-receive-the-same-tokens) found a 14-token difference on both required-tool requests. Applying the native instruction to the reference template restored all eight token sequences. The [vLLM HTTP renderer](../research/NVIDIA.md#real-vllm-http-rendering) reproduced those exact IDs after the same change. The receiving API confirmed all four checked decoding parameters and both nondefault controls. The [larger CPU check](../research/NVIDIA.md#how-far-the-cpu-comparison-reaches) matched all 320 workload inputs, nine interruption and follow-up prompts, and 48 vLLM launch configurations. Neither CPU check ran vLLM inference. GPU throughput, capacity and numerical equivalence remain unverified.
 
 ## Matched direct engine controls
 

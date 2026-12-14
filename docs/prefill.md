@@ -53,3 +53,9 @@ Reflow at 512 met deadlines on 48/48 short answers, 46/48 long text answers, 48/
 python3 -m research.prefill evidence/serving/prefill-a.jsonl evidence/serving/prefill-b.jsonl
 python3 -m unittest tests.test_prefill
 ```
+
+## Preparation failures before the 1,024 comparison
+
+[Job A](https://github.com/nazeeh111/Reflow/actions/runs/49290241777/job/151655506082) and [job B](https://github.com/nazeeh111/Reflow/actions/runs/49290245444/job/151655518402) stopped in the test suite before any draw or inference. Both had nine import errors from a missing comma in the report exporter. The project test for a deadline miss also used an impossible count of 1,250 timer wakes in 61 seconds. Each job left six draws, 36 launches and 576 offers unstarted. The [setup failures](../evidence/qualification/wave-setup.json) contribute no credit or latency data.
+
+[The repair](https://github.com/nazeeh111/Reflow/commit/ef6a0b213bf84c4642ed0164f5eb78a2ed10b094) checks the exporter and the clock tests before preparing weights. Both stopped ledgers now have export tests. The sampling rule, worker hashes, workloads, limits and contrasts were unchanged. The two corrected jobs retain all their outcomes.

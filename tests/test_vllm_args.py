@@ -8,6 +8,25 @@ from tools import verify_vllm_args as v
 
 
 class LaunchArguments(unittest.TestCase):
+    def test_actual_cpu_parser_and_both_controls(self):
+        import copy
+        f=v.r.control.OBSERVED.with_name("vllm-arguments.json")
+        self.assertEqual(v.digest(f),"2c4a5cefdcbd481ed639b0f4d71345c9f1ccef331100d5777e6dae493e3cddfa")
+        source=v.r.strict_json(f.read_bytes())
+        self.assertEqual((source["run"],source["job"],source["outcome"]),(49284105347,151634164057,"success"))
+        revision="133b1c79e58572d3790b82708383405f9d0fee8e"
+        rows=source["observations"]
+        self.assertEqual(v.recount(rows,revision),dict(matched=48,loader_executed=False,inference=False,gpu_measured=False))
+        for change in (lambda a:a.pop(9),lambda a:a[0].update(gpu_measured=0),
+                       lambda a:a[1].update(kv_override=1<<30),lambda a:a[1].update(no_tool_parser_rejected=False),
+                       lambda a:a[16]["parsed"].update(trust_remote_code=True),
+                       lambda a:a[47]["parsed"].update(sizes=[5]),lambda a:a[4].update(a[5]),
+                       lambda a:a[-1].update(matched=47)):
+            changed=copy.deepcopy(rows)
+            change(changed)
+            with self.assertRaises(ValueError):
+                v.recount(changed,revision)
+
     def test_every_argument_projection_is_disjoint_and_tied_to_the_generated_command(self):
         args=Obj(weights=Path("model.gguf"),tokenizer=Path("tokenizer"),projector=Path("vision.gguf"),
                  context=4096,trial_dir=Path("trial"))

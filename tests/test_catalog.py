@@ -48,6 +48,39 @@ class Plans(unittest.TestCase):
                 self.assertEqual(plan(count)["fit"],"likely")
                 self.assertEqual(plan(count+1)["fit"],"over-budget")
 
+    def test_catalog_geometry_at_50_pre_download_workloads(self):
+        from reflow.guidance import compare
+        # Capacities are fixed inputs for a planning test, never hardware readings.
+        forecasts=0
+        with tempfile.TemporaryDirectory() as tmp,patch("reflow.cli.Library.install") as install, \
+                patch("reflow.plan.shutil.disk_usage",return_value=type("Disk",(),{"free":64*GiB})()):
+            root=Path(tmp)
+            for device,ram,vram in (("cpu",4,None),("cpu",16,None),("cuda",16,4),("cuda",16,8),("metal",16,None)):
+                for context in (4096,32768):
+                    previous={}
+                    for n in (1,2,4,8,32):
+                        work=Workload(context,n)
+                        plans=[describe(root,name,work,device,ram*GiB,vram and vram*GiB) for name in CATALOG]
+                        for row in plans:
+                            forecasts+=1
+                            amount=row["vram_needed"] if device=="cuda" else row["ram_needed"]
+                            limit=row["estimated_slot_limit"]
+                            if last:=previous.get(row["name"]):
+                                self.assertGreater(amount,last[0])
+                                if None not in (last[1],limit):
+                                    self.assertEqual(limit,last[1])
+                            previous[row["name"]]=amount,limit
+                            if limit is not None:
+                                self.assertEqual(n<=limit,row["fit"]=="likely")
+                            self.assertIsNone(row["calibration"])
+                            self.assertIsNone(row["speed_prediction"])
+                        if compare(plans,work,device)["codex_candidate"]:
+                            self.assertEqual((device,context,n),("cpu",32768,1))
+            install.assert_not_called()
+            self.assertFalse(any(p.is_file() for p in root.rglob("*")))
+            self.assertEqual(forecasts,200)
+
+
 class DeviceVisibility(unittest.TestCase):
     inventory=("0, GPU-00000000-1111-4444-8444-000000000000, A, 22528, 24576, test\n"
                "1, GPU-11111111-1111-4444-8444-111111111111, B, 2048, 4096, test\n")

@@ -192,6 +192,8 @@ Before the [next trial](../research/PREFILL.md#one-wave-per-step), the reviewer 
 
 Review packet `46aeed32f8c20070eb4afcab974101ccd4e501a4c29d5761ad389c51ffbfe321` and checked revision `e344b04cb3f03792b397681cae71adbb1e55e37a9f8879d08f15c94427cd5f92`.
 
+The [first two wave launches](prefill.md#preparation-failures-before-the-1024-comparison) failed during setup. The corrected inputs and tests are recorded in child packet `a77bd45dccf70f03a23bdc7649490cb7dc2a96173a582d7e6614a63df3407dec`. This follow-up was checked by the lead. The observed outcomes of both setup failures are recorded separately.
+
 ## Six Ubuntu installations
 
 A fresh AI reviewer matched all [six Linux summaries](host-calls.md) and regenerated 2,736 request hashes. The reader reproduced all 78 monitoring rounds and all 108 interruption outcomes across the three launches per host. Each 9V45 panel recovered 21 correct answers and missed 33 of 36 one-digit pairs. Only the two 9V45 assignments met the predeclared target rule. The Ubuntu installation check remains failed.
