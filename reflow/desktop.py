@@ -16,12 +16,33 @@ from .plan import Workload
 
 INK, MUTED, PAPER, HAIR = "#141414", "#555b63", "#ffffff", "#e3e5e7"
 BLUE, FOG, RED = "#1d5fbf", "#f2f4f7", "#a62f23"
+CONTEXT_OPTIONS = (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536)
 LABELS = {"qwen35-08b": "Qwen3.5 0.8B · Q4_K_M", "qwen3-06b": "Qwen3 0.6B · Q8_0",
           "qwen35-2b": "Qwen3.5 2B · Q4_K_M", "qwen35-4b": "Qwen3.5 4B · Q4_K_M"}
 
 
 def gib(size):
     return "Unknown" if size is None else f"{size/GiB:,.2f} GiB"
+
+
+def fit_advice(plan):
+    """Preserve the requested concurrency if a smaller context on the menu fits."""
+    reasons = " · ".join(plan["reasons"])
+    if plan["fit"] != "over-budget" or (plan.get("disk_margin") or 0) < 0:
+        return reasons
+    ceiling = plan.get("estimated_context_limit")
+    workload = plan["workload"]
+    if ceiling and ceiling < workload["context"]:
+        choice = next((n for n in reversed(CONTEXT_OPTIONS) if workload["prefill"] <= n <= ceiling), None)
+        if choice:
+            count = workload["concurrency"]
+            slots = "one slot" if count == 1 else f"{count} slots"
+            return f"{reasons} · Keep {slots} and try {choice:,} tokens per request."
+    slots = plan.get("estimated_slot_limit")
+    if slots and slots < workload["concurrency"]:
+        label = "one request" if slots == 1 else f"{slots} parallel requests"
+        return f"{reasons} · Try {label} at this context."
+    return reasons
 
 
 def segments(plan):
@@ -101,7 +122,7 @@ class Desktop:
             self.label(fields, label, 12, bold=True).grid(row=0, column=i, sticky="w", pady=(0,8))
         self.selector = ttk.Combobox(fields, textvariable=self.model, state="readonly", width=24, font=(family,12))
         self.ctx = ttk.Combobox(fields, textvariable=self.context, state="readonly",
-                                values=("512","1024","2048","4096","8192","16384","32768","65536"), width=12)
+                                values=tuple(map(str, CONTEXT_OPTIONS)), width=12)
         self.parallel = ttk.Spinbox(fields, textvariable=self.slots, from_=1, to=32, width=10)
         for i, widget in enumerate((self.selector, self.ctx, self.parallel)):
             widget.grid(row=1, column=i, sticky="ew", padx=(0,14 if i < 2 else 0))
@@ -277,10 +298,7 @@ class Desktop:
         self.details.configure(text=f'{"Verified" if installed else "Catalog"}  ·  {plan["license"]}')
         self.identity.configure(text=f'SHA-256  {plan["sha256"][:20]}…     '
                                      + ("Magnitude" if plan["engine"] == "magnitude" else "llama.cpp"))
-        msg = " · ".join(plan["reasons"])
-        limit = plan.get("estimated_slot_limit")
-        if limit and limit < plan["workload"]["concurrency"]:
-            msg += f" · Try at most {limit} parallel requests at this context."
+        msg = fit_advice(plan)
         if fits:
             msg = "Ready to serve locally." if installed else (
                 f'Up to {gib(plan["disk_needed"])} more disk space · Download requires a network connection.')

@@ -35,6 +35,24 @@
     "outcome": "success",
     "artifact": "arithmetic.jsonl"
   },
+  "serving/backlog-a.jsonl": {
+    "sha256": "dbf8cfd79b294e9c91ca307543a1f6257b115455e60a59d3ca6c7cb59cd7d04d",
+    "records": 28,
+    "revision": "bf2368878a4027a045a4fb72868c8e77799c0b84",
+    "run": 49283068181,
+    "job": 151630605916,
+    "outcome": "success",
+    "artifact": "backlog.jsonl"
+  },
+  "serving/backlog-b.jsonl": {
+    "artifact": "backlog.jsonl",
+    "job": 151630620714,
+    "outcome": "success",
+    "records": 28,
+    "revision": "bf2368878a4027a045a4fb72868c8e77799c0b84",
+    "run": 49283073142,
+    "sha256": "395432acaa7956da2aafa5f0e90e98bf9dc8c6c30056e57e795689a60eaadfff"
+  },
   "serving/code-1.jsonl": {
     "sha256": "652e9f51be4e395f97128593b3de9836afb5b82a20ee82ef8b591f22307a1c62",
     "records": 27,
@@ -196,6 +214,24 @@
     "job": 150555926887,
     "outcome": "success",
     "artifact": "paired.jsonl"
+  },
+  "serving/hint-check-a.jsonl": {
+    "artifact": "hint-check.jsonl",
+    "job": 151673688234,
+    "outcome": "success",
+    "records": 541,
+    "revision": "f0b627eb0f7cce9455025f34d287f039bc28fa5e",
+    "run": 49295497856,
+    "sha256": "0577609f7910cdcc589ab4662d2ae5a12a4c30e8826d4f478ce726a7381b91dd"
+  },
+  "serving/hint-check-b.jsonl": {
+    "artifact": "hint-check.jsonl",
+    "job": 151673717850,
+    "outcome": "success",
+    "records": 541,
+    "revision": "f0b627eb0f7cce9455025f34d287f039bc28fa5e",
+    "run": 49295505929,
+    "sha256": "174a3185fef2717a3d35099f6a32b39f94942a3872b8b29433c7bb38ae97bed4"
   },
   "serving/hint-pilot-a.jsonl": {
     "sha256": "0628d144e2868661af8459f40fb9a6908a6dae1196c83a4259446cb6a79919bd",
@@ -790,5 +826,23 @@
     "job": 151574864662,
     "outcome": "success",
     "artifact": "variance.jsonl"
+  },
+  "serving/wave-a.jsonl": {
+    "artifact": "wave.jsonl",
+    "job": 151659685063,
+    "outcome": "failure",
+    "records": 3,
+    "revision": "ef6a0b213bf84c4642ed0164f5eb78a2ed10b094",
+    "run": 49291452240,
+    "sha256": "01ba9c70c801b60f0c4a6dfd28caf455b0ce77188cbb06759048923b42b95f26"
+  },
+  "serving/wave-b.jsonl": {
+    "artifact": "wave.jsonl",
+    "job": 151659697927,
+    "outcome": "failure",
+    "records": 3,
+    "revision": "ef6a0b213bf84c4642ed0164f5eb78a2ed10b094",
+    "run": 49291456553,
+    "sha256": "4c61444efea7ca961beb332147f0e3f9f7a8dcbac67be45605aad28f830a1c57"
   }
 }

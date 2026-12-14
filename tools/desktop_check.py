@@ -76,6 +76,19 @@ def main():
             wait(root, lambda: ui.plan and ui.plan["workload"]["concurrency"] == 4)
             if ui.plan["kv"] != 7 * GiB // 4:
                 raise AssertionError("incorrect slot update")
+            # Fixed capacity reproduces an over-budget case across hosted OS images.
+            with patch("reflow.plan.available_ram",return_value=4*GiB):
+                ui.context.set("32768")
+                wait(root, lambda: ui.plan and ui.plan["workload"]["context"] == 32768)
+                if ("Keep 4 slots and try 4,096 tokens" not in ui.note.cget("text") or
+                        not ui.keys["fetch"].instate(["disabled"])):
+                    raise AssertionError("desktop did not preserve requested concurrency")
+                ui.context.set("4096")
+                wait(root, lambda: ui.plan and ui.plan["workload"]["context"] == 4096)
+                if ui.plan["fit"]!="likely" or ui.slots.get()!="4":
+                    raise AssertionError("suggested context did not fit")
+            ui.schedule()
+            wait(root, lambda: ui.plan and ui.changed is None and not ui.busy)
             # A hosted desktop may have less usable space than the design
             # canvas. Keep title bar and OS taskbar space outside every probe.
             max_w, max_h = root.maxsize()

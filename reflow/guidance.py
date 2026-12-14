@@ -60,7 +60,7 @@ def compare(plans, work: Workload, device):
         choices.append({k:plan.get(k) for k in (
             "estimated_context_limit","ram_margin","vram_margin","disk_margin",
             "name","engine","sha256","license","fit","reasons","ram_needed","vram_needed","disk_needed",
-            "estimated_slot_limit","worker_sha256","agent_observation","tool_observation","calibration")})
+            "estimated_slot_limit","engine_prefill_limit","worker_sha256","agent_observation","tool_observation","calibration")})
     matched = (device == "cpu" and work.context == 32768 and work.concurrency == 1 and work.prefill == 256)
     profile = next((p for p in plans if matched and p.get("fit")=="likely"
                     and p.get("device")==device and p.get("workload")==asdict(work)

@@ -21,3 +21,20 @@ class PresentationTests(unittest.TestCase):
                         self.assertEqual(regions[-1][1], width)
                     else:
                         self.assertEqual(edge, width)
+
+    def test_recover_at_requested_concurrency_before_suggesting_fewer_slots(self):
+        from reflow.desktop import fit_advice, CONTEXT_OPTIONS
+        from reflow.plan import local_plan
+        from pathlib import Path
+        for memory in (4,8,16):
+            plan=local_plan(CATALOG["qwen3-06b"],Workload(32768,4),"cpu",Path.cwd(),ram=memory*GiB)
+            if plan["fit"]=="likely":
+                self.assertEqual(fit_advice(plan),"")
+                continue
+            ceiling=plan["estimated_context_limit"]
+            context=max(n for n in CONTEXT_OPTIONS if n<=ceiling)
+            self.assertIn(f"Keep 4 slots and try {context:,} tokens",fit_advice(plan))
+            self.assertEqual(estimate(CATALOG["qwen3-06b"],Workload(context,4),memory*GiB)["fit"],"likely")
+            self.assertNotIn("try",fit_advice(dict(plan,disk_margin=-1)))
+            self.assertNotIn("try",fit_advice(dict(plan,fit="unknown")))
+            self.assertIn("Try one request",fit_advice(dict(plan,estimated_context_limit=256,estimated_slot_limit=1)))

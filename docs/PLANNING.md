@@ -28,12 +28,17 @@ token crosses a 256-token allocation boundary. An installed file can
 have a smaller recorded byte count than the catalog ceiling, so check
 again after installation.
 
+The desktop suggests a smaller value from **Tokens per request** when it can keep all requested slots. If no listed context fits, it can suggest fewer slots. It never changes either input automatically. Freeing disk space is a separate step when the file itself cannot fit.
+
+The [two 1,024-token startup failures](prefill.md#what-stopped-the-larger-launch) showed why a positive RAM margin alone is insufficient. The pinned Magnitude CPU worker admits explicit prefill steps through 512. Its [CUDA and Metal limit](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/src/planning.rs#L680-L692) is [4,096](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/batching/src/classes.rs#L4). These are maximum launch sizes. The GPU paths have no measured capacity result. A smaller prefill can process a longer context in multiple steps. The planner refuses unsupported launches even with `--allow-unknown`. It does not transfer the Magnitude bound to llama.cpp.
+
 ## Read the JSON
 
 | Field | Meaning |
 | --- | --- |
 | `estimated_context_limit` | Largest likely-fit token count at the requested concurrency. Prefill, model, device and reserve stay fixed. |
 | `estimated_slot_limit` | Largest likely-fit count up to 32 at the requested context. |
+| `engine_prefill_limit` | The pinned Magnitude launch bound for this device. Null when this rule does not apply. |
 | `ram_margin` | Available RAM minus `ram_needed` and the host reserve. A negative value is a shortfall. |
 | `vram_margin` | Free CUDA memory minus `vram_needed` and the larger of 256 MiB and half the host reserve. Metal uses one shared RAM budget. |
 | `disk_margin` | Free bytes minus additional bytes required when planning a catalog download. |

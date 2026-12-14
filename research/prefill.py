@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import os
@@ -99,12 +100,15 @@ def run(home,output,wave=False):
         emit(dict(verified_end=checked() and snapshot(base)==original))
 
 
-def stopped(arms,position):
+def unstarted(arms,remaining_controls):
     """Preserve the remaining plan without drawing inputs or inventing latency."""
     launches=[dict(draw=i,arm=arm.name) for i in RANGE for arm in layout(i,arms)]
-    remaining=dict(controls=[a.name for a in arms[position+1:]],draws=list(RANGE),launches=launches,
+    return dict(controls=[a.name for a in remaining_controls],draws=list(RANGE),launches=launches,
                    phases=list(s.PHASES),offers_per_phase=8,offers=len(launches)*len(s.PHASES)*8)
-    return dict(stopped_at=arms[position].name,unstarted=remaining)
+
+
+def stopped(arms,position):
+    return dict(stopped_at=arms[position].name,unstarted=unstarted(arms,arms[position+1:]))
 
 
 def digest_valid(cache):
@@ -112,7 +116,39 @@ def digest_valid(cache):
             and re.fullmatch("[a-f0-9]{64}",cache["sha256"]))
 
 
+def readiness_stop(records):
+    """Recognize only the two archived, before-draw CPU limit failures."""
+    root=Path(__file__).resolve().parents[1]/"evidence"/"qualification"
+    archive=s.strict_json((root/"linux-records.json").read_bytes())
+    original=s.strict_json((root/"linux-dispatch.json").read_bytes())
+    cfg=records[0]["configuration"]
+    spec,steps,arms=design(True)
+    require(len(records)==3 and identity(cfg)==records[0]["id"] and
+            identity({k:cfg[k] for k in spec})==identity(spec),"wrong readiness record")
+    raw=b"".join((json.dumps(r,sort_keys=True,allow_nan=False,separators=(",",":"))+"\n").encode()
+                 for r in records)
+    [rec]=[d for d in archive["receipts"] if d["sha256"]==hashlib.sha256(raw).hexdigest()]
+    [dispatch]=[d for d in original if d["run"]==rec["run"]]
+    [notice]=[d for d in archive["admission"]["messages"] if d["run"]==rec["run"]]
+    require(all(rec[k]==v for k,v in dispatch.items()) and
+            rec["file"]=="wave.jsonl" and rec["outcome"]=="failure" and rec["attempt"]==1 and
+            rec["records"]==3 and rec["revision"]==cfg["revision"] and
+            "RuntimeError: unsampled failed readiness with exit 1" in rec["diagnostics"]
+            and notice["requested"]==steps[2] and notice["admitted"]==512,"unverified launch failure")
+    for n,r in zip(steps[:2],records[1:],strict=True):
+        require(r["preparation"]==n and r["seconds"]>0 and digest_valid(r["calibrated"]),
+                "invalid prior calibration")
+    pending=unstarted(arms,arms)
+    return dict(revision=cfg["revision"],hardware=cfg["hardware"],failure="readiness",
+                stopped_at="unsampled-1024",requested=notice["requested"],admitted=notice["admitted"],
+                planned=spec["planned"],unstarted=pending,completed=0,credits=0,eligible_prefills=[],
+                finished_preparation_s=sum(x["seconds"] for x in records[1:]),failed_preparation_s=None,
+                integrity_s=None,serving_gain=False,gpu_measured=False,vram=None,tuning_payback=None)
+
+
 def grade(records):
+    if len(records)==3:
+        return readiness_stop(records)
     failed=bool(records and "unstarted" in records[-1])
     require((failed and 6<=len(records)<=11) or
             (len(records)==53 and records[-1].get("verified_end") is True),"incomplete study")
@@ -209,9 +245,13 @@ def compare(sets):
     if any(r.get("failure") for r in reports):
         require(len({r["revision"] for r in reports})==1 and
                 len({d[0]["configuration"]["study"] for d in sets})==1,"different comparisons")
+        setup=[i for i,r in enumerate(reports) if r.get("failure")=="readiness"]
+        if setup:
+            require(len(setup)==2 and len({identity(d) for d in sets})==2,"both original failures required")
         return dict(planned=1152,eligible_prefills=[],serving_gain=False,gpu_measured=False,
                     unstarted_offers=sum(r.get("unstarted",{}).get("offers",0) for r in reports),
-                    integrity_failures=[i for i,r in enumerate(reports) if r.get("failure")])
+                    readiness_failures=setup,
+                    integrity_failures=[i for i,r in enumerate(reports) if r.get("failure")=="integrity"])
     draws=[entry for data in sets for entry in data if "draw" in entry]
     require(len({d["seed"] for d in draws})==12 and len({k for d in draws for k in d["wire"]})==96
             and len({r["revision"] for r in reports})==1,"repeated input or changed revision")

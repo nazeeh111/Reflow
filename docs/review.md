@@ -209,3 +209,11 @@ The fresh AI reviewer reproduced both [development pilots](../research/HOST_CALL
 The reviewer also found an uncharged delay between serial requests and an impossible sequence of host readings. The updated collector measures from the prior completion, records dispatch and checks the elapsed clock against the sum and ranked bounds on wake delays. The comparison requires receipts for two original first attempts. A lost action, a change in a failure against either control, or an identical wrong argument can block the change. Call IDs must be unique within each reply. These are independent one-turn exchanges.
 
 Review packet `631c2ceb308129fd5c22e0fd23850c66e1d137599f3775615c79e079c9108e75` and verified revision `35066ac05a01eb9c0b357e7ee45cdc64de9081256d1437c7ec64611018e7860d`.
+
+## Six reconciled CPU jobs
+
+A fresh AI reviewer reconstructed the [576 queue arrivals](backlog.md), [1,044 tool attempts](hint-check.md) and [two failed 1,024-token starts](prefill.md#what-stopped-the-larger-launch). The reader reproduced both original prefill summaries and checked the precise CPU, Metal and CUDA launch limits against the pinned engine. The verifier compared the archived files against their receipts. The [separate GitHub check](https://github.com/nazeeh111/Reflow/actions/runs/49390630649/job/152013560871) matched the original archives and the console records.
+
+The review identified a misleading description of the second queue job. FIFO and the candidate tied there. The two changes coincided with reversed arrivals. The instruction study tested new one-digit pairs on a different function. Its gains over the earlier hint came from just one question per host. Neither study supports a default change. The planner now refuses unsupported prefill sizes before downloading.
+
+Review packet `8699eaac09e32bbd6d4a8024a2d8626d774a19f6979e573d17f3f2c7f68e9b3a` and checked revision `ff509ca7359fb2ba7f57764a6997f60ff0d9d29db44c2ae53e1c9e8749bf4747`.

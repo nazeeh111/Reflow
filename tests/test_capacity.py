@@ -135,3 +135,32 @@ class Capacity(unittest.TestCase):
             self.assertEqual(plan["fit"], "unknown")
             self.assertIsNone(plan["estimated_context_limit"])
             self.assertIsNone(plan["estimated_slot_limit"])
+
+    def test_launch_row_limits_are_independent_of_free_memory(self):
+        spec=CATALOG["qwen35-4b"]
+        for device,limit in (("cpu",512),("metal",4096),("cuda",4096)):
+            for step in (limit-1,limit,limit+1):
+                w=Workload(8192,2,step)
+                plan=local_plan(spec,w,device,Path.cwd(),64*GiB,64*GiB)
+                self.assertEqual(plan["engine_prefill_limit"],limit)
+                self.assertEqual(plan["fit"],"likely" if step<=limit else "over-budget")
+                if step>limit:
+                    self.assertGreater(plan["ram_margin"],0)
+                    self.assertEqual((plan["estimated_context_limit"],plan["estimated_slot_limit"]),(0,0))
+                    self.assertIn(str(limit),plan["reasons"][0])
+        for spec in (DENSE,dict(spec,engine="llama",portable=True)):
+            plan=estimate(spec,Workload(8192,1,1024),64*GiB)
+            self.assertEqual(plan["fit"],"likely")
+            self.assertIsNone(plan["engine_prefill_limit"])
+
+    def test_cannot_download_an_impossible_launch_even_with_unknown_override(self):
+        with tempfile.TemporaryDirectory() as home, patch("reflow.cli.Library.install") as install:
+            args=parser().parse_args(["--home",home,"fetch","qwen35-4b","--prefill","1024",
+                                      "--context","4096","--allow-unknown","--accept-license","Apache-2.0"])
+            with redirect_stdout(io.StringIO()) as output, self.assertRaisesRegex(ValueError,"preflight"):
+                dispatch(args)
+            plan=json.loads(output.getvalue())
+            self.assertEqual(plan["fit"],"over-budget")
+            self.assertEqual(plan["engine_prefill_limit"],512)
+            install.assert_not_called()
+            self.assertFalse(any(p.is_file() for p in Path(home).rglob("*")))

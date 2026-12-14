@@ -1,0 +1,189 @@
+{
+  "admitted": 512,
+  "completed": 0,
+  "credits": 0,
+  "eligible_prefills": [],
+  "failed_preparation_s": null,
+  "failure": "readiness",
+  "finished_preparation_s": 91.375151615,
+  "gpu_measured": false,
+  "hardware": "AMD EPYC 9V45 96-Core Processor",
+  "integrity_s": null,
+  "planned": 576,
+  "requested": 1024,
+  "revision": "ef6a0b213bf84c4642ed0164f5eb78a2ed10b094",
+  "serving_gain": false,
+  "stopped_at": "unsampled-1024",
+  "tuning_payback": null,
+  "unstarted": {
+    "controls": [
+      "unsampled-256-c1-tauto",
+      "reflow-256-c1-tauto",
+      "unsampled-512-c1-tauto",
+      "reflow-512-c1-tauto",
+      "unsampled-1024-c1-tauto",
+      "reflow-1024-c1-tauto"
+    ],
+    "draws": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "launches": [
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 0
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 1
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 2
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 3
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 4
+      },
+      {
+        "arm": "reflow-1024-c1-tauto",
+        "draw": 5
+      },
+      {
+        "arm": "unsampled-256-c1-tauto",
+        "draw": 5
+      },
+      {
+        "arm": "unsampled-1024-c1-tauto",
+        "draw": 5
+      },
+      {
+        "arm": "reflow-256-c1-tauto",
+        "draw": 5
+      },
+      {
+        "arm": "reflow-512-c1-tauto",
+        "draw": 5
+      },
+      {
+        "arm": "unsampled-512-c1-tauto",
+        "draw": 5
+      }
+    ],
+    "offers": 576,
+    "offers_per_phase": 8,
+    "phases": [
+      "cold",
+      "warm"
+    ]
+  },
+  "vram": null
+}

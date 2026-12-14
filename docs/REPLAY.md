@@ -13,6 +13,10 @@ python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence
 python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
 python3 -m research.analyze evidence/mac/replay.jsonl
 python3 -m research.cpu_replication evidence/mac/replication
+python3 -m unittest tests.test_linux_records tests.test_apple_controls tests.test_cpu_contract
+python3 -m research.backlog_live evidence/serving/backlog-a.jsonl evidence/serving/backlog-b.jsonl
+python3 -m research.hint_check --manifest evidence/qualification/hint-check.json evidence/serving/hint-check-a.jsonl evidence/serving/hint-check-b.jsonl
+python3 -m research.prefill evidence/serving/wave-a.jsonl evidence/serving/wave-b.jsonl
 python3 -m unittest tests.test_platform_calls tests.test_foreground tests.test_package_calls
 python3 -m unittest tests.test_provider tests.test_install_evidence tests.test_slots tests.test_ledger
 ```
@@ -68,7 +72,8 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-project` | `qwen35-4b` | Can the agent [run the actual planner](../research/CODE.md#a-read-only-task-on-reflows-actual-source) and return three exact byte counts? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 | `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) across six new cold and warm rounds with and without reuse. |
-| `wave` | `qwen35-4b` | Does a [1,024-token prefill step](../research/PREFILL.md#one-wave-per-step) improve deadlines versus 256 and 512 without changing answers? |
+| `wave` | `qwen35-4b` | Historical [startup failures](prefill.md#what-stopped-the-larger-launch). Use the offline command above. Both jobs stopped before draws. The current planner rejects this unsupported CPU setting before download. |
+| `hint-a`, `hint-b` | `qwen35-08b` | [Original Linux instruction trial](hint-check.md). Use the pinned source for the unguided worker. |
 | `backlog` | `qwen35-4b` | Compare [one bypass of expired targets](../research/BACKLOG.md) with FIFO and deadline order on the same worker. |
 | `prefill` | `qwen35-4b` | With reuse off, do [128 or 512 tokens per step](../research/PREFILL.md) outperform 256 on both workers? |
 | `arithmetic` | `qwen3-06b` | [Trace the desktop calibration](qualification.md#why-did-the-06b-calibration-show-no-time) on a locally imported file. Use revision `6896ecf0` for the study preceding the supplemental JSON check. |

@@ -59,3 +59,21 @@ python3 -m unittest tests.test_prefill
 [Job A](https://github.com/nazeeh111/Reflow/actions/runs/49290241777/job/151655506082) and [job B](https://github.com/nazeeh111/Reflow/actions/runs/49290245444/job/151655518402) stopped in the test suite before any draw or inference. Both had nine import errors from a missing comma in the report exporter. The project test for a deadline miss also used an impossible count of 1,250 timer wakes in 61 seconds. Each job left six draws, 36 launches and 576 offers unstarted. The [setup failures](../evidence/qualification/wave-setup.json) contribute no credit or latency data.
 
 [The repair](https://github.com/nazeeh111/Reflow/commit/ef6a0b213bf84c4642ed0164f5eb78a2ed10b094) checks the exporter and the clock tests before preparing weights. Both stopped ledgers now have export tests. The sampling rule, worker hashes, workloads, limits and contrasts were unchanged. The two corrected jobs retain all their outcomes.
+
+## What stopped the larger launch
+
+The corrected [Intel job](https://github.com/nazeeh111/Reflow/actions/runs/49291452240/job/151659685063) and [AMD job](https://github.com/nazeeh111/Reflow/actions/runs/49291456553/job/151659697927) each passed 372 tests. Both prepared the 256 and 512 settings. **Both failed during preparation at 1,024**, before the first input draw. The [independent log check](https://github.com/nazeeh111/Reflow/actions/runs/49391653599/job/152017206274) found the requested 1,024 and admitted 512 in the actual error from stock on each host.
+
+| Original data | CPU, four logical processors | 256 preparation | 512 preparation | 1,024 | Unstarted offers |
+| --- | --- | ---: | ---: | --- | ---: |
+| [A](../evidence/serving/wave-a.jsonl) | Xeon 6975P-C | 184.37 s | 20.08 s | Refused | 576 |
+| [B](../evidence/serving/wave-b.jsonl) | EPYC 9V45 | 70.61 s | 20.77 s | Refused | 576 |
+
+There are no observations at 1,024 on Reflow and no measured throughput, model errors, launch duration for the failed setting or payback from these jobs. The six records preserve only the two manifests and four completed preparations. The larger comparison earned no credit. The schedule for all 72 unstarted launches is reconstructed in [summary A](../evidence/serving/wave-a-summary.json) and [summary B](../evidence/serving/wave-b-summary.json). The earlier setup failures are separate.
+
+The [pinned admission check](https://github.com/magnitudedev/magnitude/blob/7b6ee6945995776aa16ea17b6eebad8363e3d0fc/inference/engine/src/planning.rs#L680-L692) rejects this setting independently of RAM. Reflow uses the same bound. Before the fix, an offline plan for the 4B model with a 4,096-token context, one slot, 16 GiB RAM and 1,024 prefill reported likely fit. The [planner](PLANNING.md) now rejects the setting before transfer. The 256 default stays unchanged.
+
+```sh
+python3 -m research.prefill evidence/serving/wave-a.jsonl evidence/serving/wave-b.jsonl
+python3 -m reflow plan qwen35-4b --context 4096 --concurrency 1 --prefill 1024 --ram-mib 16384
+```

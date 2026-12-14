@@ -6,6 +6,18 @@
 
 These are Linux CPU observations on separate four-vCPU hosted runners. Compare arms within a run. The processor names identify the underlying hosts, not the number of available cores. No VRAM was measured. Every study uses new random inputs from specified task families. These are unseen values, not unseen kinds of work. No private project was used as a task. Each arrival, including a failed or late one, belongs in the denominator. Wake delay is measured by a host thread and does not quantify desktop frame time. Group or tree RSS can double-count shared pages. A sampled peak is a lower bound on the peak of that metric.
 
+## Follow-up checks
+
+| Experiment | What changed | Decision |
+| --- | --- | --- |
+| [1,152 direct CPU offers](prefill.md) | 512 instead of 256 prefill tokens increased deadline credit but lost a correct answer on stock. | Keep 256. |
+| [Larger launch](prefill.md#what-stopped-the-larger-launch) | Both pinned stock workers rejected 1,024 before drawing any inputs. | Stop unsupported profiles [before downloading](PLANNING.md). |
+| [576 queued CPU requests](backlog.md) | One bypass earned five more credits on one host. On the second, the two differences coincided with order violations and canceled out. | Keep FIFO. |
+| [Six Linux installations](host-calls.md) | Three first test suites missed a second call. | Preserve all failures. |
+| [1,044 tool requests](hint-check.md) | The selected instruction answered all 348 correctly. Its two-call advantage over the repeated hint did not exclude zero. | This study qualifies no deployment. |
+
+The [independent reconciliation](https://github.com/nazeeh111/Reflow/actions/runs/49390630649/job/152013560871) checked each file in the [six-job manifest](../evidence/qualification/linux-dispatch.json) against its original job output and SHA-256 archive digest. Two earlier attempts to read the logs failed. The successful reader checked the workflow archive. These were readbacks of the same jobs with no new inference.
+
 ## Real Codex tasks
 
 On a fresh [planner exercise](project-check.md), the disconnected CLI ran the real source command and reported the correct KV byte estimate within the deadline on all three attempts. The single worker took 199.876 seconds to start before the first task. These command checks are separate from the arithmetic and diagnosis exercises.

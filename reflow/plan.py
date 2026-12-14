@@ -201,7 +201,14 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
     vram_margin = None
     if device == "cuda" and vram is not None:
         vram_margin = vram - need_vram - max(256 * MiB, work.reserve // 2)
+    # Magnitude's resource_limits rejects explicit launch sizes above
+    # these backend bounds before worker readiness, even with ample RAM.
+    prefill_limit = None
+    if spec.get("engine") == "magnitude":
+        prefill_limit = 512 if device == "cpu" else 4096
     reasons, unknown = [], []
+    if prefill_limit is not None and work.prefill > prefill_limit:
+        reasons.append(f"Magnitude {device.upper()} accepts at most {prefill_limit} prefill tokens")
     if work.context > spec["context"]:
         reasons.append("context exceeds the model limit")
     if ram_margin is None:
@@ -232,6 +239,7 @@ def estimate(spec, work, ram, vram=None, device="cpu", disk=None, *, partial_byt
             "workspace": workspace + startup, "startup_allowance": startup,
             "ram_without_startup_allowance": need_ram - startup,
             "ram_needed": need_ram, "vram_needed": need_vram,
+            "engine_prefill_limit": prefill_limit,
             "ram_margin": ram_margin, "vram_margin": vram_margin, "disk_margin": disk_margin,
             "ram_available": ram, "vram_available": vram, "disk_available": disk,
             "disk_needed": additional if disk is not None else 0, "partial_bytes": partial_bytes,
