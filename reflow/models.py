@@ -10,6 +10,7 @@ import secrets
 import stat
 import struct
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager
@@ -288,7 +289,26 @@ def fetch_part(path, spec, opener=None):
     if offset:
         req.add_header("Range", f"bytes={offset}-")
     opener = opener or urllib.request.build_opener(Redirect())
-    with opener.open(req, timeout=30) as response:
+    try:
+        response = opener.open(req, timeout=30)
+    except urllib.error.HTTPError as exc:
+        if not offset or exc.code != 416:
+            raise
+        response = exc
+    if offset and response.status == 416:
+        # A catalog size is an upper bound. A stopped transfer can already
+        # contain all the bytes the server has, but fail the local digest.
+        with response:
+            check_source(response.geturl())
+            size = re.fullmatch(r"bytes \*/([0-9]+)", (response.headers or {}).get("Content-Range", ""))
+            if not size or not 0 < int(size[1]) <= offset:
+                raise ValueError("server did not confirm the end of the staged download")
+        # Restart just once, from the pinned origin. Do not truncate the
+        # staging file before receiving valid replacement headers.
+        req = urllib.request.Request(check_source(spec["url"]), headers={"Accept-Encoding": "identity"})
+        response = opener.open(req, timeout=30)
+        offset = 0
+    with response:
         check_source(response.geturl())
         if response.headers.get("Content-Encoding", "identity") != "identity":
             raise ValueError("cannot resume a compressed representation")

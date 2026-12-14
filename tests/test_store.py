@@ -184,6 +184,54 @@ class StoreTests(unittest.TestCase):
             fetch_part(part, spec, Transfer(b"corrupt"))
         self.assertFalse(part.exists())
 
+    def test_confirmed_end_below_upper_bound_restarts_once_and_verifies(self):
+        from urllib.error import HTTPError
+        from unittest.mock import Mock
+        name = "qwen3-06b"
+        data = self.src.read_bytes()
+        spec = dict(CATALOG[name], max_bytes=len(data)+16, sha256=self.sha)
+        part = self.lib.path(name).parent / (self.sha+".part")
+        part.write_bytes(data[:-1]+b"x")
+        stopped = HTTPError(spec["url"],416,"range",{"Content-Range":f"bytes */{len(data)}"},io.BytesIO())
+        origin = Mock()
+        origin.open.side_effect = [stopped, Transfer(data, **{"Content-Length":str(len(data))})]
+        with patch.dict(CATALOG,{name:spec}):
+            self.lib.install(name,"Apache-2.0",self.sha,opener=origin)
+            self.assertEqual(self.lib.load(name)["sha256"],self.sha)
+        self.assertFalse(part.exists())
+        self.assertTrue(stopped.closed)
+        self.assertEqual([c.args[0].get_header("Range") for c in origin.open.call_args_list],
+                         [f"bytes={len(data)}-",None])
+        self.assertTrue(all(c.args[0].full_url==spec["url"] for c in origin.open.call_args_list))
+
+    def test_restart_requires_confirmed_range_and_safe_replacement(self):
+        from unittest.mock import Mock
+        data = self.src.read_bytes()
+        spec = dict(max_bytes=len(data)+16,sha256=self.sha,url=Transfer(b"").geturl())
+        part = self.home/"end.part"
+        original = b"x"*(len(data)+1)
+        part.write_bytes(original)
+        for field in ("", "bytes */0","bytes 0-2/3",f"bytes */{len(original)+1}"):
+            rejected = Transfer(b"",416,**{"Content-Range":field})
+            with self.assertRaisesRegex(ValueError,"confirm"):
+                fetch_part(part,spec,rejected)
+            self.assertTrue(rejected.closed)
+            self.assertEqual(part.read_bytes(),original)
+        for failure in (Transfer(b"",416), Transfer(b"",500),
+                        Transfer(b"",200,**{"Content-Encoding":"gzip"}),
+                        Transfer(b"",200,**{"Content-Length":str(spec["max_bytes"]+1)})):
+            origin=Mock()
+            origin.open.side_effect=[Transfer(b"",416,**{"Content-Range":f"bytes */{len(data)}"}),failure]
+            with self.assertRaises(ValueError):
+                fetch_part(part,spec,origin)
+            self.assertEqual(origin.open.call_count,2)
+            self.assertEqual(part.read_bytes(),original)
+        origin=Mock()
+        origin.open.side_effect=[Transfer(b"",416,**{"Content-Range":f"bytes */{len(data)}"}),Transfer(b"wrong")]
+        with self.assertRaisesRegex(ValueError,"SHA-256"):
+            fetch_part(part,spec,origin)
+        self.assertFalse(part.exists())
+
     def test_download_not_started_when_over_budget(self):
         import contextlib
         args = ["reflow", "--home", str(self.home), "fetch", "qwen3-06b", "--accept-license", "Apache-2.0"]
