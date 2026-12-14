@@ -42,7 +42,7 @@ jobs:
           sudo unshare --net bash -euc '
             ip link set lo up
             cd "$1"
-            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" "$1/work/cpu/bin/python" -m tools.renderer
+            exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1 VLLM_PLUGINS="" "$1/work/cpu/bin/python" -m tools.renderer
           ' reflow "$PWD" "$(id -un)" "$PWD/work/cpu/bin:$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA"
   plan:
     if: inputs.renderer == 'off' && !inputs.control

@@ -36,6 +36,10 @@ FILES = {
     "vllm/entrypoints/launchers/api_server/entry.py": "4f60dee4693159b79016c6a84f016eb0ade024433807ff393ea782a31bb9f7e4",
     "vllm/renderers/hf.py": "ed79926358b7c6b6df08cc2c9dbee44b6508e5281ce860c750111d0864c3bb0d",
 }
+PARSER = {
+    "vllm/sampling_params.py": "3c37c655a0a60851e3d96d946eb10d1cbb347dee6cd143f38a7fc18c6f66dd8b",
+    "vllm/entrypoints/scale_out/token_in_token_out/protocol.py": "dc5bf12ea77222f6772874e4fbc7f3ebf27172d9502aca88ac38fe09744a2d21",
+}
 LOCK = Path(__file__).with_name("renderer-requirements.txt")
 SOURCE = native.INPUTS / "tokenizer"
 ENDPOINT = "/v1/chat/completions/render"
@@ -49,7 +53,7 @@ def verify():
     require(dist.version == gpu_inputs.VLLM+"+cpu" and metadata.version("torch") == "2.13.0+cpu"
             and metadata.version("transformers") == "5.10.4"
             and metadata.version("tokenizers") == "0.22.2", "package mismatch")
-    for path, sha in FILES.items():
+    for path, sha in (FILES | PARSER).items():
         require(digest(Path(dist.locate_file(path))) == sha, f"vLLM source mismatch {path}")
 
 
@@ -124,7 +128,28 @@ def launch(folder, template):
             process.wait(timeout=10)
 
 
-def compare(variant, job, ref, status, result):
+def parse(result):
+    # Use the token-in API's receiving schema. A missing default in the
+    # renderer wire format is only eligible after the actual parser reads it.
+    from vllm.entrypoints.scale_out.token_in_token_out.protocol import GenerateRequest
+    parsed = GenerateRequest.model_validate(result)
+    require(parsed.token_ids == result["token_ids"], "receiver altered the token sequence")
+    return parsed.sampling_params
+
+
+def decoding_check(raw, parsed, body):
+    keys = ("temperature", "seed", "top_p", "max_tokens")
+    missing = [k for k in keys if k not in raw]
+    effective = {k:getattr(parsed, k) for k in keys}
+    def same(actual, wanted):
+        return type(actual) in (int, float) and actual == wanted
+    ok = (missing in ([], ["top_p"])
+          and all(same(effective[k], body[k]) for k in keys)
+          and all(same(raw[k], effective[k]) for k in keys if k in raw))
+    return dict(omitted=missing, decoding=effective, decoding_match=ok)
+
+
+def compare(variant, job, ref, status, result, *, parser=parse):
     body = job["body"]
     require(variant in ("original", "instruction") and identity(body) == ref["body"]
             and job["id"] == ref["index"] and job["mode"] == ref["mode"], "unmatched input")
@@ -135,11 +160,10 @@ def compare(variant, job, ref, status, result):
     require(isinstance(ids, list) and 0 < len(ids) <= 4096 and
             all(type(n) is int and 0 <= n < 2**31 for n in ids), "invalid renderer tokens")
     require(result.get("model") == "fixed" and result.get("stream") is True, "changed request")
-    params = result["sampling_params"]
-    decoding = {k: params.get(k) for k in ("temperature", "seed", "top_p", "max_tokens")}
-    matched = all(decoding[k] == body[k] and type(decoding[k]) in (float, int) for k in decoding)
+    params = dict(result["sampling_params"])
+    decoding = decoding_check(params, parser(result), body)
     encoded = identity(ids)
-    return dict(row, count=len(ids), ids=encoded, decoding=decoding, decoding_match=matched,
+    return dict(row, count=len(ids), ids=encoded, **decoding,
                 publisher=encoded == ref["reference_ids"], match=encoded == ref["native_ids"])
 
 
@@ -152,7 +176,7 @@ def measure():
     native_rows = control.controls()
     jobs = gpu_trace(native.SEED, 4)
     header = dict(revision=os.environ["REFLOW_REVISION"], core=gpu_inputs.CORE,
-                  sources=identity(FILES), wheels=digest(LOCK), tokenizer=gpu_inputs.TOKENIZER_SHA,
+                  sources=identity(FILES), parser=identity(PARSER), wheels=digest(LOCK), tokenizer=gpu_inputs.TOKENIZER_SHA,
                   instruction=VARIANT, reference=control.RECORD_SHA, endpoint=ENDPOINT,
                   cpu_renderer=metadata.version("vllm"), gpu_measured=False, inference=False)
     emit(header)
@@ -175,6 +199,15 @@ def measure():
                         passed &= row["match"]
                     else:
                         passed &= row.get("publisher", False)
+                # Non-default settings must survive the exact same endpoint.
+                # They are a separate transport control, never an inference arm.
+                probe = dict(jobs[0]["body"], temperature=.5, top_p=.875)
+                status, result = request(port, key, probe)
+                require(status == 200 and identity(result["token_ids"]) == native_rows[0]["native_ids"],
+                        "missing nondefault control")
+                fields = decoding_check(dict(result["sampling_params"]), parse(result), probe)
+                emit(dict(nondefault=label, body=identity(probe), ids=identity(result["token_ids"]), **fields))
+                passed &= fields["decoding_match"] and not fields["omitted"]
     verify()
     emit(dict(verified_end=True, passed=passed))
     require(passed, "unmatched vLLM renderer results")

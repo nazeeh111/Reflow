@@ -88,7 +88,9 @@ class ServerInput(unittest.TestCase):
         params=dict(max_tokens=96,seed=11,temperature=0.0,top_p=1.0)
         data=dict(model="fixed",stream=True,token_ids=[1,2],sampling_params=params)
         def attempt(result,code=200):
-            return m.compare("instruction",jobs[2],entry,code,result)
+            from types import SimpleNamespace
+            return m.compare("instruction",jobs[2],entry,code,result,
+                             parser=lambda r:SimpleNamespace(**r["sampling_params"]))
         row=attempt(data)
         self.assertTrue(row["match"] and row["decoding_match"])
         self.assertFalse(row["publisher"])
@@ -101,3 +103,39 @@ class ServerInput(unittest.TestCase):
                 attempt(dict(data,token_ids=value))
         with self.assertRaises(ValueError):
             m.compare("instruction",jobs[6],entry,200,data)
+
+    def test_only_a_compatible_default_may_be_omitted(self):
+        from types import SimpleNamespace
+        from tools import renderer as m
+        raw=dict(temperature=0,seed=11,max_tokens=96)
+        wanted=dict(raw,top_p=1.)
+        parsed=SimpleNamespace(**wanted)
+        def check(param,actual=parsed):
+            return m.decoding_check(param,actual,wanted)["decoding_match"]
+        self.assertTrue(check(raw))
+        self.assertFalse(check(dict(raw,top_p=None)))
+        self.assertFalse(check(dict(raw,top_p=.4)))
+        self.assertFalse(check(dict(raw,top_p=True)))
+        self.assertFalse(check({k:v for k,v in raw.items() if k!="seed"}))
+        self.assertFalse(check(raw,SimpleNamespace(**raw,top_p=.875)))
+
+    def test_original_renderer_run_recorded_a_failed_decoding_gate(self):
+        from tools import renderer as m
+        evidence=m.strict_json(m.control.OBSERVED.with_name("renderer-first.json").read_bytes())
+        self.assertEqual((evidence["run"],evidence["job"],evidence["outcome"]),(49267183799,151575867354,"failure"))
+        head,*rows,end=evidence["observations"]
+        self.assertEqual(end,dict(verified_end=True,passed=False))
+        self.assertEqual(len(rows),16)
+        self.assertEqual(head["wheels"],m.digest(m.LOCK))
+        self.assertEqual(head["sources"],m.identity(m.FILES))
+        self.assertFalse(head["inference"] or head["gpu_measured"])
+        refs=m.control.controls()
+        for n,r in enumerate(rows):
+            ref=refs[n%8]
+            self.assertEqual(r["body"],ref["body"])
+            self.assertEqual((r["status"],r["index"]),(200,n%8))
+            self.assertEqual(r["variant"],"original" if n<8 else "instruction")
+            self.assertEqual(r["ids"],ref["reference_ids" if n<8 else "native_ids"])
+            self.assertEqual(r["match"],n not in (2,6))
+            self.assertEqual(r["decoding"],dict(temperature=0.,top_p=None,max_tokens=96,seed=11))
+            self.assertFalse(r["decoding_match"])
