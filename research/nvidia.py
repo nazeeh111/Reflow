@@ -195,6 +195,9 @@ def request(port, key, job, origin, ready):
                 if phase := event.get("progress"):
                     now = CLOCK()
                     row.setdefault("progress", []).append([round((now-arrived)*1000, 3), phase["phase"]])
+                    if phase["phase"] == "prefill":
+                        row.setdefault("prefill_counts", []).append(
+                            [phase.get(k) for k in ("completed_tokens","total_tokens","cached_tokens")])
                     if phase["phase"] == "queued" and queued_at is None:
                         queued_at = now
                     elif phase["phase"] != "queued" and queued_at is not None:

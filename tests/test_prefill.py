@@ -7,10 +7,12 @@ from research import prefill as p
 from tests.test_sampling import report
 
 
-def fake(start=1,wave=False):
-    spec,steps,arms=p.design(wave)
+def fake(start=1,wave=False,*,panel=None):
+    spec,steps,arms=p.design(wave,intermediate=panel is not None)
     source=report(start)
     cfg=dict(spec,revision="1"*40,hardware="fixture",cpu_count=4)
+    if panel:
+        cfg.update(panel=panel,run=10000+start,attempt=1,cpus_available=4)
     data=[dict(configuration=cfg,id=p.identity(cfg))]
     for step in steps:
         data.append(dict(source[1],preparation=step))
@@ -25,13 +27,32 @@ def fake(start=1,wave=False):
             ref=next(v for v in source[pos+1:pos+7] if not v["reuse"] and v["mode"]==arm.mode)
             row=copy.deepcopy(ref)
             row["trial"].update(stage=spec["study"],settings=vars(arm).copy(),name=arm.name)
-            if wave:
+            if panel:
+                row["kernel_changes"]=[]
+                for phase in row["trial"]["phases"]:
+                    for entry in phase["rows"]:
+                        entry["prefill_counts"]=[[0,entry["input_tokens"],0]]
+            if wave or panel:
                 for phase in row["trial"]["phases"]:
                     # With 20 observations nearest-rank p99 is the maximum.
                     phase["host_ms"]["p99"]=phase["host_ms"]["max"]
             data.append(row)
     data.append(dict(verified_end=True))
     return data
+
+
+def verification(sets):
+    import json,hashlib
+    raw=[b"".join((json.dumps(r,sort_keys=True,separators=(",",":"))+"\n").encode()
+                  for r in d) for d in sets]
+    cfgs=[d[0]["configuration"] for d in sets]
+    assignments={c["panel"]:c["run"] for c in cfgs}
+    receipts=[dict(file="intermediate.jsonl",assignments=assignments,id=100+i,job=880+i,revision=c["revision"],
+                   bytes=400,digest="sha256:"+"0"*64,sha256=hashlib.sha256(raw[i]).hexdigest(),outcome="success",
+                   archive="disconnected-qwen35-4b-intermediate-"+c["panel"],records=len(sets[i]),
+                   attempt=1,run=c["run"]) for i,c in enumerate(cfgs)]
+    return dict(raw=raw,dispatch=dict(assignments=dict(assignments),revision=cfgs[0]["revision"]),
+                records=dict(receipts=receipts,review=9876,revision=cfgs[0]["revision"],source="9"*40))
 
 
 class Prefill(unittest.TestCase):
@@ -269,3 +290,133 @@ class Prefill(unittest.TestCase):
                     p.compare(altered)
             with self.assertRaises(ValueError):
                 p.compare([sets[0],fake(21,False)])
+
+    def test_intermediate_step_requires_unchanged_data_and_matched_dispatch(self):
+        from functools import lru_cache
+        from unittest.mock import patch
+        self.assertEqual(p.design(intermediate=True)[1],(256,512,384))
+        self.assertEqual(len(p.excluded(intermediate=True)),54)
+        sets=[fake(1,panel="a"),fake(21,panel="b")]
+        for dataset in sets:
+            for r in dataset:
+                if "trial" not in r:
+                    continue
+                if r["mode"]=="reflow":
+                    r["kernel_changes"]=[dict(path_hash="4"*64,kind="record-lock",before=None,
+                                              after=[0,p.variance.EMPTY])]
+                    r["after"]=dict(r["before"],count=2,sha256="9"*64)
+                launch=r["trial"]
+                for meter in (r["coverage"],*launch["phases"]):
+                    meter["host_ms"].update(min=0,p50=0,p95=0,p99=0,max=0)
+                if launch["settings"]["prefill"]!=384:
+                    r["coverage"].update(elapsed_s=30,rss_samples=600)
+                    r["coverage"]["host_ms"]["n"]=600
+                    launch["cost_s"]=29
+                    for phase in launch["phases"]:
+                        phase.update(elapsed_s=13,rss_samples=260,credited=7,on_time=7,late=1)
+                        phase["host_ms"]["n"]=260
+                        phase["rows"][0]["e2e_ms"]=12300
+        cached=lru_cache(None)(p.s.paired_interval)
+        with patch.object(p.s,"paired_interval",lambda v:cached(tuple(v))):
+            self.assertEqual(p.compare(sets,**verification(sets))["eligible_prefills"],[384])
+            expected=p.grade(sets[0])
+            arm=p.Setup("reflow",384,1,None).name
+            self.assertEqual(expected["changes"][arm]["cold"]["families"]["long"]["gained"],6)
+            self.assertEqual(expected["metrics"][arm]["warm"]["progress"],{"zero_only":48})
+            for change in ("late","lock","content","coverage","extra","same","progress","hash","clock"):
+                altered=copy.deepcopy(sets)
+                f=next(x for x in altered[0] if x.get("mode")=="reflow" and
+                       x["trial"]["settings"]["prefill"]==384)
+                phase=f["trial"]["phases"][0]
+                if change=="late":
+                    phase["rows"][0]["dispatch_wait_ms"]=26
+                if change=="lock":
+                    f["kernel_changes"][0]["kind"]="other"
+                if change=="content":
+                    f["kernel_changes"][0]["after"]=[1,"1"*64]
+                    f["after"]["bytes"]+=1
+                if change=="coverage":
+                    phase["host_ms"].update(min=49,p50=49,p95=49,p99=49,max=49)
+                if change=="clock":
+                    phase["rows"][0]["progress"]=[[100,"preparing"],[200,"queued"],[210,"prefill"],[460,"generating"]]
+                if change=="hash":
+                    f["after"]["sha256"]="3"*64
+                if change=="progress":
+                    phase["rows"][0]["prefill_counts"]=[[35,34,0]]
+                if change=="extra":
+                    f["kernel_changes"]=[]
+                if change=="same":
+                    altered[1]=altered[0]
+                if change in ("extra","same","progress","hash"):
+                    with self.assertRaises(ValueError,msg=change):
+                        p.compare(altered,**verification(altered))
+                else:
+                    self.assertEqual(p.compare(altered,**verification(altered))["eligible_prefills"],[],change)
+
+    def test_preparation_failure_preserves_every_unstarted_offer(self):
+        _,steps,arms=p.design(intermediate=True)
+        for i,step in enumerate(steps):
+            data=fake(1,panel="a")[:i+1]
+            data.append(dict(failed_preparation=step,stage="startup",seconds=2.5,error="RuntimeError",verified_end=True,
+                             unstarted=p.unstarted(arms,arms)))
+            result=p.grade(data)
+            self.assertEqual(result["failure"],"readiness")
+            self.assertEqual((result["completed"],result["credits"],result["unstarted"]["offers"]),(0,0,576))
+            self.assertEqual(len(result["unstarted"]["launches"]),36)
+            data[-1]["unstarted"]["offers"]=0
+            with self.assertRaises(ValueError):
+                p.grade(data)
+
+    def test_verify_live_run_ids_files_and_attempt_in_every_ledger(self):
+        sets=[fake(1,panel="a"),fake(21,panel="b")]
+        p.verify_jobs(sets,**verification(sets))
+        for fault in ("run","panel","revision","attempt","bytes","result"):
+            pair=copy.deepcopy(sets)
+            if fault in ("run","panel","revision","attempt"):
+                cfg=pair[0][0]["configuration"]
+                cfg[fault]=dict(run=10021,panel="b",revision="a"*40,attempt=2)[fault]
+                pair[0][0]["id"]=p.identity(cfg)
+            v=verification(sets)
+            if fault=="bytes":
+                v["raw"][0]=v["raw"][0].replace(b"\n",b"\r\n")
+            elif fault=="result":
+                v["records"]["receipts"][0]["outcome"]="failure"
+            else:
+                v["raw"]=verification(pair)["raw"]
+                v["records"]["receipts"][0]["sha256"]=p.hashlib.sha256(v["raw"][0]).hexdigest()
+            with self.assertRaises(ValueError,msg=fault):
+                p.verify_jobs(pair,**v)
+
+    def test_progress_counts_are_observations_not_step_boundaries(self):
+        row=fake(panel="a")[11]["trial"]["phases"][0]["rows"][0]
+        self.assertEqual(p.prompt_progress(row),"zero_only")
+        row["prefill_counts"][0][0]=25
+        self.assertEqual(p.prompt_progress(row),"partial_seen")
+        row["prefill_counts"][0][0]=34
+        self.assertEqual(p.prompt_progress(row),"full_seen")
+        row["prefill_counts"]=[]
+        with self.assertRaises(ValueError):
+            p.prompt_progress(row)
+        row["progress"].pop(2)
+        self.assertEqual(p.prompt_progress(row),"no_sample")
+
+    def test_empty_kernel_inventory_stops_with_unstarted_plan(self):
+        from contextlib import nullcontext
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from unittest.mock import patch
+        with TemporaryDirectory() as directory, \
+             patch.dict(p.os.environ,REFLOW_REVISION="b"*40,REFLOW_RUN="111",REFLOW_ATTEMPT="1"), \
+             patch.object(p.os,"cpu_count",return_value=4), \
+             patch.object(p.os,"sched_getaffinity",return_value=range(4),create=True), \
+             patch.object(p,"isolation",return_value=True),patch.object(p.os,"geteuid",return_value=1,create=True), \
+             patch.object(p,"digest",side_effect=[p.s.STOCK,p.s.REFLOW]*2), \
+             patch.object(p.Library,"load",return_value={"sha256":p.s.WEIGHTS}), \
+             patch.object(p,"server",side_effect=lambda *a,**k:nullcontext()), \
+             patch.object(p,"cpu_name",return_value="fixture"),patch.object(p.s,"distinct_draw") as draw:
+            root=Path(directory)
+            p.run(root,root/"intermediate.jsonl",panel="a")
+            rows=p.s.read(root/"intermediate.jsonl")
+        draw.assert_not_called()
+        result=p.grade(rows)
+        self.assertEqual((result["stage"],result["unstarted"]["offers"],result["credits"]),("inventory",576,0))

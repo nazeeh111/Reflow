@@ -14,6 +14,8 @@ from tools.public_trials import check, diagnose, extract, github, job_log, sha25
 WORKFLOWS={"native","release","live"}
 ALLOWED={"disconnected-qwen35-4b-smoke":"observations.jsonl",
          "disconnected-qwen35-4b-codex-project":"project.jsonl",
+         "disconnected-qwen35-4b-intermediate-a":"intermediate.jsonl",
+         "disconnected-qwen35-4b-intermediate-b":"intermediate.jsonl",
          "disconnected-qwen35-08b-guidance-a":"guidance.jsonl",
          "disconnected-qwen35-08b-guidance-b":"guidance.jsonl"}
 ASSET=r"Reflow-0[.]1[.]0-native-(?:macos[.]pkg|windows[.]zip|linux-amd64[.]deb)"
@@ -68,8 +70,9 @@ def facts(log):
     return retained
 
 
-def assignments(sha):
+def assignments(sha,study="guidance"):
     """Require the two original live workflow dispatches for this revision."""
+    model={"guidance":"qwen35-08b","intermediate":"qwen35-4b"}[study]
     page=strict_json(github(f"actions/workflows/live.yml/runs?head_sha={sha}&event=workflow_dispatch&per_page=100"))
     rows=sorted(page["workflow_runs"],key=lambda r:r["run_number"])
     require(page["total_count"]==len(rows)==2 and len({r["id"] for r in rows})==2
@@ -77,9 +80,21 @@ def assignments(sha):
     for panel,r in zip("ab",rows,strict=True):
         require(r["head_sha"]==sha and r["event"]=="workflow_dispatch" and r["run_attempt"]==1
                 and r["path"]==".github/workflows/live.yml" and r["head_repository"]["full_name"]=="nazeeh111/Reflow"
-                and r["display_title"]==f"Disconnected guidance-{panel} on qwen35-08b",
+                and r["display_title"]==f"Disconnected {study}-{panel} on {model}",
                 "unexpected original assignment")
     return {panel:r["id"] for panel,r in zip("ab",rows,strict=True)}
+
+
+def bind_assignment(obs,body):
+    """Tie the embedded assignment to the workflow, independently of input order."""
+    cfg=strict_json(body.splitlines()[0])["configuration"]
+    study=Path(obs["file"]).stem
+    panel=obs["archive"][-1]
+    require(obs["file"]==ALLOWED.get(obs["archive"]) and panel in ("a","b")
+            and cfg["revision"]==obs["revision"] and cfg["study"]==study and cfg["panel"]==panel
+            and type(cfg["attempt"]) is int and cfg["attempt"]==obs["attempt"]==1
+            and type(cfg["run"]) is int and cfg["run"]==obs["run"]==obs["assignments"][panel],
+            "archive contains another assignment")
 
 
 def trial(result,folder,job,log):
@@ -90,12 +105,14 @@ def trial(result,folder,job,log):
     obs=dict(run=run,revision=result["revision"],job=job["id"],file=ALLOWED[name],
              attempt=job["run_attempt"],archive=name,outcome=job["conclusion"],id=archive["id"],
              bytes=archive["size_in_bytes"],digest=archive["digest"])
-    if obs["file"]=="guidance.jsonl":
-        original=assignments(result["revision"])
+    if obs["file"] in ("guidance.jsonl","intermediate.jsonl"):
+        original=assignments(result["revision"],Path(obs["file"]).stem)
         require(original[name[-1]]==run,"replacement dispatch")
         obs["assignments"]=original
     check(obs)
     body=extract(obs,github(f"actions/artifacts/{obs['id']}/zip"),log)
+    if "assignments" in obs:
+        bind_assignment(obs,body)
     (folder/f"job-{job['id']}.jsonl").write_bytes(body)
     return dict(obs,records=len(body.splitlines()),sha256=sha256(body).hexdigest())
 

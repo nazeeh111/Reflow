@@ -110,7 +110,7 @@ def complete_usage(row,reuse,maximum):
         return False
     # Progress is stored to 0.001 ms. Each queued endpoint may have rounded.
     stamps=[step[0] for step in steps]
-    return (sorted(stamps)==stamps and dispatch<=stamps[0]+.001 and stamps[-1]<=end+.001
+    return (sorted(stamps)==stamps and dispatch<=stamps[0]+.001 and stamps[-1]<=min(first,end)+.001
             and [v[1] for v in steps]==["preparing","queued"]+["prefill"]*(len(steps)-3)+["generating"]
             and abs(wait-(stamps[2]-stamps[1]))<=.00101)
 

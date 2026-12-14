@@ -44,6 +44,10 @@ if [ "$EXPERIMENT" = "backlog" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.backlog_live evidence/live/backlog.jsonl --home work/profile
 fi
+if [ "$EXPERIMENT" = "intermediate-a" ] || [ "$EXPERIMENT" = "intermediate-b" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.prefill evidence/live/intermediate.jsonl --home work/profile --intermediate "${EXPERIMENT#intermediate-}"
+fi
 if [ "$EXPERIMENT" = "wave" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.prefill evidence/live/wave.jsonl --home work/profile --wave

@@ -231,3 +231,9 @@ Review packet `09f8a56365d22af6c46cc2d29ccf4f8169c936a9c7e8edb03b1deabd405a9e02`
 A fresh AI reader reconstructed the 1,429 candidate draws, 376 timely successes in 640 attempts, all 960 numerical comparisons and every table row in [the native report](native-arm.md). Comparing different builds uncovered a greedy-token change on the surviving request. The report now distinguishes within-build interruption agreement from a changed prediction across CPU settings. It also identifies nearest-rank rates, decoded text, the round number and the alternating policy order. The checks support keeping the current scheduling and fallback defaults.
 
 Review packet `56a75ff8457c4885030f66ed3619595d0f54d4ba24bead66eae9d6053d861336` and checked revision `4ace99b31718bd8823d2bd665cb1abbdb0718e3c068354013f5fcb1369f41bfd`.
+
+## Intermediate prefill comparison
+
+Before any new dispatch, a fresh AI reviewer reconstructed the earlier prompt lengths, timing limits and 54 exclusions. A contradictory fixture could report visible text before generation and still qualify. The new reader rejects it. It now cross-checks the original assignments against the embedded run IDs, retains calibration inventory failures and rejects inconsistent final kernel digests. The [protocol](../research/PREFILL.md#intermediate-cpu-step-after-the-launch-limit) now separates the four task families and records periodic prefill counts. Periodic updates leave exact launch counts unknown.
+
+Review packet `ee04200b8b04c985c521ea2ae93a3da8a73b1e856d8beaf9c34bb42e40c1d61c` and checked revision `ea3b64133c498e7c6379d1516eca9129261bc197f1b7f7fb8b109292689428d0`.
