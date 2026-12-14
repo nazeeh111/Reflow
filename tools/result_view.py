@@ -114,6 +114,8 @@ def breakdown(key, phase, case):
 MEASURED = {
     "serving/four": "6a42cc8d38e585f4217e5fac79590c3bbfc3717ff3644ff72be4672f88fe0415",
     "serving/primed": "9cc5c4d63023a599a516533259801cc8353a55fd35fa735fa98c08e13deefcab",
+    "serving/prefill-a": "f5af19e6f7185cf2e2bb3b1b113c53f5ce01877a085581c903003e6d4c407b2a",
+    "serving/prefill-b": "2d30b9044d4fecbd89facca80919efbab620e9703ef8f69a594f1c2ba2711f71",
     "serving/sampling-a": "6d7a4f568867b543d980187932deba79afca6fbfd01eaa90af0e0c4ba7c140c8",
     "serving/sampling-b": "4d2ed85cd9f310353585b5b80f9e02cbfba3e6d5f13cdceceb5609859a675dfe",
     "agent/codex-pairs": "1bcab040c96d547de12b740228bdb798a158f95ecfd91f5621744a50cb2cb137",
@@ -156,6 +158,25 @@ def serving(root):
                   ["Job · Worker","Correct","Late","Rejected","Credited","Tree GB"],totals),
             table("CPU matching and latency",
                   ["Job · Reuse · Phase","Stock¹","Reflow","95% per 8","Stock¹ p95 s","Reflow p95 s"],details))
+
+
+def prefill(root):
+    rows=[]
+    for code in ("a","b"):
+        study=recorded(root,"serving/prefill-"+code)
+        require(study["planned"]==576 and study["vram"] is None and not study["serving_gain"]
+                and study["hardware"]=="Intel(R) Xeon(R) 6975P-C","different prefill study")
+        for mode,name in (("unsampled","Stock"),("reflow","Reflow")):
+            for n in (128,256,512):
+                m=study["metrics"][f"{mode}-{n}-c1-tauto"]
+                cold,warm=m["cold"],m["warm"]
+                require(all(p["arrivals"]==48 and p["eligible"]==6 and p["incomplete"]==0
+                            and p["rejected"]==0 for p in (cold,warm)),"unverified prefill group")
+                rows.append([code.upper()+" · "+name,n,cold["correct"]+warm["correct"],
+                             cold["credits"],warm["credits"],fmt(cold["e2e_ms"]["p95"]/1000),
+                             fmt(warm["e2e_ms"]["p95"]/1000)])
+    return table("Measured CPU prefill limits",
+                 ["Job · Worker","Step","Correct / 96","Cold / 48","Warm / 48","Cold p95 s","Warm p95 s"],rows)
 
 
 def agents(root):
@@ -234,7 +255,7 @@ def render(root=ROOT):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
-    values = dict(SERVING=totals, PAIRS=comparisons, AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
+    values = dict(SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
                   PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])
     for name,value in values.items():
         marker = f"@@{name}@@"

@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),32)
+        self.assertEqual(len(self.report.tables),33)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -116,6 +116,27 @@ class OfflineReport(unittest.TestCase):
         cpu=self.report.tables["Recorded CPU warm bursts"]
         self.assertEqual(cpu[1][1:],["28/48","43/48","15.31 s","9.53 s","[+2.17, +2.83]"])
         self.assertEqual(cpu[2][1:],["27/48","38/48","16.01 s","8.23 s","[+1.33, +2.33]"])
+
+    def test_every_prefill_count_comes_from_raw_responses(self):
+        import math
+        seen=self.report.tables["Measured CPU prefill limits"]
+        self.assertEqual(len(seen),13)
+        lines=iter(seen[1:])
+        for label in "ab":
+            d=list(map(json.loads,(ROOT/"serving"/("prefill-"+label+".jsonl")).read_bytes().splitlines()))
+            for mode in ("unsampled","reflow"):
+                for step in (128,256,512):
+                    phases=[p for t in d if t.get("mode")==mode and t["trial"]["settings"]["prefill"]==step
+                            for p in t["trial"]["phases"]]
+                    by=[[r for p in phases if p["phase"]==name for r in p["rows"]] for name in ("cold","warm")]
+                    record=next(lines)
+                    self.assertEqual(record[0],label.upper()+" · "+("Stock" if mode=="unsampled" else "Reflow"))
+                    self.assertEqual(int(record[1]),step)
+                    self.assertEqual(int(record[2]),sum(r["correct"] for group in by for r in group))
+                    for i,group in enumerate(by):
+                        self.assertEqual(len(group),48)
+                        self.assertEqual(int(record[i+3]),sum(r["correct"] and r["e2e_ms"]<=r["budget_ms"] for r in group))
+                        self.assertEqual(float(record[i+5]),round(sorted(r["e2e_ms"] for r in group)[math.ceil(.95*48)-1]/1000,2))
 
     def test_recount_measured_tables_separately(self):
         from collections import Counter

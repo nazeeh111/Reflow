@@ -183,3 +183,11 @@ A fresh AI reviewer examined [the prospective NVIDIA matrix](../research/NVIDIA.
 [The corrected harness](../research/nvidia.py) charges both full observation intervals and initial monitoring. A template mismatch preserves the offers, earns zero credit and stops the experiment. The grader checks all clocks and the bounded integer evidence. A new test exhausts each input family without replacement. Slot changes also change graph capture sizes and are labeled accordingly. These are offline checks on software, with no device observation or automatic approval.
 
 Review packet `dab5be17d4aa466af62f365cf3d358d6ba92d1d89d86572a22b09f1c2ce3bf57` and checked revision `85725edf2c0d86e6ca92e7a05fd9d8b0525ee8139ad80aee3650fcf47f82d2cd`.
+
+## Prefill measurements and follow-up controls
+
+A fresh AI reviewer reproduced the two [CPU prefill comparisons](prefill.md) from the original records. The review covered 96 prompt hashes, 72 interruption checks and 1,152 observations. It confirmed a lost correct answer and a lost timely answer on stock. Neither 128 nor 512 qualified. The review used saved records and fault injection. It could not observe actual batching.
+
+Before the [next trial](../research/PREFILL.md#one-wave-per-step), the reviewer demonstrated that impossible monitor counts, a blank call ID and Boolean token counts could pass a positive fixture. The replay now rejects those cases, counts the gaps between RSS samples, and bounds completed wakeups. A failed initial integrity check leaves an explicit plan for all six draws, 36 launches and 576 unstarted requests. A test verifies that no draw takes place and no latency is assigned.
+
+Review packet `46aeed32f8c20070eb4afcab974101ccd4e501a4c29d5761ad389c51ffbfe321` and checked revision `e344b04cb3f03792b397681cae71adbb1e55e37a9f8879d08f15c94427cd5f92`.

@@ -114,6 +114,12 @@ code{font-size:12px}
 @@PAIRS@@
 <p class="sub">Only B with reuse matched all observed output hashes and token and cache counts across this comparison in both phases. With reuse on, both workers earned 48 warm credits on B. Reflow took 463 ms longer on average per warm request, with a 95% interval of 329 to 599 ms longer. No tuning payback was established.</p>
 </details>
+<h2>What changed with a larger prefill step?</h2>
+<p class="sub">At 512 tokens per step, Reflow earned 146 credits out of 192, up from 65 at 256. Stock Magnitude with trace sampling off rose from 70 to 144. Both used the same 4B file. On the second job, stock lost a correct answer at 512. Both workers changed some JSON spacing. The test qualified no new default.</p>
+<details><summary>Compare the three step sizes on each host</summary>
+<p class="sub">These two additional jobs used four virtual CPUs on Xeon 6975P-C hosts. Each submitted 576 requests without prompt reuse. All 1,152 completed, 628 late and six wrong. Three wrong replies were also late. Cold and warm counts include only correct answers finished on time. Each p95 measures total latency from the planned arrival.</p>
+@@PREFILL@@
+</details>
 <h2>Could Codex complete a local file task?</h2>
 <p class="sub">On a four-vCPU Xeon 6973P-C, disconnected Codex CLI 0.177.1 read a local ticket or read the ticket and computed a sum. All eleven failures were arithmetic tasks. No call was rejected. This uses the same 4B weights at a 32,768-token context.</p>
 @@AGENT@@

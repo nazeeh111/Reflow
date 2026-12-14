@@ -23,3 +23,5 @@ Before each launch, the private copy matched all 870 files and 270,199 bytes. Bo
 ```sh
 python3 -m research.variance evidence/serving/variance.jsonl
 ```
+
+The [results of that prefill comparison](prefill.md) cover both original workers and 1,152 new arrivals.

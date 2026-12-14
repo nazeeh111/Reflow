@@ -7,23 +7,28 @@ from research import prefill as p
 from tests.test_sampling import report
 
 
-def fake(start=1):
+def fake(start=1,wave=False):
+    spec,steps,arms=p.design(wave)
     source=report(start)
-    cfg=dict(p.SPEC,revision="1"*40,hardware="fixture",cpu_count=4)
+    cfg=dict(spec,revision="1"*40,hardware="fixture",cpu_count=4)
     data=[dict(configuration=cfg,id=p.identity(cfg))]
-    for step in p.STEPS:
+    for step in steps:
         data.append(dict(source[1],preparation=step))
-    for arm in p.ARMS:
+    for arm in arms:
         control=copy.deepcopy(source[2+p.s.MODES.index(arm.mode)])
         control["check"]["direct_integrity"]=arm.name
         data.append(control)
     for i in p.RANGE:
         pos=5+i*7
         data.append(dict(source[pos],wire=source[pos]["wire"][0]))
-        for arm in p.layout(i):
+        for arm in p.layout(i,arms):
             ref=next(v for v in source[pos+1:pos+7] if not v["reuse"] and v["mode"]==arm.mode)
             row=copy.deepcopy(ref)
-            row["trial"].update(stage="prefill",settings=vars(arm).copy(),name=arm.name)
+            row["trial"].update(stage=spec["study"],settings=vars(arm).copy(),name=arm.name)
+            if wave:
+                for phase in row["trial"]["phases"]:
+                    # With 20 observations nearest-rank p99 is the maximum.
+                    phase["host_ms"]["p99"]=phase["host_ms"]["max"]
             data.append(row)
     data.append(dict(verified_end=True))
     return data
@@ -123,6 +128,35 @@ class Prefill(unittest.TestCase):
             self.assertFalse(record["passed"])
             self.assertEqual((len(record["results"]),start.call_count),(1,2))
 
+    def test_run_stops_before_draw_and_replays_unstarted_schedule(self):
+        from contextlib import nullcontext
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        receipt=fake(1,True)
+        failed=dict(receipt[4]["check"],passed=False,results=[dict(repeat=0,passed=False,error="ValueError")])
+        with TemporaryDirectory() as directory, patch.dict(p.os.environ,REFLOW_REVISION="b"*40), \
+             patch.object(p,"isolation",return_value=True), patch.object(p.os,"geteuid",return_value=1,create=True), \
+             patch.object(p,"digest",side_effect=[p.s.STOCK,p.s.REFLOW]), \
+             patch.object(p.Library,"load",return_value={"sha256":p.s.WEIGHTS}), \
+             patch.object(p,"server",side_effect=lambda *a,**k:nullcontext()), \
+             patch.object(p,"cpu_name",return_value="fixture"),patch.object(p,"snapshot",return_value=receipt[1]["calibrated"]), \
+             patch.object(p,"check_direct",return_value=failed) as check,patch.object(p.s,"distinct_draw") as draw:
+            home=Path(directory)
+            p.run(home,home/"wave.jsonl",wave=True)
+            rows=p.s.read(home/"wave.jsonl")
+        check.assert_called_once()
+        draw.assert_not_called()
+        report=p.grade(rows)
+        pending=report["unstarted"]
+        self.assertEqual(report["credits"],0)
+        self.assertEqual((len(pending["controls"]),len(pending["draws"]),len(pending["launches"]),pending["offers"]),
+                         (5,6,36,576))
+        self.assertEqual(p.compare([rows,rows])["unstarted_offers"],1152)
+        pending["launches"].pop()
+        with self.assertRaisesRegex(ValueError,"unexplained stop"):
+            p.grade(rows)
+
     def test_qualification_requires_consistent_timing_and_reference_in_both_jobs(self):
         from functools import lru_cache
         from unittest.mock import patch
@@ -155,3 +189,83 @@ class Prefill(unittest.TestCase):
                     r["actual"]["sha256"]="d"*64
             result=p.compare(base)
             self.assertEqual((result["reference_signatures"],result["eligible_prefills"]),(2,[]))
+
+    def test_frozen_observations_and_all_phases_are_reproducible(self):
+        import json
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]/"evidence/serving"
+        sets=[]
+        for letter in "ab":
+            rows=p.s.read(root/f"prefill-{letter}.jsonl")
+            report=p.grade(rows)
+            sets.append(rows)
+            self.assertEqual(report,json.loads((root/f"prefill-{letter}-summary.json").read_bytes()))
+            self.assertEqual(report["reference_signatures"],1)
+            samples=[t for t in rows if "trial" in t]
+            self.assertTrue(all(p.covered(m["host_ms"],m["elapsed_s"])
+                         for t in samples for m in (t["coverage"],*t["trial"]["phases"])))
+            cases=[r for t in samples for phase in t["trial"]["phases"] for r in phase["rows"]]
+            self.assertEqual(len(cases),576)
+            self.assertTrue(all(r["status"]=="complete" and r["cached_tokens"]==0 for r in cases))
+            self.assertEqual(sum(r["correct"] for r in cases),576 if letter=="a" else 570)
+            self.assertEqual(sum(r["correct"] and r["e2e_ms"]<=r["budget_ms"] for r in cases),
+                             259 if letter=="a" else 262)
+            self.assertTrue(all(r["answer"]==["59",[]] for r in cases if not r["correct"]))
+            matches=[sum(r["input_tokens"] for r in phase["rows"] if r["id"]//4==wave)
+                     for t in samples if t["trial"]["settings"]["prefill"]==512
+                     for phase in t["trial"]["phases"] for wave in (0,1)]
+            self.assertEqual((min(matches),max(matches)),(995,999))
+        self.assertEqual(p.compare(sets),dict(planned=1152,eligible_prefills=[],reference_signatures=1,
+                                             serving_gain=False,gpu_measured=False))
+
+    def test_wave_requires_both_baselines_and_all_earlier_draws_excluded(self):
+        from functools import lru_cache
+        from unittest.mock import patch
+        self.assertEqual(len(p.excluded(True)),42)
+        sets=[fake(1,True),fake(21,True)]
+        self.assertEqual(p.design(True)[1],(256,512,1024))
+        def slow(row):
+            row["coverage"].update(elapsed_s=30,rss_samples=600)
+            row["coverage"]["host_ms"]["n"]=600
+            row["trial"]["cost_s"]=29
+            for phase in row["trial"]["phases"]:
+                phase.update(elapsed_s=13,rss_samples=260,credited=7,on_time=7,late=1)
+                phase["host_ms"]["n"]=260
+                phase["rows"][0]["e2e_ms"]=12300
+        cached=lru_cache(None)(p.s.paired_interval)
+        with patch.object(p.s,"paired_interval",lambda v:cached(tuple(v))):
+            for baseline in (256,512):
+                for d in sets:
+                    for q in d:
+                        if "trial" in q and q["trial"]["settings"]["prefill"]==baseline:
+                            slow(q)
+                self.assertEqual(p.compare(sets)["eligible_prefills"],[] if baseline==256 else [1024])
+            altered=copy.deepcopy(sets)
+            first=next(t for t in altered[0] if "trial" in t and t["trial"]["settings"]["prefill"]==1024)
+            first["coverage"]["host_ms"].update(n=50,max=80)
+            self.assertFalse(p.compare(altered)["eligible_prefills"])
+            for fault in ("gaps","wakes","blank","observed","usage"):
+                altered=copy.deepcopy(sets)
+                first=next(t for t in altered[0] if "trial" in t and t["trial"]["settings"]["prefill"]==1024)
+                phase=first["trial"]["phases"][0]
+                if fault=="gaps":
+                    phase.update(rss_samples=4,max_rss_gap_s=.25)
+                if fault=="wakes":
+                    first["coverage"]["host_ms"].update(n=10000)
+                if fault in ("gaps","wakes"):
+                    self.assertFalse(p.compare(altered)["eligible_prefills"],fault)
+                    continue
+                if fault=="blank":
+                    next(r for r in phase["rows"] if r["tool_ids"])["tool_ids"]=["  "]
+                if fault=="observed":
+                    altered[0][4]["check"]["results"][0]["observed"]["prefill"]=True
+                if fault=="usage":
+                    for dataset in altered:
+                        for panel in dataset[4:10]:
+                            for result in panel["check"]["results"]:
+                                for kind in ("expected","actual"):
+                                    result[kind]["prompt_tokens"]=True
+                with self.assertRaises(ValueError,msg=fault):
+                    p.compare(altered)
+            with self.assertRaises(ValueError):
+                p.compare([sets[0],fake(21,False)])

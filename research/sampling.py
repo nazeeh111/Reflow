@@ -204,8 +204,12 @@ def integrity(items,*,configs=None):
             point=row["observed"]
             phase=("prefill","decode")[i%2]
             ref=row["expected"]
-            require(row["repeat"]==i//2 and row["boundary"]==phase and row["passed"] is True
-                    and row["actual"]==ref and row["seconds"]>0 and
+            counts=("prefill","prompt") if phase=="prefill" else ("visible_chunks",)
+            require(type(row["repeat"]) is int and row["repeat"]==i//2 and row["boundary"]==phase
+                    and row["passed"] is True and row["actual"]==ref and row["seconds"]>0
+                    and all(type(point.get(k)) is int for k in counts)
+                    and all(type(v.get(k)) is int for v in (row["actual"],ref)
+                            for k in ("prompt_tokens","completion_tokens")) and
                     re.fullmatch("[a-f0-9]{64}",ref["sha256"]) and ref["completion_tokens"]>=2 and
                     ref["prompt_tokens"]>0 and (0<point["prefill"]<point["prompt"] if i%2==0
                     else point["visible_chunks"]>=2),"unverified interruption")
@@ -220,10 +224,15 @@ def valid(reading):
     waits=[h[k] for k in ("min","p50","p95","p99","max")]
     seconds=reading["elapsed_s"]
     return bool(type(h["n"]) is int and type(reading["rss_samples"]) is int and h["n"]>=2
-                and seconds>0 and math.isfinite(seconds) and sorted(waits)==waits
-                and all(math.isfinite(x) and x>=0 for x in waits)
+                and type(seconds) in (float,int) and seconds>0 and math.isfinite(seconds)
+                and all(type(x) in (float,int) and math.isfinite(x) and x>=0 for x in waits)
+                and sorted(waits)==waits and type(reading["peak_rss"]) is int
+                and reading["rss_complete"] is True and reading["sampler_error"] is None
+                # A phase starts inside the monitoring context. Allow one
+                # boundary wake, but never more than n-1 gaps for n readings.
+                and (h["n"]-1)*.05<=seconds
                 and (h["n"]+1)*(.05+h["max"]/1000)>=seconds
-                and reading["rss_samples"]*reading["max_rss_gap_s"]>=seconds)
+                and (reading["rss_samples"]-1)*reading["max_rss_gap_s"]>=seconds)
 
 
 def score_phase(record,tasks,reuse,trial_ok):

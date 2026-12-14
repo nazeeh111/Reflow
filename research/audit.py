@@ -53,7 +53,8 @@ def verify_phase(phase, tasks, cfg, *, launch=None):
             text, calls = row["answer"]
             if cfg["version"] >= 2:
                 ids = row["tool_ids"]
-                require(len(ids) == len(calls) == len(set(ids)) and all(isinstance(x, str) and x for x in ids),
+                require(isinstance(ids, list) and all(isinstance(x, str) and x.strip() for x in ids)
+                        and len(ids) == len(calls) == len(set(ids)),
                         "invalid recorded tool identities")
             require(identity(row["answer"]) == row["output_hash"], "output hash mismatch")
             result = {"text": text, "calls": [dict(name=n, arguments=v) for n, v in calls]}

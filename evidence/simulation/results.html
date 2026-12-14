@@ -2122,6 +2122,117 @@ code{font-size:12px}
 </tbody></table>
 <p class="sub">Only B with reuse matched all observed output hashes and token and cache counts across this comparison in both phases. With reuse on, both workers earned 48 warm credits on B. Reflow took 463 ms longer on average per warm request, with a 95% interval of 329 to 599 ms longer. No tuning payback was established.</p>
 </details>
+<h2>What changed with a larger prefill step?</h2>
+<p class="sub">At 512 tokens per step, Reflow earned 146 credits out of 192, up from 65 at 256. Stock Magnitude with trace sampling off rose from 70 to 144. Both used the same 4B file. On the second job, stock lost a correct answer at 512. Both workers changed some JSON spacing. The test qualified no new default.</p>
+<details><summary>Compare the three step sizes on each host</summary>
+<p class="sub">These two additional jobs used four virtual CPUs on Xeon 6975P-C hosts. Each submitted 576 requests without prompt reuse. All 1,152 completed, 628 late and six wrong. Three wrong replies were also late. Cold and warm counts include only correct answers finished on time. Each p95 measures total latency from the planned arrival.</p>
+<table aria-label="Measured CPU prefill limits"><thead><tr>
+<th scope="col">Job · Worker</th>
+<th scope="col">Step</th>
+<th scope="col">Correct / 96</th>
+<th scope="col">Cold / 48</th>
+<th scope="col">Warm / 48</th>
+<th scope="col">Cold p95 s</th>
+<th scope="col">Warm p95 s</th>
+</tr></thead><tbody>
+<tr><th scope="row">A · Stock</th>
+<td data-label="Step">128</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">12</td>
+<td data-label="Warm / 48">12</td>
+<td data-label="Cold p95 s">26.65</td>
+<td data-label="Warm p95 s">26.38</td>
+</tr>
+<tr><th scope="row">A · Stock</th>
+<td data-label="Step">256</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">16</td>
+<td data-label="Warm / 48">17</td>
+<td data-label="Cold p95 s">19.75</td>
+<td data-label="Warm p95 s">19.93</td>
+</tr>
+<tr><th scope="row">A · Stock</th>
+<td data-label="Step">512</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">35</td>
+<td data-label="Warm / 48">37</td>
+<td data-label="Cold p95 s">17.31</td>
+<td data-label="Warm p95 s">17.18</td>
+</tr>
+<tr><th scope="row">A · Reflow</th>
+<td data-label="Step">128</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">12</td>
+<td data-label="Warm / 48">12</td>
+<td data-label="Cold p95 s">26.54</td>
+<td data-label="Warm p95 s">26.2</td>
+</tr>
+<tr><th scope="row">A · Reflow</th>
+<td data-label="Step">256</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">15</td>
+<td data-label="Warm / 48">17</td>
+<td data-label="Cold p95 s">19.93</td>
+<td data-label="Warm p95 s">19.95</td>
+</tr>
+<tr><th scope="row">A · Reflow</th>
+<td data-label="Step">512</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">36</td>
+<td data-label="Warm / 48">38</td>
+<td data-label="Cold p95 s">17.14</td>
+<td data-label="Warm p95 s">17.13</td>
+</tr>
+<tr><th scope="row">B · Stock</th>
+<td data-label="Step">128</td>
+<td data-label="Correct / 96">95</td>
+<td data-label="Cold / 48">12</td>
+<td data-label="Warm / 48">12</td>
+<td data-label="Cold p95 s">26.25</td>
+<td data-label="Warm p95 s">26.81</td>
+</tr>
+<tr><th scope="row">B · Stock</th>
+<td data-label="Step">256</td>
+<td data-label="Correct / 96">95</td>
+<td data-label="Cold / 48">17</td>
+<td data-label="Warm / 48">20</td>
+<td data-label="Cold p95 s">19.22</td>
+<td data-label="Warm p95 s">18.54</td>
+</tr>
+<tr><th scope="row">B · Stock</th>
+<td data-label="Step">512</td>
+<td data-label="Correct / 96">94</td>
+<td data-label="Cold / 48">35</td>
+<td data-label="Warm / 48">37</td>
+<td data-label="Cold p95 s">16.58</td>
+<td data-label="Warm p95 s">16.52</td>
+</tr>
+<tr><th scope="row">B · Reflow</th>
+<td data-label="Step">128</td>
+<td data-label="Correct / 96">96</td>
+<td data-label="Cold / 48">12</td>
+<td data-label="Warm / 48">12</td>
+<td data-label="Cold p95 s">25.98</td>
+<td data-label="Warm p95 s">26.08</td>
+</tr>
+<tr><th scope="row">B · Reflow</th>
+<td data-label="Step">256</td>
+<td data-label="Correct / 96">95</td>
+<td data-label="Cold / 48">17</td>
+<td data-label="Warm / 48">16</td>
+<td data-label="Cold p95 s">19.55</td>
+<td data-label="Warm p95 s">19.02</td>
+</tr>
+<tr><th scope="row">B · Reflow</th>
+<td data-label="Step">512</td>
+<td data-label="Correct / 96">95</td>
+<td data-label="Cold / 48">36</td>
+<td data-label="Warm / 48">36</td>
+<td data-label="Cold p95 s">16.78</td>
+<td data-label="Warm p95 s">16.5</td>
+</tr>
+</tbody></table>
+</details>
 <h2>Could Codex complete a local file task?</h2>
 <p class="sub">On a four-vCPU Xeon 6973P-C, disconnected Codex CLI 0.177.1 read a local ticket or read the ticket and computed a sum. All eleven failures were arithmetic tasks. No call was rejected. This uses the same 4B weights at a 32,768-token context.</p>
 <table aria-label="Disconnected agent tasks"><thead><tr>
