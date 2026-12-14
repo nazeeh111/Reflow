@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "backlog.jsonl": {"configuration","calibrated","integrity","draw","trial","verified_end"},
     "host-calls.jsonl": {"configuration","seed","start","offer","round_end","end","interruptions","panel_s",
                          "probe","probe_interruptions","guard","verified_end"},
     "prefill.jsonl": {"configuration","preparation","integrity","draw","trial","verified_end"},

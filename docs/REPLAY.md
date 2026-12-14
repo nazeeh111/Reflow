@@ -68,6 +68,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-project` | `qwen35-4b` | Can the agent [run the actual planner](../research/CODE.md#a-read-only-task-on-reflows-actual-source) and return three exact byte counts? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 | `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) across six new cold and warm rounds with and without reuse. |
+| `backlog` | `qwen35-4b` | Compare [one bypass of expired targets](../research/BACKLOG.md) with FIFO and deadline order on the same worker. |
 | `prefill` | `qwen35-4b` | With reuse off, do [128 or 512 tokens per step](../research/PREFILL.md) outperform 256 on both workers? |
 | `arithmetic` | `qwen3-06b` | [Trace the desktop calibration](qualification.md#why-did-the-06b-calibration-show-no-time) on a locally imported file. Use revision `6896ecf0` for the study preceding the supplemental JSON check. |
 | `variance` | `qwen35-4b` | Recheck [the recorded 68 + 3 error](../research/variance.py) alone and under the original burst. |

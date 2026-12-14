@@ -167,3 +167,11 @@ A fresh AI reviewer replayed the first three completed [startup ledgers](startup
 The reader reproduced false passes with a duplicated service session, impossible timer coverage and three different control failures. Each now blocks eligibility. The grader checks six distinct sessions against the original job records, uses observed percentile ranks to bound timer coverage and requires valid control measurements and no losses. A control host cannot qualify on its own. The direct Messages check now uses the gateway's native path and version header. These are pre-dispatch corrections. The original 192 HTTP 404 outcomes are retained.
 
 Review packet `7e873e322f2e8de0d2633d9e6cc7f23569189fd29f253d42ba6534d6364374e5` and checked revision `0bf42f41824c4b78bddd6314a9fd005cae7de55ae9979aa07fe2e6974fbd2c43`.
+
+## One-permit queue comparison before dispatch
+
+A fresh AI reviewer regraded all 96 [serial observations](../research/BACKLOG.md) and enumerated the 5,040 possible pending orders per burst. The maximum mismatch between inferred and recorded starts was 2.608 ms. The reviewer also demonstrated a false gain from 20 ms of arrival skew when no request had actually bypassed another, and a response that would have finished before its native work could have completed.
+
+The revised study requires actual changes in grant order and a separate paired effect after accounting for arrival differences. It checks native times from the permit grant. A cache miss can use the byte-matched Ubuntu worker in the verified DEB. A separate test checks the exact positions of the bypasses and cancellation at handoff. These checks precede any new measurements.
+
+Review packet `ab78a710f57d999eb02f681ea438e4c9387bbbab881d3a6ab0d21f30563fdeae` and verified revision `6fded7995063519f3b980dacda36f03ce000eb47f1725951fc712e4f70b03505`.
