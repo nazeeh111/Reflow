@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import traceback
 import zipfile
 
 from reflow.client import strict_json
@@ -24,6 +25,10 @@ MAX=5<<20
 
 def github(path):
     result=subprocess.run(["gh","api","repos/"+REPO+"/"+path],capture_output=True)
+    if result.returncode:
+        status=re.search(rb"HTTP (\d{3})",result.stderr)
+        if status:
+            print("::error::GitHub request returned HTTP "+status[1].decode("ascii"))
     require(result.returncode==0,"failed GitHub read for "+path.split("/")[1])
     return result.stdout
 
@@ -112,7 +117,14 @@ def diagnose(log):
 def collect(job):
     check(job)
     log=lines(github(f"actions/jobs/{job['job']}/logs"))
-    body=extract(job,github(f"actions/artifacts/{job['id']}/zip"),log)
+    raw=github(f"actions/artifacts/{job['id']}/zip")
+    if zipfile.is_zipfile(io.BytesIO(raw)):
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            size=sum(x.file_size for x in z.infolist() if x.filename==job["file"])
+        print(f"::notice::Run {job['run']}, archive {len(raw)} bytes, selected file {size} bytes,"
+              f" ledger headers {sum(s.startswith('LEDGER ') for s in log)},"
+              f" result segments {sum(s.startswith('RESULT ') for s in log)}")
+    body=extract(job,raw,log)
     binaries={m.group(2):m.group(1) for line in log if
               (m:=re.fullmatch(r"([a-f0-9]{64})  (build/stock-magnitude-engine|reflow/bin/reflow-engine)",line))}
     receipt=dict(job,records=len(body.splitlines()),sha256=sha256(body).hexdigest(),binaries=binaries,
@@ -128,7 +140,15 @@ def export(spec,dest):
     receipts=[]
     for job in jobs:
         require(re.fullmatch("[a-z0-9-]+",job["name"]) and job["file"] in HEADERS,"unsupported selection")
-        data,receipt=collect(job)
+        try:
+            data,receipt=collect(job)
+        except Exception as exc:
+            # Report the failed check even on clients without a log viewer.
+            # Do not echo the exception message, log text or signed URLs.
+            frames=traceback.extract_tb(exc.__traceback__)
+            checks=[f"{f.name} at {f.lineno}" for f in frames if f.filename==__file__]
+            print(f"::error::Run {job['run']} failed {type(exc).__name__}, " + ", ".join(checks))
+            raise RuntimeError("receipt reconciliation stopped") from None
         (dest/(job["name"]+".jsonl")).write_bytes(data)
         receipts.append(receipt)
         print(job["name"],receipt["records"],receipt["sha256"])

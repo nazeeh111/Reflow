@@ -48,6 +48,9 @@ jobs:
           set -euo pipefail
           test "$GITHUB_RUN_ATTEMPT" = 1
           python -m tools.public_trials evidence/qualification/linux-dispatch.json evidence/reconciled
+      - name: Commit the six reconciled files and receipts to a new evidence branch
+        run: |
+          set -euo pipefail
           git add -- evidence/reconciled/*.jsonl evidence/reconciled/receipts.json
           test "$(git diff --cached --name-only | wc -l)" = 7
           git diff --cached --check
