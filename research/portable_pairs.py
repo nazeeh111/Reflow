@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import closing
+from dataclasses import asdict
 import itertools
 import json
 import math
@@ -72,36 +73,47 @@ def run(home,probe,ledger):
         tasks=list(draw(seed))
         emit(dict(seed=seed,plan=identity(tasks)))
         for index,(case,body) in enumerate(tasks):
-            try:
-                serve_pair(home,info,probe,options,case,body,emit)
-            except (OSError,TimeoutError,RuntimeError,ValueError,EOFError) as exc:
-                emit(dict(stopped=index,exception=type(exc).__name__,unscored=2*(len(tasks)-index)))
-                raise
+            serve_pair(home,info,probe,options,case,body,emit,index)
         emit(dict(verified_end=initial==inputs()))
 
 
-def serve_pair(home,info,probe,options,case,body,emit):
+def serve_pair(home,info,probe,options,case,body,emit,index):
     import resource
     rows=[]
-    with p.Pulse() as timer:
-        origin=time.monotonic()
-        with p.handlers(home,info,probe,PROFILE,options,plain=case["arm"]=="plain") as (stream,ready):
-            for i in range(2):
-                row={"phase":("first","repeat")[i]}
-                try:
-                    with closing(stream.request(case["api"],body)) as events:
-                        output=decode(events,case["api"])
-                    calls=output["calls"]
-                    row.update(text=identity(output["text"]),ids=[identity(c["id"]) for c in calls],
-                               functions=[c["name"]==case["name"] for c in calls],
-                               arguments=[c["arguments"]["n"] if set(c["arguments"])=={"n"} and
-                                          type(c["arguments"]["n"]) is int else None for c in calls])
-                except (ValueError,KeyError,TypeError,IndexError) as exc:
-                    row.update(error=type(exc).__name__)
-                now=time.monotonic()
-                rows.append(dict(row,elapsed_s=now-origin,call=stream.calls[i]))
-                origin=now
-        wall=time.monotonic()-origin+sum(r["elapsed_s"] for r in rows)
+    phase,attempted,ready="launch",0,None
+    start=origin=time.monotonic()
+    try:
+        with p.Pulse() as timer:
+            origin=start=time.monotonic()
+            with p.handlers(home,info,probe,PROFILE,options,plain=case["arm"]=="plain") as (stream,ready):
+                for i in range(2):
+                    phase=("first","repeat")[i]
+                    row={"phase":phase}
+                    attempted+=1
+                    try:
+                        with closing(stream.request(case["api"],body)) as events:
+                            output=decode(events,case["api"])
+                        calls=output["calls"]
+                        row.update(text=identity(output["text"]),ids=[identity(c["id"]) for c in calls],
+                                   functions=[c["name"]==case["name"] for c in calls],
+                                   arguments=[c["arguments"]["n"] if set(c["arguments"])=={"n"} and
+                                              type(c["arguments"]["n"]) is int else None for c in calls])
+                    except (ValueError,KeyError,TypeError,IndexError) as exc:
+                        row.update(error=type(exc).__name__)
+                    now=time.monotonic()
+                    rows.append(dict(row,elapsed_s=now-origin,call=stream.calls[i]))
+                    origin=now
+                phase="shutdown"
+            wall=time.monotonic()-origin+sum(r["elapsed_s"] for r in rows)
+    except Exception as exc:
+        # Keep completed answers even if the second request or shutdown failed.
+        # Persist no exception text, worker arguments, credentials or local paths.
+        now=time.monotonic()
+        emit(dict(stopped=index,case=case,rows=rows,ready_s=ready,phase=phase,
+                  exception=type(exc).__name__,wall_s=now-start,failure_elapsed_s=now-origin,
+                  attempted=attempted,unattempted=SPEC["offers"]-2*index-attempted,
+                  unscored=SPEC["offers"]-2*index))
+        raise
     emit(dict(case=case,rows=rows,ready_s=ready,wall_s=wall,wake_ms=distribution(timer.delay),
               wake_sum_ms=math.fsum(timer.delay),
               child_high_water=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss))
@@ -119,7 +131,46 @@ def positive(value):
     return type(value) in (int,float) and 0<value<math.inf
 
 
-def grade(rows):
+def mixed_guard(rows,inputs):
+    """Require the separate three mixed rounds from the same alternate build."""
+    if rows is None:
+        return False
+    require(len(rows)==39,"incomplete mixed guard")
+    header,ready,*offers,end=rows
+    original=header["inputs"]
+    require(header["setting"]=="plain" and header["transport"]=="handler" and header["http"] is False
+            and header["device"]=="cpu" and header["model"]==NAME and header["threads"]==SPEC["threads"]
+            and header["plan"]["fit"]=="likely" and identity(header["plan"]["workload"])==identity(asdict(PROFILE))
+            and all(original[a]==inputs[b] for a,b in (("model","weights"),("source","cpp"),
+                                                       ("binary","binary"),("driver","support")))
+            and positive(ready["ready_s"]) and end["stable"] is True, "mismatched mixed guard")
+    if not (0<end["process_peak_rss"]<=SPEC["max_rss"] and 0<=end["host_wake_ms"]["p99"]<=SPEC["host_ms"]):
+        return False
+    expected=identity(dict(text="6",calls=[]))
+    prompts={"text":"Answer with the single digit 6 and no other text.",
+             "schema":"Return a JSON object with integer n equal to 7.",
+             "tools":"Call lookup twice in order, first n=4 then n=7.",
+             "cancel":"Count from one to one hundred in words."}
+    order=[(i,api,list(prompts)[(i+j+k)%4]) for i in range(3) for k in range(4) for j,api in enumerate(PATHS)]
+    for (i,api,mode),item in zip(order,offers,strict=True):
+        require((item["round"],item["api"],item["mode"])==(i,api,mode),"changed mixed order")
+        if item["passed"] is not True or "error" in item:
+            return False
+        kinds=[mode]
+        if mode=="cancel":
+            if not (item["first_correct"] is True and item["initial"]==item["after"]==expected):
+                return False
+            kinds=["text","cancel","text"]
+        for kind,call in zip(kinds,item["calls"],strict=True):
+            body=payload(api,NAME,prompts[kind],"text" if kind=="cancel" else kind)
+            require(call["request"]==identity(body),"different mixed request")
+            if not (call["closed"] is (kind=="cancel") and call["status"]==200 and positive(call["elapsed_s"])
+                    and call["events"]>0 and call["chunks"]>0):
+                return False
+    return True
+
+
+def grade(rows,*,mixed=None):
     from .repeat_calls import covered
     require(len(rows)==75 and rows[-1]["verified_end"] is True and
             identity(rows[0]["configuration"])==identity(SPEC) and
@@ -185,7 +236,8 @@ def grade(rows):
                 delta[a["round"]]+=int(b["credit"])-int(a["credit"])
         panels.append(dict(scores=scores,delta=delta,lost_correct=quality,lost_credit=credit,
                            paired_95=paired_interval(delta),paired_97_5=exact_interval(delta)))
-    eligible=all(min(panel["paired_95"][0],panel["paired_97_5"][0])>0
+    guard=mixed_guard(mixed,rows[0]["inputs"])
+    eligible=guard and all(min(panel["paired_95"][0],panel["paired_97_5"][0])>0
                  and not panel["lost_correct"] and not panel["lost_credit"]
                  and all(not any(panel["scores"][arm]["all"][k] for k in ("invalid","incomplete","late"))
                          for arm in ARMS) and panel["scores"]["plain"]["all"]["correct"]==36
@@ -199,8 +251,10 @@ if __name__=="__main__":
     parser.add_argument("ledger",type=Path)
     parser.add_argument("--home",type=Path)
     parser.add_argument("--probe",type=Path)
+    parser.add_argument("--mixed",type=Path,help="alternate mixed-suite ledger required for opt-in review")
     args=parser.parse_args()
     if args.home or args.probe:
         require(args.home and args.probe,"both the home and the trusted probe are required")
         run(args.home.resolve(),args.probe.resolve(),args.ledger)
-    print(json.dumps(grade(list(map(strict_json,args.ledger.read_bytes().splitlines()))),sort_keys=True,indent=2))
+    guard=list(map(strict_json,args.mixed.read_bytes().splitlines())) if args.mixed else None
+    print(json.dumps(grade(list(map(strict_json,args.ledger.read_bytes().splitlines())),mixed=guard),sort_keys=True,indent=2))

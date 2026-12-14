@@ -123,6 +123,18 @@ code{font-size:12px}
 <p class="sub">These two additional jobs used four virtual CPUs on Xeon 6975P-C hosts. Each submitted 576 requests without prompt reuse. All 1,152 completed, 628 late and six wrong. Three wrong replies were also late. Cold and warm counts include only correct answers finished on time. Each p95 measures total latency from the planned arrival.</p>
 @@PREFILL@@
 </details>
+<details><summary>Check 384 against both steps on 1,152 new requests</summary>
+<p class="sub">On two further four-vCPU Xeon 6975P-C jobs, all answers were correct. Reflow earned 109 credits at 384 compared with 64 at 256 and 144 at 512. Stock earned 102, 65 and 145 respectively. There were 523 late answers in total and no rejections. The 384 setting lost previously timely answers on both workers.</p>
+@@INTERMEDIATE@@
+<p class="sub">At 512 tokens, both workers returned a first visible delta for every JSON request before its deadline. Reflow still finished 43 of 48 late and stock finished 44 late. Dispatch delay reached 5.97 ms. Exact server queue times were unavailable.</p>
+</details>
+<h2>Can an instruction prevent a missed call?</h2>
+<p class="sub">Qwen3.5 0.8B on Linux earned 360 of 360 credits with Separate, compared with 288 for Repeat and 180 for the original request. The study measured model behavior. It cannot establish faster inference or better Codex results.</p>
+<details><summary>Inspect the 1,080 required tool requests</summary>
+<p class="sub">A used an EPYC 7763 and B a Xeon Platinum 8573C. Each primary pair used digits with a zero or duplicate, or two integers of different lengths. The total also includes single calls, triples, transfer questions, six extra requests and earlier failures. Every request finished within 60 seconds.</p>
+@@LINUX_GUIDANCE@@
+<p class="sub">Against Repeat, the exact paired 97.5% intervals for extra timely answers per six primary offers were [0.5, 3] on A and [1.75, 4.75] on B. An earlier set of different questions included zero on both hosts. The Linux setting requires the tested worker and file, one slot, 4,096 tokens, prefill 256 and the two-second search option.</p>
+</details>
 <h2>Could Codex complete a local file task?</h2>
 <p class="sub">On a four-vCPU Xeon 6973P-C, disconnected Codex CLI 0.177.1 read a local ticket or read the ticket and computed a sum. All eleven failures were arithmetic tasks. No call was rejected. This uses the same 4B weights at a 32,768-token context.</p>
 @@AGENT@@
@@ -140,6 +152,11 @@ code{font-size:12px}
 @@NATIVE@@
 </details>
 <div class="insight"><strong>Why the CPU default stayed unchanged</strong><p class="sub">The first control matched 11 of 11 greedy tokens but only 4 numerical records against fresh contexts. Disabling repacking restored agreement within that setting and changed one greedy prediction across settings. This probe used a different file from the catalog’s Q8_0 model.</p></div>
+<details><summary>Check the first answer on 36 new tool questions</summary>
+<p class="sub">The same M4 ran 72 fresh processes against the portable server handlers. Each got one request and a repeat. No HTTP listener was used. The counts are correct responses within 90 seconds. First response timing includes launch.</p>
+@@NATIVE_CALLS@@
+<p class="sub">Without repacking, the worker lost one previously correct first answer. Both paired intervals for the first-answer difference included zero on each panel. This Q4 file differs from the catalog Q8 model. The default stayed unchanged.</p>
+</details>
 </section>
 <footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>@@HASH@@</span></footer>
 </main>

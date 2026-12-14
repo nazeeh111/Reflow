@@ -13,6 +13,8 @@ python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence
 python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
 python3 -m research.analyze evidence/mac/replay.jsonl
 python3 -m research.cpu_replication evidence/mac/replication
+python3 -m research.cpu_replication evidence/mac/native/replication
+python3 -m research.portable_pairs evidence/mac/native/pairs.jsonl --mixed evidence/mac/native/suite-plain.jsonl
 python3 -m unittest tests.test_linux_records tests.test_apple_controls tests.test_cpu_contract
 python3 -m research.hint_check --manifest evidence/qualification/guidance.json evidence/serving/guidance-a.jsonl evidence/serving/guidance-b.jsonl
 python3 -m research.prefill evidence/serving/intermediate-a.jsonl evidence/serving/intermediate-b.jsonl

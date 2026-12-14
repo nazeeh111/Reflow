@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),34)
+        self.assertEqual(len(self.report.tables),37)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -118,14 +118,18 @@ class OfflineReport(unittest.TestCase):
         self.assertEqual(cpu[2][1:],["27/48","38/48","16.01 s","8.23 s","[+1.33, +2.33]"])
 
     def test_every_prefill_count_comes_from_raw_responses(self):
+        self.check_steps("Measured CPU prefill limits","prefill",(128,256,512))
+        self.check_steps("Intermediate CPU prefill comparison","intermediate",(256,384,512))
+
+    def check_steps(self,title,source,steps):
         import math
-        seen=self.report.tables["Measured CPU prefill limits"]
+        seen=self.report.tables[title]
         self.assertEqual(len(seen),13)
         lines=iter(seen[1:])
         for label in "ab":
-            d=list(map(json.loads,(ROOT/"serving"/("prefill-"+label+".jsonl")).read_bytes().splitlines()))
+            d=list(map(json.loads,(ROOT/"serving"/(source+"-"+label+".jsonl")).read_bytes().splitlines()))
             for mode in ("unsampled","reflow"):
-                for step in (128,256,512):
+                for step in steps:
                     phases=[p for t in d if t.get("mode")==mode and t["trial"]["settings"]["prefill"]==step
                             for p in t["trial"]["phases"]]
                     by=[[r for p in phases if p["phase"]==name for r in p["rows"]] for name in ("cold","warm")]
@@ -197,3 +201,41 @@ class OfflineReport(unittest.TestCase):
                         self.assertAlmostEqual(float(limit),ordered[math.ceil(.95*40)-1]/1000,delta=.0051)
                     self.assertAlmostEqual(float(rss),max(r["summary"]["peak_worker_rss_bytes"] for r in selected)/2**20,delta=.0051)
                     self.assertAlmostEqual(float(wake),max(r["summary"]["host_wake_delay_ms"]["p99"] for r in selected),delta=.0051)
+
+    def test_instruction_tables_recount_original_call_arguments(self):
+        table=self.report.tables["Linux instruction comparison"]
+        self.assertEqual(len(table),7)
+        rows=iter(table[1:])
+        for label in "ab":
+            raw=(ROOT/f"serving/guidance-{label}.jsonl").read_bytes()
+            observed=[item["offer"] for item in map(json.loads,raw.splitlines()) if "offer" in item]
+            for arm,title in (("base","Original"),("repeat","Repeat"),("separate","Separate")):
+                offers=[r for r in observed if r["variant"]==arm]
+                self.assertEqual(len(offers),180)
+                def ok(item):
+                    calls=item["calls"]
+                    return (not item["error"] and item["http_status"]==200 and item["elapsed_s"]<=60
+                            and all(c["right_function"] for c in calls)
+                            and [c["n"] for c in calls]==item["expected"]
+                            and len(set(c["id_hash"] for c in calls))==len(calls))
+                passed=[v for v in offers if ok(v)]
+                counted=[sum(v["function"]==name and type(v["stage"]) is int and len(v["expected"])==2
+                             for v in passed) for name in ("read_item","fetch_entry")]
+                row=next(rows)
+                self.assertEqual(row[0],f"{label.upper()} · {title}")
+                self.assertEqual(list(map(int,row[1:-1])),[*counted,sum(v["stage"]=="extra" for v in passed),len(passed)])
+                self.assertEqual(float(row[-1]),round(sorted(v["elapsed_s"] for v in offers)[170],2))
+        data=(ROOT/"mac/native/pairs.jsonl").read_bytes()
+        trials=list(map(json.loads,data.splitlines()))[2:-1]
+        table=self.report.tables["First and repeated Apple tool requests"]
+        self.assertEqual(len(table),5)
+        for index,row in enumerate(table[1:]):
+            arm=("default","plain")[index%2]
+            subset=[t for t in trials if t["case"]["panel"]==index//2 and t["case"]["arm"]==arm]
+            self.assertEqual(len(subset),18)
+            totals=[sum(t["rows"][p]["arguments"]==t["case"]["expected"] and t["rows"][p]["elapsed_s"]<=90
+                        for t in subset) for p in (0,1)]
+            replies=[r for t in subset for r in t["rows"]]
+            self.assertEqual(list(map(int,row[1:-1])),[*totals,sum(r["elapsed_s"]>90 for r in replies),
+                                                       sum(len(r["arguments"])==1 for r in replies)])
+            self.assertEqual(float(row[-1]),round(max(t["rows"][0]["elapsed_s"] for t in subset),2))

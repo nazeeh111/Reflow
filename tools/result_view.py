@@ -112,6 +112,10 @@ def breakdown(key, phase, case):
 
 # Keep the release page tied to the independently checked study summaries.
 MEASURED = {
+    "serving/intermediate-a": "5bf4f457eed5b58162aba8eff492b200c6d6afc19c10e6db7796e93522a8b433",
+    "serving/intermediate-b": "b2ab253b2edf5010b4bfd2d24a9dd4309c1c18b8f1c48c48e78a40073b5d1678",
+    "serving/guidance-a": "e7f327cba0ba80eb9c83bb324839ce705d7c2cd6b44eeed2b55f76f9a5e198a9",
+    "serving/guidance-b": "b90563f211ce57466a2548ca5375a826af6bf0bc8c1587b20eb9571a4e16b5aa",
     "serving/four": "6a42cc8d38e585f4217e5fac79590c3bbfc3717ff3644ff72be4672f88fe0415",
     "serving/primed": "9cc5c4d63023a599a516533259801cc8353a55fd35fa735fa98c08e13deefcab",
     "serving/prefill-a": "f5af19e6f7185cf2e2bb3b1b113c53f5ce01877a085581c903003e6d4c407b2a",
@@ -160,14 +164,15 @@ def serving(root):
                   ["Job · Reuse · Phase","Stock¹","Reflow","95% per 8","Stock¹ p95 s","Reflow p95 s"],details))
 
 
-def prefill(root):
+def prefill(root, *, intermediate=False):
     rows=[]
+    prefix="intermediate" if intermediate else "prefill"
     for code in ("a","b"):
-        study=recorded(root,"serving/prefill-"+code)
+        study=recorded(root,f"serving/{prefix}-{code}")
         require(study["planned"]==576 and study["vram"] is None and not study["serving_gain"]
                 and study["hardware"]=="Intel(R) Xeon(R) 6975P-C","different prefill study")
         for mode,name in (("unsampled","Stock"),("reflow","Reflow")):
-            for n in (128,256,512):
+            for n in ((256,384,512) if intermediate else (128,256,512)):
                 m=study["metrics"][f"{mode}-{n}-c1-tauto"]
                 cold,warm=m["cold"],m["warm"]
                 require(all(p["arrivals"]==48 and p["eligible"]==6 and p["incomplete"]==0
@@ -175,8 +180,45 @@ def prefill(root):
                 rows.append([code.upper()+" · "+name,n,cold["correct"]+warm["correct"],
                              cold["credits"],warm["credits"],fmt(cold["e2e_ms"]["p95"]/1000),
                              fmt(warm["e2e_ms"]["p95"]/1000)])
-    return table("Measured CPU prefill limits",
+    return table("Intermediate CPU prefill comparison" if intermediate else "Measured CPU prefill limits",
                  ["Job · Worker","Step","Correct / 96","Cold / 48","Warm / 48","Cold p95 s","Warm p95 s"],rows)
+
+
+def guidance(root):
+    rows=[]
+    for code in "ab":
+        study=recorded(root,"serving/guidance-"+code)
+        require(study["passed"] and study["valid"] and study["offers"]==540
+                and not study["gpu_measured"] and not study["serving_gain"], "different instruction evidence")
+        for arm,title in [("base","Original"),("repeat","Repeat"),("separate","Separate")]:
+            scores=study["scores"]
+            total=scores["all"][arm]
+            require(total["offers"]==180 and total["correct"]==total["credits"]
+                    and not total["rejected"] and not total["late"] and not total["incomplete"],
+                    "unconfirmed tool results")
+            rows.append([f"{code.upper()} · {title}",scores["digit_pairs"][arm]["credits"],
+                         scores["double"][arm]["credits"]-scores["digit_pairs"][arm]["credits"],
+                         scores["extra"][arm]["credits"],total["credits"],fmt(total["time_s"]["p95"])])
+    return table("Linux instruction comparison",["Job · Instruction","Digits / 36","Mixed / 36",
+                 "Extra / 6","All / 180","End p95 s"],rows)
+
+
+def native_calls(root):
+    base=root/"mac/native"
+    require(file_hash(base/"pairs.jsonl")=="1739f7ad57c59116a6f18f1c9c0e6a22761b86e1d06a9ea0de7579ec37c86ff6"
+            and file_hash(base/"pairs-summary.json")=="4fc58bc4a1f3d1d3b1c704153e83194dc6fabb7106cd3d547316e0c379d06bd0",
+            "changed Apple handler study")
+    study=json.loads((base/"pairs-summary.json").read_bytes())
+    require(not study["eligible_for_opt_in_review"] and not study["default_change"]
+            and len(study["panels"])==2, "different Apple controls")
+    rows=[]
+    for code,panel in zip("AB",study["panels"],strict=True):
+        for key,name in (("default","Default"),("plain","No repack")):
+            data=panel["scores"][key]
+            rows.append([f"{code} · {name}",data["first"]["credited"],data["repeat"]["credited"],
+                         data["all"]["late"],data["all"]["first_only"],fmt(data["first"]["latency_s"]["p95"])])
+    return table("First and repeated Apple tool requests",["Panel · CPU","First / 18","Repeat / 18",
+                 "Late","Missed calls","First p95 s"],rows)
 
 
 def agents(root):
@@ -303,7 +345,8 @@ def render(root=ROOT):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
-    values = dict(ALLOCATOR=memory_check(root), NATIVE=native(root),
+    values = dict(ALLOCATOR=memory_check(root), NATIVE=native(root), NATIVE_CALLS=native_calls(root),
+                  LINUX_GUIDANCE=guidance(root), INTERMEDIATE=prefill(root,intermediate=True),
                   SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
                   PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])
     for name,value in values.items():

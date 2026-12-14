@@ -259,3 +259,11 @@ Review packet `f7b097bd4477de9fab169bc3dd23d6b5104d6e495675b7918a89c78399cc691e`
 A different fresh AI reviewer regraded all 1,152 answers, 72 interruption comparisons and the resampled intervals. The reader confirmed the [negative decision](intermediate.md), including all nine losses of credit from 256 to 384 despite unchanged paired output on those nine requests. The reviewer found missing task-family detail across workers. A separate [replay](../research/prefill_families.py) now reconciles the gains and losses within each job, phase and task family against the original comparisons. The note also distinguishes scheduled arrival from actual dispatch and cache behavior during timed and interruption trials.
 
 Review packet `a4eb6399edde129388187dfcd448014f3679e4f3a7640a7ca4431e7ddf413633` and checked revision `59fe3ee42f68198d78c6d6f3f8828e8fe4022b92f149be4ff092e0f44f1f37dd`.
+
+## First and repeated Apple tool replies
+
+A fresh AI reviewer reconstructed [the paired handler result](native-api.md) across 36 questions and 72 processes, including the two lost opportunities, both intervals and all nine omissions. The repeated request concealed a first-answer regression. The reviewer accepted keeping the default. Counts in the original record were complete.
+
+The reader identified two limitations in future runs. A recording failure could lose a finished first response, and the decision flag could omit the separate mixed guard. I injected a broken second stream and a shutdown timeout, preserved the first reply and its clock, and required the matching 36-check guard before any favorable flag. The original summary still regenerates byte for byte. The reviewer could count all 27 mixed cancellation triplets but had no access to the original worker logs or the earlier exclusion ledgers.
+
+Review packet `d16b473a332de425c8063dbfaee760ba1eb2cd0f2c5a6e272629e41c2d672857` and checked revision `e014765cb583819cf683838278972f219d6230086d1f5f15a20d9a7bc6a4d30c`.
