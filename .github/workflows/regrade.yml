@@ -1,10 +1,17 @@
-name: Regrade the paired Codex formatting study
+name: Regrade public measurements
 on:
   workflow_dispatch:
+    inputs:
+      report:
+        description: Regrade formatting or reconcile fixed synthetic files with their GitHub receipts
+        type: choice
+        options: [format, linux]
+        default: format
 permissions:
   contents: read
 jobs:
   review:
+    if: inputs.report == 'format'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -20,3 +27,29 @@ jobs:
           python -m unittest tests.test_format_review tests.test_code_tasks
       - name: Publish aggregate grades separately from workflow conclusions
         run: python -m research.format_review evidence/serving/format-1.jsonl evidence/serving/format-2.jsonl
+  records:
+    if: inputs.report == 'linux' && github.repository == 'nazeeh111/Reflow' && github.ref == 'refs/heads/codex/sampling-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Validate the projection before reading six pinned public results
+        run: python -m unittest tests.test_public_trials tests.test_report
+      - name: Check every byte against the original test output and release only public records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python -m tools.public_trials evidence/qualification/linux-dispatch.json evidence/reconciled
+          git add -- evidence/reconciled/*.jsonl evidence/reconciled/receipts.json
+          test "$(git diff --cached --name-only | wc -l)" = 7
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Reconcile six synthetic CPU runs with their original job and archive digests'
+          git push origin "HEAD:refs/heads/codex/observations-$GITHUB_RUN_ID"

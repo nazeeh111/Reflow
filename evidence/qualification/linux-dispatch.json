@@ -1,0 +1,80 @@
+[
+  {
+    "name": "backlog-a",
+    "run": 49283068181,
+    "job": 151630605916,
+    "outcome": "success",
+    "revision": "bf2368878a4027a045a4fb72868c8e77799c0b84",
+    "attempt": 1,
+    "id": 16751504535,
+    "archive": "disconnected-qwen35-4b-backlog",
+    "digest": "sha256:4329fdf61dcf14989fe94a9aa285481c915f5c43d5d3ff8e11081a2391ba0950",
+    "bytes": 94239,
+    "file": "backlog.jsonl"
+  },
+  {
+    "name": "backlog-b",
+    "run": 49283073142,
+    "job": 151630620714,
+    "outcome": "success",
+    "revision": "bf2368878a4027a045a4fb72868c8e77799c0b84",
+    "attempt": 1,
+    "id": 16759569108,
+    "archive": "disconnected-qwen35-4b-backlog",
+    "digest": "sha256:d72a04b98159274582ea37a529ae4e8448d076e237cbed0fbe7fa6d5f4ba21f4",
+    "bytes": 96228,
+    "file": "backlog.jsonl"
+  },
+  {
+    "name": "wave-a",
+    "run": 49291452240,
+    "job": 151659685063,
+    "outcome": "failure",
+    "revision": "ef6a0b213bf84c4642ed0164f5eb78a2ed10b094",
+    "attempt": 1,
+    "id": 16756806475,
+    "archive": "disconnected-qwen35-4b-wave",
+    "digest": "sha256:a08d1d45d8a08ab2e37aa367be4885f4e24f3058d5a71496d8fffbcf04ed80d3",
+    "bytes": 1986,
+    "file": "wave.jsonl"
+  },
+  {
+    "name": "wave-b",
+    "run": 49291456553,
+    "job": 151659697927,
+    "outcome": "failure",
+    "revision": "ef6a0b213bf84c4642ed0164f5eb78a2ed10b094",
+    "attempt": 1,
+    "id": 16757371430,
+    "archive": "disconnected-qwen35-4b-wave",
+    "digest": "sha256:c058b22a67bf07ae2e211761ddb41e316a49ca4322f98c68b61e6565fe83a982",
+    "bytes": 1995,
+    "file": "wave.jsonl"
+  },
+  {
+    "name": "hint-check-a",
+    "run": 49295497856,
+    "job": 151673688234,
+    "outcome": "success",
+    "revision": "f0b627eb0f7cce9455025f34d287f039bc28fa5e",
+    "attempt": 1,
+    "id": 16763886212,
+    "archive": "disconnected-qwen35-08b-hint-a",
+    "digest": "sha256:2af96e86136b71c2ea630fb7222cb3d7b8fa283ec22fd1c61cebe59ec4d6101c",
+    "bytes": 91860,
+    "file": "hint-check.jsonl"
+  },
+  {
+    "name": "hint-check-b",
+    "run": 49295505929,
+    "job": 151673717850,
+    "outcome": "success",
+    "revision": "f0b627eb0f7cce9455025f34d287f039bc28fa5e",
+    "attempt": 1,
+    "id": 16760238186,
+    "archive": "disconnected-qwen35-08b-hint-b",
+    "digest": "sha256:3a2baa1ce380490a0a722eff41fb7adad5407cd50b803cc39a21f72866964bae",
+    "bytes": 92342,
+    "file": "hint-check.jsonl"
+  }
+]
