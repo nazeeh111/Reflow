@@ -20,19 +20,44 @@ Compare each arm with serial, separately by phase. Report all paired count diffe
 
 ## What the offline check verifies
 
-The [analyzer](analyze.py) reads the original version 2 controls.
-It checks the registered model and source identifiers, arm order, seed
-sequence, control outcomes and the recorded per-slot history across each
-cold/warm pair. Rejected arrivals leave the last completed slot unchanged.
-Elapsed time for a completion must agree with the first token and all
-subsequent intervals to within one floating-point spacing per token.
+The [analyzer](analyze.py) checks a version 2 ledger against the
+[recorder](replay_cpu.py) and [probe](cpu_probe.cpp). Recomputing a
+configuration digest cannot change the fixed greedy, Q4_K_M settings,
+the recording scopes or the worker contract. The command timeout must
+be positive and at most 900 seconds.
 
-The check recomputes correctness, late tasks, failures, rejections,
-deadline credit, per-second rates and latency distributions from
-individual arrivals. It also checks the surviving cold record from
-an interrupted pair before including it in first-offer counts.
-A changed rate or contradictory control invalidates the analysis even
-when the file's own counts or prefix hash have been updated.
+**Follow the clock.** Add each scheduled arrival offset to its queue
+time and latency to recover admission and completion in phase time.
+The worker must be ready and the slot free. A rejection consumes no
+tokens and leaves the previous completion in place. The reader allows
+0.00001 ms for clock subtraction and up to five parts per million for
+rounding of printed process durations. First-token time plus the
+subsequent intervals must agree with elapsed time within one
+floating-point spacing per token.
+
+**Reconcile each launch.** A completed request consumes
+`prompt − hit + output tokens − 1` inputs. The final sampled token
+remains pending. Each live slot contributes up to one quantum per
+launch, and samples returned together share a clock reading. The
+[published candidate](../evidence/mac/candidate.jsonl) cold phase has
+three launches with 17, 4 and 15 inputs. Its second launch combines
+one JSON input with three uncached inputs from the related prompt.
+Changing that prompt's hit count from three to two would require a
+fifth input in that launch.
+
+**Preserve partial evidence.** A worker failure can leave recorded
+launches for unfinished requests. The recorder omits their prompts
+and slots, so the reader checks bounds from the surviving completions,
+context and output caps. Requests scheduled after the failure retain
+zero elapsed time. A failed phase earns no credit.
+
+The reader also checks cancellation after the prompt and one generated
+input, the partial prefill boundary, typed token pieces and end flags,
+and agreement wherever two controls share a fresh reference. It
+recomputes correctness, late tasks, failures, rejections, deadline
+credit, per-second rates and latency distributions from individual
+arrivals. The same checks apply to a surviving cold phase before it
+can contribute to first-offer counts.
 
 The ledger retains timer quantiles and a sample count. Replay checks
 their order, repeated ranks and eligibility against the recorded limits.
@@ -44,6 +69,13 @@ The [offline memory planner](../docs/PLANNING.md) has a separate purpose.
 ## Preserving interruptions
 
 The [measured ledger](../evidence/mac/replay.jsonl) contains two interruptions. Every complete pair is retained. If a session stopped after its cold result, that cold record is kept in the interruption entry. Both phases are repeated with a new worker. No warm result from a restarted process can be paired to a prior cold observation. The analyzer reconstructs the exact bytes of both partial ledgers and checks their original hashes. Unknown outcomes remain visible with null latency and zero credit. Timing comparisons use complete pairs, with the additional arrivals shown separately. Interruptions disqualify promotion.
+
+Each interruption has one list of unobserved arrivals. Older cold
+entries use `unobserved_cold_arrivals`. The [resume writer](resume_cpu.py)
+uses `unobserved_arrivals` and names the phase. A surviving cold record
+belongs to a warm interruption. In the published ledger, 200 paired
+arrivals, 10 unobserved arrivals and five retained unpaired arrivals
+account for all 215 offers.
 
 Run the following from the repository root. The test also checks that altering a partial ledger, orphaned record or interrupted task count invalidates the result.
 
