@@ -1,0 +1,51 @@
+name: Compare installed tool instructions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+        panel: [a, b]
+        include:
+          - os: macos-15
+            artifact: reflow-macos-ARM64
+          - os: windows-2025
+            artifact: reflow-windows-X64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 49231661688
+          github-token: ${{ github.token }}
+          path: dist
+          digest-mismatch: error
+      - name: Verify the monitoring package
+        run: |
+          mkdir -p evidence/live
+          python -m pip install --disable-pip-version-check --no-cache-dir --force-reinstall --no-deps --only-binary=:all: --require-hashes -r tools/panel-requirements.txt
+          python -m unittest tests.test_platform_calls
+      - name: Compare new tasks and then run the original mixed check
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+          PANEL: ${{ matrix.panel }}
+        run: python -m research.platform_calls evidence/live/platform-calls.jsonl --panel "$PANEL"
+      - name: Keep all synthetic observations even when the original package fails
+        if: always()
+        run: python -m tools.report evidence/live

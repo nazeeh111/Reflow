@@ -11,6 +11,7 @@ import re
 import sys
 
 HEADERS = {
+    "platform-calls.jsonl": {"configuration","seed","start","offer","round_end","end"},
     "tool-return.jsonl": {"configuration","draw","worker","verified_end"},
     "code-tasks.jsonl": {"configuration","calibrated","code_draw","run","verified_end"},
     "selection.jsonl": {"configuration", "draw", "worker", "verified_end"},

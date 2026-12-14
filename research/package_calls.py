@@ -65,7 +65,7 @@ def inspect_calls(port,key,state,when):
             "worker changed")
 
 
-def main():
+def main(observer=inspect_calls):
     require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("REFLOW_RUNNER_TYPE")=="github-hosted",
             "only on disposable hosted runners")
     name,sha=FILES[sys.platform]
@@ -80,7 +80,7 @@ def main():
         cmd,_=install(package,root,env)
         if sys.platform=="darwin":
             exercise(cmd,root,env,MODEL,portable=True)
-        exercise(cmd,root,env,MODEL,inspect_calls=inspect_calls)
+        exercise(cmd,root,env,MODEL,inspect_calls=observer)
 
 
 if __name__=="__main__":
