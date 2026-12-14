@@ -80,6 +80,24 @@
     "outcome": "success",
     "artifact": "codex-pairs.jsonl"
   },
+  "agent/codex-extract-a.jsonl": {
+    "sha256": "208a466aaeab0b52d082f5ea7d23df2900550f29499611e75c5749d0bb76c94a",
+    "records": 27,
+    "revision": "7290e0d2a264fdd74a29a44cdcdb15ce3c69f6c1",
+    "run": 49251538899,
+    "job": 151522587451,
+    "outcome": "failure",
+    "artifact": "code-tasks.jsonl"
+  },
+  "agent/codex-extract-b.jsonl": {
+    "sha256": "a38206fee84f8e7f4b24eac58eb10c5f2f06fa52b8c4083cd01b779c2b1ae999",
+    "records": 27,
+    "revision": "7290e0d2a264fdd74a29a44cdcdb15ce3c69f6c1",
+    "run": 49251543913,
+    "job": 151522603566,
+    "outcome": "success",
+    "artifact": "code-tasks.jsonl"
+  },
   "agent/codex-pairs.jsonl": {
     "sha256": "04c71cf589f00aba5e130bee759c04ad78d5c7cd294903b7d84e43e8abe35303",
     "records": 27,

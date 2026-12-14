@@ -4,6 +4,8 @@
 
 [Windows and Mac tool trials](../docs/platform.md) cover both prompt variants, the original startup failure and the host timing checks. The platform jobs use local endpoints with external networking available. The [second wording](../docs/repeat.md) uses a [shared draw and four separate installer controls](qualification/repeat-draw.json).
 
+[Separate Codex formatting](../docs/extraction.md) includes both fresh jobs, 64 attempted diagnoses, all 385 HTTP responses and the earlier development checks.
+
 [Live desktop checks](qualification/desktop.json) used real imports and inference on all three systems. See [the separate calibration scores](../docs/qualification.md#a-live-desktop-session-on-each-original-package).
 
 [Full-context installer records](../docs/qualification.md) preserve the [Mac startup attempts](qualification/mac-startup.json), [rehearsal](qualification/rehearsal.json) and [paired cache and instruction diagnostics](qualification/probes.json). The [GGUF name receipts](loader.json) cover the first failed and subsequent successful offline verifications on CPU.
@@ -93,3 +95,5 @@ The [Mac library experiment](../docs/evidence.md#mac-cpu-controls) ran separatel
 | [repeat-mac-b.jsonl](serving/repeat-mac-b.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328280) | 331 |
 | [repeat-windows-a.jsonl](serving/repeat-windows-a.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328292) | 331 |
 | [repeat-windows-b.jsonl](serving/repeat-windows-b.jsonl) | [88cb664d](https://github.com/nazeeh111/Reflow/commit/88cb664d8f86d93501c5c78d0428b0a3ed4e4f7e) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49242408989/job/151493328419) | 331 |
+| [codex-extract-a.jsonl](agent/codex-extract-a.jsonl) | [7290e0d2](https://github.com/nazeeh111/Reflow/commit/7290e0d2a264fdd74a29a44cdcdb15ce3c69f6c1) | [failure](https://github.com/nazeeh111/Reflow/actions/runs/49251538899/job/151522587451) | 27 |
+| [codex-extract-b.jsonl](agent/codex-extract-b.jsonl) | [7290e0d2](https://github.com/nazeeh111/Reflow/commit/7290e0d2a264fdd74a29a44cdcdb15ce3c69f6c1) | [success](https://github.com/nazeeh111/Reflow/actions/runs/49251543913/job/151522603566) | 27 |

@@ -1,0 +1,15 @@
+{
+  "job": 151507074871,
+  "run": 49246923735,
+  "revision": "b8cbc86a083a4ded2a5955d2cd0a0cccde864db5",
+  "conclusion": "failure",
+  "observation": "test failure before model work",
+  "emitted_ledger": false,
+  "lines": [
+    "FAIL: test_published_application_statistics (tests.test_application.RecordedApplication.test_published_application_statistics)",
+    "'structured-pilot.jsonl'",
+    "Ran 260 tests in 13.569s",
+    "FAILED (failures=1)",
+    "##[error]Process completed with exit code 1."
+  ]
+}

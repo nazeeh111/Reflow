@@ -265,3 +265,24 @@ class CodingTasks(unittest.TestCase):
                 self.assertEqual(phase["first_wire"],dict(pairs=8,same=8))
                 self.assertEqual(phase["all_wire"],dict(pairs=8,same=0))
                 self.assertEqual(phase["paired_95"],[0,0] if i==1 else None)
+
+
+class CommandEvidence(unittest.TestCase):
+    def test_literal_script_name_and_executable_must_match(self):
+        read,run,final,end=simulated(0,127)
+        def test_call(command):
+            call=json.loads(run)
+            call["item"]["command"]=command
+            data=transcript([read,json.dumps(call),final,end])
+            self.assertEqual(data["command_check"],"simple-argv-v2")
+            return code.correct(data)
+        for command in ("python3 -B check.py", "/bin/bash -lc 'cat limits.py && python3 -B ./check.py'",
+                        "ls; /usr/bin/python3 -B check.py", "cat limits.py\npython3 -B check.py"):
+            self.assertTrue(test_call(command),command)
+        for command in ("python3 -B check.py.bak","cat check.py # python3 -B check.py",
+                        "echo python3 -B check.py","python3 -B check.py x",
+                        "/bin/sh -c 'true # python3 -B check.py'","echo 'python3 -B check.py'",
+                        "exit 0; python3 -B check.py","python3 -B check.py || true","python3 -B check.py.txt"):
+            self.assertFalse(test_call(command),command)
+        self.assertFalse(code.saw_source(code.simple_commands("echo limits.py")))
+        self.assertFalse(code.saw_source(code.simple_commands("cat limits.py.bak")))

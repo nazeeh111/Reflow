@@ -14,18 +14,18 @@ def sample():
              worker_sha256="a"*64)
     final=f.final_request("a diagnosis")
     cfg=dict(f.PLAN,revision="0"*40,worker="a"*64)
-    output=dict(source=src,formatted=True,final_request=f.identity(final),diagnosis_sha256=src["actual_sha256"],
+    output=dict(source=src,source_s=42,formatted=True,final_request=f.identity(final),diagnosis_sha256=src["actual_sha256"],
                 responses_started=3,responses_completed=3,correct=True,
                 field_sha256={k:f.sha(v) for k,v in f.single.expected(answer).items()})
     reading=dict(rss_complete=True,sampler_error=None,max_rss_gap_s=.07,rss_samples=1000,
                  rss=10000000,host=dict(n=1200,p99=3))
     c=dict(status=200,inputs=45,outputs=24,queue_ms=2,elapsed_ms=750,hits=0)
     rows=[copy.deepcopy(dict(phase=phase,budget=budget,elapsed=50,reading=reading,result=output,
-                             calls=[c,c,dict(c,request=f.identity(final))],correct=True,eligible=True,credit=1))
+                             calls=[c,c,dict(c,request=f.identity(final),client_hash=f.identity(final),tools_hash=f.identity(None))],correct=True,eligible=True,credit=1))
           for phase,budget in f.code.BUDGET.items()]
     return [dict(configuration=cfg,id=f.identity(cfg)),dict(calibrated={"count":3}),
             dict(code_draw=0,seed=seed,input_sha256=f.identity(files)),dict(run="split",rows=rows,
-            initial_cache={"count":3}),dict(verified_end=True)]
+            initial_cache={"count":3},total_s=101,startup_s=5,failure=None),dict(verified_end=True)]
 
 
 class FinalTurn(unittest.TestCase):
@@ -77,3 +77,25 @@ class FinalTurn(unittest.TestCase):
             self.assertFalse(r["source_exact"])
             self.assertEqual(r["http"],[200]*4)
             self.assertEqual(r["credited"],1)
+
+    def test_reject_clock_contradictions_and_tool_bearing_format_requests(self):
+        for case in ("zero","short","cli","trial","tools","changed","empty"):
+            data=sample()
+            trial=data[3]
+            r=trial["rows"][0]
+            if case=="zero":
+                r["elapsed"]=0
+            if case=="short":
+                r["elapsed"]=42
+            if case=="cli":
+                r["result"]["source_s"]=.1
+            if case=="trial":
+                trial["failure"]="TimeoutError"
+            if case=="tools":
+                r["calls"][-1]["tools_hash"]=f.identity([{"type":"function"}])
+            if case=="changed":
+                r["calls"][-1]["client_hash"]="a"*64
+            if case=="empty":
+                r["result"]["source"]["actual_sha256"]=r["result"]["diagnosis_sha256"]=f.sha("")
+            with self.assertRaises(ValueError,msg=case):
+                f.review(data)

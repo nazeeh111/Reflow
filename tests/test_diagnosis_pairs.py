@@ -19,7 +19,7 @@ def fixture(start=12300):
         records[2+3*i].update(input_sha256=d.identity(files),seed=seed)
         for j,mode in enumerate(d.code.order(i,d.MODES)):
             trial=records[3+3*i+j]
-            trial["run"]=mode
+            trial.update(run=mode,total_s=11,startup_s=1)
             for r in trial["rows"]:
                 src=dict(r["result"],correct=False,worker_sha256="f"*64,input_sha256=d.identity(files),
                          expected_sha256=d.sha(answer),actual_sha256=d.sha("diagnosis"))
@@ -33,7 +33,7 @@ def fixture(start=12300):
                     r["calls"].append(dict(r["calls"][-1],tools_hash=d.identity(None),client_hash=body,
                                       before_instruction=body,request=body))
                     target=d.split.single.expected(answer)
-                    r["result"]=dict(source=src,correct=True,diagnosis_sha256=src["actual_sha256"],
+                    r["result"]=dict(source=src,source_s=2.5,correct=True,diagnosis_sha256=src["actual_sha256"],
                             responses_completed=3,responses_started=3,formatted=True,final_request=body,
                             field_sha256={k:d.sha(v) for k,v in target.items()},literal_sha256=d.sha(answer))
     return records
@@ -109,7 +109,7 @@ class PairedDiagnosis(unittest.TestCase):
         cold,warm=data[4]["rows"]
         cold.update(credit=0,correct=False,result=dict(error="TimeoutError",correct=False),calls=[])
         warm.update(credit=0,correct=False,
-            result=dict(source=warm["result"]["source"],formatted=False,correct=False,error="HTTPError"))
+            result=dict(source=warm["result"]["source"],source_s=2.5,formatted=False,correct=False,error="HTTPError"))
         warm["calls"][-1].update(status=400,outputs=0)
         result=d.review(data)
         self.assertFalse(result["passed"])
@@ -136,3 +136,60 @@ class PairedDiagnosis(unittest.TestCase):
             self.assertIs(choose("direct",first),d.code.exercise)
             self.assertIs(choose("split",first).keywords["frozen"],first)
             self.assertEqual(len(d.previous()),49)
+
+    def test_published_draws_preserve_all_failures_and_field_grades(self):
+        folder=Path(__file__).resolve().parents[1]/"evidence"/"agent"
+        ledgers=[d.read(folder/f"codex-extract-{label}.jsonl") for label in ("a","b")]
+        self.assertEqual(d.compare(ledgers),dict(unique=16,task_recommendation=False,serving_gain=False))
+        mistakes=[]
+        for n,(name,data) in enumerate(zip(("a","b"),ledgers)):
+            report=d.review(data)
+            self.assertEqual(report,d.strict_json((folder/f"codex-extract-{name}-summary.json").read_bytes()))
+            self.assertEqual(report["stable_kernel_copies"],16)
+            self.assertEqual(report["passed"],bool(n))
+            phases=report["phases"]
+            self.assertEqual([phases[p]["arms"]["split"]["credits"] for p in d.BUDGET],[[3,4],[8,8]][n])
+            for phase in phases.values():
+                self.assertEqual(phase["arms"]["direct"]["correct"],0)
+                self.assertEqual((phase["first"]["same"],phase["cli_wire"]["same"]),(8,0))
+                self.assertEqual(phase["lost_correct"],0)
+            calls=[q for trial in data for row in trial.get("rows",[]) for q in row["calls"]]
+            self.assertEqual(len(calls),[249,136][n])
+            self.assertEqual(sum(not q.get("outputs") for q in calls),[4,0][n])
+            self.assertEqual(sum(q.get("first_ms") is None for q in calls),[3,0][n])
+            self.assertTrue(all(q["status"]==200 for q in calls))
+            for i in range(d.code.ROUNDS):
+                seed=data[2+3*i]["seed"]
+                expected=d.split.single.expected(d.code.generate(i,seed)[-1])
+                [trial]=[t for t in data[3+3*i:5+3*i] if t["run"]=="split"]
+                for row in trial["rows"]:
+                    if row["correct"]:
+                        continue
+                    result=row["result"]
+                    if "field_sha256" in result:
+                        self.assertEqual([k for k,v in expected.items() if result["field_sha256"][k]!=d.sha(v)],
+                                         ["operator"])
+                        mistakes.append((n,i,expected["operator"]))
+                    else:
+                        self.assertEqual((n,i,row["phase"],result["source"]["exit"]),(0,6,"warm","timeout"))
+        self.assertEqual(len(mistakes),8)
+        self.assertEqual({(n,i) for n,i,_ in mistakes},{(0,i) for i in range(2,7)})
+        self.assertEqual(sum(op==">" for _,_,op in mistakes),3)
+
+    def test_published_pairs_cannot_pass_with_impossible_evidence(self):
+        path=Path(__file__).resolve().parents[1]/"evidence/agent/codex-extract-b.jsonl"
+        for case in ("worker","short","empty","final"):
+            data=d.read(path)
+            trial=data[4]
+            row=trial["rows"][0]
+            r=row["result"]
+            if case=="worker":
+                trial["failure"]="ValueError"
+            if case=="short":
+                row["elapsed"]=14.41
+            if case=="empty":
+                r["source"]["actual_sha256"]=r["diagnosis_sha256"]=d.sha("")
+            if case=="final":
+                row["calls"][-1]["tools_hash"]=d.identity(["x"])
+            with self.assertRaises(ValueError,msg=case):
+                d.review(data)

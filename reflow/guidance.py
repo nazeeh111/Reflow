@@ -59,20 +59,31 @@ def compare(plans, work: Workload, device):
     for plan in plans:
         choices.append({k:plan.get(k) for k in (
             "name","engine","sha256","license","fit","reasons","ram_needed","vram_needed","disk_needed",
-            "estimated_slot_limit","agent_observation","tool_observation","calibration")})
+            "estimated_slot_limit","worker_sha256","agent_observation","tool_observation","calibration")})
     matched = (device == "cpu" and work.context == 32768 and work.concurrency == 1 and work.prefill == 256)
-    # Before download, only historical evidence for a model and engine is
-    # available. Do not transfer it to another worker or a different workload.
-    candidate = next((p["name"] for p in plans if matched and p.get("fit") == "likely"
-                      and p.get("device") == device and p.get("workload") == asdict(work)
-                      and p.get("sha256") == TESTED and p.get("engine") == "magnitude"
-                      and p.get("worker_sha256", OBSERVED_WORKER) == OBSERVED_WORKER
-                      and p.get("agent_observation") == observation(TESTED)), None)
-    return dict(device=device, workload=plans[0]["workload"], models=choices,
-                codex_candidate=candidate,
-                basis=("Fits the memory estimate. Earlier Magnitude CPU file tasks had mixed results and the worker comparison had no exact code diagnoses."
-                       if candidate else "No applicable Codex sample for this worker, workload and capacity."),
-                limits="Historical Linux CPU samples used different checks. Your local worker can differ. No model ranking or serving gain is established.")
+    profile = next((p for p in plans if matched and p.get("fit")=="likely"
+                    and p.get("device")==device and p.get("workload")==asdict(work)
+                    and p.get("sha256")==TESTED and p.get("engine")=="magnitude"
+                    and p.get("agent_observation")==observation(TESTED)),None)
+    if profile is None:
+        status="not-applicable"
+        basis="No applicable Codex sample for this workload and capacity."
+    elif "worker_sha256" not in profile:
+        status="not-installed"
+        basis="Pre-installation suggestion based on a historical Linux CPU sample. The worker is absent."
+    elif not profile["worker_sha256"]:
+        status="unreadable"
+        basis="The installed worker could not be verified. Use the fit estimate separately."
+    elif profile["worker_sha256"]!=OBSERVED_WORKER:
+        status="different"
+        basis="The installed worker differs from the earlier Codex file trial. Use the fit estimate separately."
+    else:
+        status="matched"
+        basis="The installed worker matches the earlier Linux CPU file trial. Results were mixed."
+    return dict(device=device,workload=plans[0]["workload"],models=choices,
+                codex_candidate=profile["name"] if status in ("not-installed","matched") else None,
+                worker_check=status,basis=basis,
+                limits="The original worker comparison had no exact code diagnoses. No model ranking or serving gain is established.")
 
 
 # Only these two worker binaries were tested with this instruction.

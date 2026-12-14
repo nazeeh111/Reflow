@@ -184,6 +184,23 @@ def dispatch(a):
         if a.device == "cuda" and vram is None:
             vram = (gpu_info() or {}).get("free")
         plans = [describe(home, name, work, a.device, ram, vram) for name in CATALOG]
+        # Check an installed candidate, without starting a process or treating
+        # the digest of a historical CPU sample as the local executable.
+        for plan in plans:
+            sample=plan.get("agent_observation") or {}
+            if not sample.get("observed_worker_sha256") or a.device!="cpu":
+                continue
+            try:
+                binary=executable(plan["engine"])
+            except FileNotFoundError:
+                continue  # A source-only comparison can show pre-installation advice.
+            except OSError:
+                plan["worker_sha256"]=None
+            else:
+                try:
+                    plan["worker_sha256"]=digest(binary)
+                except OSError:
+                    plan["worker_sha256"]=None
         return emit(guidance.compare(plans, work, a.device))
     if a.cmd == "plan":
         return emit(describe(home, a.name, work, a.device,

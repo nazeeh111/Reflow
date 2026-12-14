@@ -24,6 +24,10 @@ if [ "$EXPERIMENT" = "sampling" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.sampling evidence/live/sampling.jsonl --home work/profile
 fi
+if [ "$EXPERIMENT" = "codex-project" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.project_check evidence/live/project.jsonl --home work/profile --codex work/codex/codex
+fi
 if [ "$EXPERIMENT" = "codex-extract" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.diagnosis_pairs evidence/live/code-tasks.jsonl --home work/profile --codex work/codex/codex

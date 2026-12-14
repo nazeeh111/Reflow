@@ -10,6 +10,7 @@ import platform
 import random
 import re
 import secrets
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -107,6 +108,41 @@ def prepare(root,index,seed):
     return identity(files)
 
 
+def simple_commands(text):
+    """Recognize complete argv groups without executing shell or agent output."""
+    if not isinstance(text,str) or len(text)>16384:
+        return []
+    try:
+        outer=shlex.split(text)
+        if len(outer)==3 and outer[1] in ("-c","-lc") and outer[0] in (
+                "sh","bash","zsh","/bin/sh","/bin/bash","/bin/zsh","/usr/bin/bash"):
+            text=outer[2]
+        # Reject comments, expansion, pipelines, redirections and compound
+        # grammar. Only simple sequential or all-success chains are evidence.
+        if any(c in text for c in "#$`|()<>\\") or re.search(r"(?<!&)&(?!&)",text):
+            return []
+        if "&&" in text and (";" in text or "\n" in text.strip()):
+            return []
+        pieces=re.split(r"&&|;|\n",text.strip())
+        groups=[shlex.split(p) for p in pieces if p.strip()]
+        if not groups or any(not g or g[0] in (
+                "if","then","fi","for","do","done","while","until","case","esac","exit","return","exec","!") for g in groups):
+            return []
+        return groups
+    except ValueError:
+        return []
+
+
+def saw_reproducer(groups):
+    return any(len(argv)==3 and argv[0] in ("python3","/usr/bin/python3","/usr/local/bin/python3")
+               and argv[1]=="-B" and argv[2] in ("check.py","./check.py") for argv in groups)
+
+
+def saw_source(groups):
+    return any(argv[0].split("/")[-1] in ("cat","sed","head","tail","rg","grep","nl","awk","bat")
+               and any(arg in ("limits.py","./limits.py") for arg in argv[1:]) for argv in groups)
+
+
 def observed_turn(transcript,index,seed):
     _,_,broken,expected,answer=generate(index,seed)
     final=""
@@ -128,11 +164,12 @@ def observed_turn(transcript,index,seed):
             cmd=item.get("command") or ""
             out=item.get("aggregated_output") or ""
             passed=type(item.get("exit_code")) is int and item["exit_code"]==0
-            read=bool("limits.py" in cmd and all(e in out for e in broken))
-            ran=bool(re.search(r"\bpython3\s+-B\s+(?:\./)?check\.py\b",cmd)
-                     and all(e in out.splitlines() for e in expected))
+            groups=simple_commands(cmd)
+            read=bool(saw_source(groups) and all(e in out for e in broken))
+            ran=bool(saw_reproducer(groups) and all(e in out.splitlines() for e in expected))
             observations.append(dict(ok=passed,read=read,reproduced=ran))
-    return answer,final,dict(commands=observations,final_after=final_after,turn_completed=completed)
+    return answer,final,dict(commands=observations,final_after=final_after,turn_completed=completed,
+                             command_check="simple-argv-v2")
 
 
 def evidence(transcript,index,seed):

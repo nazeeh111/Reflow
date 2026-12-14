@@ -35,6 +35,8 @@ On [16 unseen Python fixtures](code-tasks.md), the same 4B weights produced no e
 
 A [separate prompt trial](code-tasks.md#format-instructions-and-examples-on-a-fixed-worker) tested 16 new bugs on the same Reflow worker. With added format instructions and examples, 19 replies contained the full expected answer and one matched exactly. That answer missed its deadline. None of the 64 offers earned credit.
 
+On [another 16 modules](extraction.md), a separate JSON-only request returned 23 of 32 exact diagnoses by deadline. The paired direct answers scored zero. One job had three CLI timeouts and one invalid event transcript. The other had every call complete. This strategy failed the two-job rule and is absent from the default profile.
+
 ## Prompt quality with the worker fixed
 
 [Run](https://github.com/nazeeh111/Reflow/actions/runs/48964333735) · [Raw data](../evidence/agent/codex-check.jsonl) · [Summary](../evidence/agent/codex-check-summary.json)

@@ -65,6 +65,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-code` | `qwen35-4b` | Can the disconnected client [diagnose a boundary bug](../research/CODE.md) by reading code and running its reproducer? |
 | `codex-schema-pilot`, `codex-final-turn` | `qwen35-4b` | Can [Codex and structured answers](code-tasks.md#one-separate-formatting-request) work together on a known fixture? |
 | `codex-extract` | `qwen35-4b` | Does a [separate formatting request](../research/CODE.md#compare-direct-and-separately-formatted-answers-on-unseen-modules) improve exact on-time diagnosis under the same deadline? |
+| `codex-project` | `qwen35-4b` | Can the agent [run the actual planner](../research/CODE.md#a-read-only-task-on-reflows-actual-source) and return three exact byte counts? |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 | `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) on two mixed bursts per worker. |
 

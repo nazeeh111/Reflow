@@ -86,7 +86,8 @@ class Advice(unittest.TestCase):
                 self.assertIsNone(plan()["agent_observation"])
 
     @patch.dict(os.environ, {"REFLOW_BIN":""})
-    def test_exclude_unknown_different_or_oversized(self):
+    @patch("reflow.cli.executable",side_effect=FileNotFoundError)
+    def test_exclude_unknown_different_or_oversized(self,_missing):
         with tempfile.TemporaryDirectory() as d, patch("urllib.request.build_opener",side_effect=AssertionError):
             def choose(*args):
                 config = parser().parse_args(["--home",d,"compare",*args])
@@ -101,6 +102,36 @@ class Advice(unittest.TestCase):
             self.assertIsNone(choose("--device","cuda","--ram-mib","65536","--vram-mib","32768"))
             with patch("reflow.cli.available_ram",return_value=None), patch("reflow.plan.available_ram",return_value=None):
                 self.assertIsNone(choose())
+            self.assertFalse(list(Path(d).rglob("*.gguf")))
+
+    @patch.dict(os.environ, {"REFLOW_BIN":""})
+    def test_compare_verifies_present_executable_even_without_local_calibration(self):
+        from reflow.guidance import OBSERVED_WORKER
+        from reflow.models import digest
+        with tempfile.TemporaryDirectory() as d:
+            worker=Path(d)/"alternate"
+            worker.write_bytes(b"Only inspect my identity")
+            args=parser().parse_args(["--home",d,"compare","--ram-mib","16384"])
+            def check(status,suggestion):
+                with patch("sys.stdout",io.StringIO()) as output:
+                    dispatch(args)
+                    data=json.loads(output.getvalue())
+                self.assertEqual(data["worker_check"],status)
+                self.assertEqual(data["codex_candidate"],suggestion)
+                row=next(r for r in data["models"] if r["name"]=="qwen35-4b")
+                self.assertEqual(row["fit"],"likely")
+                self.assertEqual(row["agent_observation"]["observed_worker_sha256"],OBSERVED_WORKER)
+                return row["worker_sha256"]
+            with patch("reflow.cli.executable",return_value=worker):
+                self.assertEqual(check("different",None),digest(worker))
+                with patch("reflow.cli.digest",return_value=OBSERVED_WORKER):
+                    self.assertEqual(check("matched","qwen35-4b"),OBSERVED_WORKER)
+                with patch("reflow.cli.digest",side_effect=OSError):
+                    self.assertIsNone(check("unreadable",None))
+            with patch("reflow.cli.executable",side_effect=FileNotFoundError):
+                self.assertIsNone(check("not-installed","qwen35-4b"))
+            with patch("reflow.cli.executable",side_effect=PermissionError):
+                self.assertIsNone(check("unreadable",None))
             self.assertFalse(list(Path(d).rglob("*.gguf")))
 
     def test_mac_requires_full_tool_profile_and_measured_headroom(self):
@@ -222,3 +253,25 @@ class Advice(unittest.TestCase):
                           plan(model="qwen35-4b"),plan(device="cuda"),plan(threads=2),
                           plan(tuning_seconds=2),plan(queue_order="deadline")):
                 self.assertIsNone(other["tool_observation"])
+
+
+class WorkerPresence(unittest.TestCase):
+    @patch.dict(os.environ, {"REFLOW_BIN":""})
+    def test_bad_executable_cannot_be_treated_as_an_uninstalled_worker(self):
+        import reflow.engine as engine
+        with tempfile.TemporaryDirectory() as d, patch.object(engine,"__file__",str(Path(d)/"engine.py")):
+            root=Path(d)
+            args=parser().parse_args(["--home",str(root/"trial"),"compare","--ram-mib","16384"])
+            def check():
+                with patch("sys.stdout",io.StringIO()) as output:
+                    dispatch(args)
+                    advice=json.loads(output.getvalue())
+                self.assertIsNone(advice["codex_candidate"])
+                self.assertEqual(advice["worker_check"],"unreadable")
+            target=root/"bin"/("reflow-engine.exe" if os.name=="nt" else "reflow-engine")
+            target.mkdir(parents=True)
+            check()
+            if os.name!="nt":
+                target.rename(target.with_name("directory"))
+                target.symlink_to("no-such-file")
+                check()

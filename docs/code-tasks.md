@@ -157,7 +157,7 @@ The [first launch of the separate-turn diagnostic](https://github.com/nazeeh111/
 
 ## One separate formatting request
 
-Codex read the source and ran the reproducer on the known fixture in both phases. Neither direct answer matched the required text. Each additional tool-free Responses call, given only the quoted diagnosis, fixed instructions and the schema, returned all three exact values. No model answer was executed or used to change a test. These are **two observations on one development fixture**. They show that the two steps can run together on this system.
+Codex read the source and ran the reproducer on the known fixture in both phases. Neither direct answer matched the required text. Each additional tool-free Responses call, given only the quoted diagnosis, fixed instructions and the schema, returned all three exact values. No model answer was executed or used to change a test. These are **two observations on one development fixture**. The [two new jobs](extraction.md) tested this strategy on fresh modules and retained all failures. They show that the two steps can run together on this system.
 
 [Successful offline job](https://github.com/nazeeh111/Reflow/actions/runs/49248105370/job/151511047856) · [Protocol](../research/CODE.md#separate-final-turn-on-the-same-development-fixture) · [Ledger](../evidence/agent/codex-separate-turn.jsonl) · [Summary](../evidence/agent/codex-separate-turn-summary.json)
 
@@ -171,3 +171,5 @@ The four-vCPU AMD EPYC 9V45 host took 70.18 seconds for shared kernel preparatio
 ```sh
 python3 -m research.final_turn evidence/agent/codex-separate-turn.jsonl
 ```
+
+See the [retained setup failure](../evidence/qualification/codex-pilot-setup.json) and the [command evidence limit](review.md#disconnected-diagnosis-and-local-planning). The historical task logs store flags derived from command text and observed output. New runs check the executable and complete argument group before accepting a reproducer. This change cannot be applied retroactively to unretained transcripts.

@@ -58,6 +58,22 @@ def verify_app(app, test_dir, *, native=False):
                             capture_output=True, text=True, cwd=test_dir)
     estimate = json.loads(result.stdout)
     check(estimate["kv"] == 1879048192 and estimate["fit"] == "likely", "unexpected packaged fit")
+    result = subprocess.run([sys.executable,"-I","-B",str(app/"start.py"),"--home",str(test_dir/"profile"),
+                             "compare","--ram-mib","16384"],check=True,capture_output=True,
+                            text=True,cwd=test_dir,env={k:v for k,v in os.environ.items() if k!="REFLOW_BIN"})
+    comparison=json.loads(result.stdout)
+    row=next(r for r in comparison["models"] if r["name"]=="qwen35-4b")
+    if native:
+        local=json.loads((app/"reflow/bin/magnitude.json").read_bytes())["sha256"]
+        matches=local==row["agent_observation"]["observed_worker_sha256"]
+        check(row["worker_sha256"]==local and
+              comparison["worker_check"]==("matched" if matches else "different") and
+              comparison["codex_candidate"]==("qwen35-4b" if matches else None),
+              "worker and recommendation disagree")
+    else:
+        check(comparison["worker_check"]=="not-installed" and row["worker_sha256"] is None,
+              "pre-installation advice is not labeled")
+    print("  packaged recommendation verified",comparison["worker_check"])
     help_text = subprocess.run([sys.executable, "-I", "-B", str(app / "start.py"), "check", "--help"],
                                check=True, capture_output=True, text=True, cwd=test_dir)
     check("reflow check" in help_text.stdout, "installed API check unavailable")

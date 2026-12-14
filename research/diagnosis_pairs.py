@@ -184,6 +184,7 @@ def review(records):
             trial=records[3+3*i+j]
             require(trial["run"]==mode and trial["index"]==i and trial["initial_cache"]==cache and
                     [r["phase"] for r in trial["rows"]]==list(BUDGET),"unmatched arm order, inputs or phases")
+            split.check_trial(trial)
             stable+=trial["final_cache"]==cache
             for r in trial["rows"]:
                 check_attempt(mode,r,trial,answer,inputs,cfg["binaries"][mode])

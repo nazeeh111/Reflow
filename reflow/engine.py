@@ -19,8 +19,14 @@ def executable(engine, directory=None):
     root = Path(directory).expanduser() if directory else Path(__file__).resolve().parent / "bin"
     name = {"magnitude": "reflow-engine", "llama": "llama-server"}[engine]
     path = root / (name + (".exe" if os.name == "nt" else ""))
+    try:
+        path.lstat()
+    except FileNotFoundError as exc:
+        if root.is_symlink():
+            raise OSError("worker directory is unavailable") from exc
+        raise FileNotFoundError(f"{path.name} missing. Build workers and set REFLOW_BIN to the trusted bin directory.") from exc
     if not path.is_file():
-        raise FileNotFoundError(f"{path.name} missing. Build workers and set REFLOW_BIN to the trusted bin directory.")
+        raise OSError(f"{path.name} is not a usable worker file")
     return path.resolve(strict=True)
 
 

@@ -6,6 +6,7 @@ import asyncio
 from contextlib import closing
 from functools import partial
 import json
+import math
 import os
 from pathlib import Path
 import time
@@ -125,6 +126,44 @@ def experiment(home,binary,path):
                   digest(BINS[-1])==worker and Library(home).load(MODEL)["sha256"]==WEIGHTS))
 
 
+def check_trial(trial):
+    """Bind the clock to the worker launch, real CLI calls and separate request."""
+    def duration(t):
+        return type(t) in (int,float) and math.isfinite(t) and t>0
+    rows=trial["rows"]
+    require(duration(trial["total_s"]) and (not trial["failure"] or
+            all(not r["correct"] and not r["credit"] for r in rows)),"attempt reported a worker failure")
+    observed=0.
+    for row in rows:
+        result=row["result"]
+        t=row["elapsed"]
+        calls=row["calls"]
+        if t is None:
+            require(trial["failure"] and not calls and not row["credit"],"missing task time")
+            continue
+        launch=trial["startup_s"] if row["phase"]=="cold" else 0.
+        require(duration(t) and (row["phase"]!="cold" or duration(launch))
+                and all(duration(c["elapsed_ms"]) for c in calls),"invalid task clock")
+        observed+=t
+        # Responses calls are serialized in this single-slot experiment.
+        spent=sum(c["elapsed_ms"] for c in calls)/1000
+        require(t+.001>=launch+spent,"task shorter than its calls and launch")
+        if "source" in result:
+            source=result["source_s"]
+            require(duration(source) and launch+source<=t+.001,"inconsistent CLI clock")
+            if "final_request" in result:
+                fingerprint=result["diagnosis_sha256"]
+                require(fingerprint==result["source"]["actual_sha256"] and fingerprint!=sha(""),
+                        "empty or changed diagnosis")
+                if "error" not in result:
+                    require(calls and calls[-1]["request"]==calls[-1]["client_hash"]==result["final_request"]
+                            and calls[-1]["tools_hash"]==identity(None),"unexpected final request")
+                    fmt=calls[-1]["elapsed_ms"]/1000
+                    require(launch+source+fmt<=t+.001 and source+.001>=spent-fmt,
+                            "inconsistent formatting clock")
+    require(observed<=trial["total_s"]+.001,"phase times exceed worker lifetime")
+
+
 def review(data):
     require(len(data)==5 and data[-1]=={"verified_end":True},"missing observations")
     cfg=data[0]["configuration"]
@@ -133,6 +172,7 @@ def review(data):
     target=single.expected(answer)
     require(data[2]==dict(code_draw=0,seed=single.PILOT,input_sha256=identity(files)),"wrong fixture")
     trial=data[3]
+    check_trial(trial)
     require(trial["run"]=="split" and trial["initial_cache"]==data[1]["calibrated"]
             and len(trial["rows"])==2,"incomplete phases")
     rows=[]
