@@ -6,6 +6,7 @@ import io
 import json
 import math
 import os
+import select
 from pathlib import Path
 import platform
 import re
@@ -30,7 +31,7 @@ PROMPTS = {
 }
 SPEC = dict(backend="llama", device="cpu", transport="handlers", model=MODEL, weights=native.MODEL,
             context=4096, slots=2, prefill=512, threads=[1, 4], seconds=90, wake_ms=50,
-            child_bytes=2 << 30, rounds=3, requests=45, interruptions=9, reference_processes=18)
+            child_bytes=2 << 30, first_byte_wait_s=900, shutdown_s=120, rounds=3, requests=45, interruptions=9, reference_processes=18)
 PATH = list(PATHS)
 
 
@@ -171,6 +172,18 @@ def observe(events, live):
     return dict(complete=complete, overlap=complete and observed, reused=complete and reused)
 
 
+class SlotStream(native.Stream):
+    """Allow slow launch and token production. Task time still runs throughout."""
+    def read(self, n=None):
+        need = b"\n" not in self.pending if n is None else len(self.pending)<n
+        if need:
+            ready, _, _ = select.select([self.proc.stdout], [], [], SPEC["first_byte_wait_s"])
+            if not ready:
+                raise TimeoutError("no response from slot reader")
+        # Retain the original bound for finishing a frame after its first bytes.
+        return super().read(n)
+
+
 def exercise(home, info, probe, options, case):
     import resource
     with tempfile.NamedTemporaryFile(dir=home, mode="w", encoding="ascii") as key, tempfile.TemporaryFile(dir=home) as log:
@@ -183,12 +196,12 @@ def exercise(home, info, probe, options, case):
             with subprocess.Popen(cmd, cwd=home, env=env, bufsize=0, stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=log) as proc:
                 try:
-                    pipe = native.Stream(proc)
+                    pipe = SlotStream(proc)
                     require(pipe.read() == b"READY\n", "failed to start")
                     ready = time.monotonic() - start
                     answers = turn(pipe, case, start)
                     proc.stdin.close()
-                    require(proc.wait(timeout=45) == 0, "unclean native shutdown")
+                    require(proc.wait(timeout=SPEC["shutdown_s"]) == 0, "unclean native shutdown")
                 finally:
                     if proc.poll() is None:
                         proc.kill()

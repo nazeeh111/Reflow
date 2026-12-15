@@ -42,6 +42,26 @@ def example():
 
 
 class LiveSlots(unittest.TestCase):
+    def test_allow_observation_after_deadline_without_changing_credit(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from pathlib import Path
+        ledger=Path(__file__).resolve().parents[1]/"evidence/mac/native/live-slots-startup.jsonl"
+        self.assertEqual(live.file_hash(ledger),"50b3e075f4d658e80e21da1a3c1650857757d2ea019626f35bd69289f5d71cb3")
+        header,stop=map(live.strict_json,ledger.read_bytes().splitlines())
+        self.assertEqual(stop,dict(exception="TimeoutError",stopped=0,unscored=45))
+        self.assertEqual(header["configuration"]["seconds"],live.SPEC["seconds"])
+        self.assertEqual(live.SPEC["seconds"],90)
+        pipe=live.SlotStream(SimpleNamespace(stdout=1))
+        with patch.object(live.select,"select",return_value=([],[],[])) as wait:
+            with self.assertRaises(TimeoutError):
+                pipe.read()
+            wait.assert_called_once_with([1],[],[],900)
+            pipe.pending.extend(b"READY\nXYZ")
+            self.assertEqual(pipe.read(),b"READY\n")
+            self.assertEqual(pipe.read(3),b"XYZ")
+            self.assertEqual(wait.call_count,1)
+
     def test_log_requires_both_active_slots_and_cancelled_slot_reused(self):
         log = [b"1.02 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0",
                b"1.12 I slot launch_slot_: id  1 | task 11 | processing task, is_child = 0",

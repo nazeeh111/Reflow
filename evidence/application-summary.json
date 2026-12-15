@@ -2987,5 +2987,58 @@
       }
     },
     "gain_claim": false
+  },
+  "release-check-a.jsonl": {
+    "host": "Intel(R) Xeon(R) 6975P-C",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 1,
+    "failures": [],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 17.37781492099998,
+      "p95": 17.37781492099998,
+      "p99": 17.37781492099998,
+      "min": 17.37781492099998,
+      "max": 17.37781492099998
+    }
+  },
+  "release-check-b.jsonl": {
+    "host": "AMD EPYC 9V45 96-Core Processor",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 1,
+    "failures": [],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 24.665943893999952,
+      "p95": 24.665943893999952,
+      "p99": 24.665943893999952,
+      "min": 24.665943893999952,
+      "max": 24.665943893999952
+    }
+  },
+  "release-check-c.jsonl": {
+    "host": "Intel(R) Xeon(R) 6975P-C",
+    "model": "qwen35-4b",
+    "checks": 12,
+    "passed_checks": 12,
+    "agent_tasks": 1,
+    "correct": 0,
+    "failures": [
+      "disconnected-codex"
+    ],
+    "elapsed_s": {
+      "n": 1,
+      "p50": 69.25865788499999,
+      "p95": 69.25865788499999,
+      "p99": 69.25865788499999,
+      "min": 69.25865788499999,
+      "max": 69.25865788499999
+    }
   }
 }

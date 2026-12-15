@@ -18,3 +18,9 @@ python3 -m research.live_slots work/live.jsonl --home work/profile --probe work/
 python3 -m research.live_slots work/live.jsonl
 python3 -m unittest tests.test_live_slots
 ```
+
+## Retain the startup failure
+
+The [first attempt](../evidence/mac/native/live-slots-startup.jsonl) at [2af617d](https://github.com/nazeeh111/Reflow/commit/2af617d406b611ac8c9a3b6e233419dd76a5708c) stopped before the first ready message. The 180-second pipe timeout expired. None of the 45 operations could be verified. In a separate 36-launch handler check on this machine, one launch took 170 seconds.
+
+Keep that attempt. For one follow-up at the same settings, wait up to 900 seconds for a frame to begin, then apply the existing 180-second frame reader. Permit 120 seconds for process shutdown. These are observation limits under high host load. Every productive response still has a 90-second budget. Keep the same request order, grading, memory checks and worker hash. A failure or a slow start must remain in the results.

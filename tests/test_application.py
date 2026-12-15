@@ -79,7 +79,12 @@ class RecordedApplication(unittest.TestCase):
     def test_published_application_statistics(self):
         directory = Path(__file__).resolve().parents[1] / "evidence"
         summary = json.loads((directory / "application-summary.json").read_bytes())
-        paths = [p for p in (directory / "agent").glob("*.jsonl") if not p.name.startswith("codex-")]
+        index = json.loads((directory / "runs.json").read_bytes())
+        # Planner and paired experiments have their own graders. Use the
+        # original artifact type so file names cannot silently select one.
+        agents = {p.relative_to(directory).as_posix() for p in (directory / "agent").glob("*.jsonl")}
+        self.assertEqual(agents, {name for name in index if name.startswith("agent/")})
+        paths = [directory/name for name in agents if index[name]["artifact"] == "observations.jsonl"]
         for stem in ("product-","admission-"):
             paths.extend((directory / "serving").glob(stem+"*.jsonl"))
         self.assertEqual(set(summary),{p.name for p in paths})
