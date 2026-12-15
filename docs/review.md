@@ -303,3 +303,13 @@ Two fresh AI reviews used independent, fixed copies of the requirements, source 
 | --- | --- | --- |
 | Planner design | `6cb0c179773792cf273cf8819a2c027c16b3f280a14eeb22104ba7ec85cdfd4e` | `6e80d81d3b7ca1471f79c63e41498bf5f61b81e119e62bca57f722ec79603fab` |
 | Apple slot and reuse records | `9838319d42e17388cc8022da6dd1f9f5726ed5a1644894734ece09b6c613ab07` | `2a7420d1d249fa2cc6b579287f32a0779d166293af81cc95f9a7b4570c38a438` |
+
+## Recorded planner results with explicit decoding
+
+A fresh AI review of the [two registered runs](planner-greedy.md) independently reconstructed the question draw, job identities, 72 task outcomes and 144 Responses observations. The reviewer confirmed the primary score and found that all five extra credits had a one-token difference in the second input. A separate check charged time between submissions to the preceding task. That convention reduces the five gains to four and moves the exhaustive lower bound to zero. The recorded decision and 256-token default remain unchanged.
+
+The [additional checks](../tests/test_planner_study.py) reproduce the differences and the clock sensitivity. The review used the public observations and source. It had no private transcripts, per-token logits, competitor measurements or GPU results.
+
+| Review | Initial packet | Resolved packet |
+| --- | --- | --- |
+| Explicit decoding results | `c7620ead749ba0ce25deb214d366b1cb7894e92437a6c8d0d2bbc79eeb08b4b5` | `2eac5e1c17c8f232e77f536d16801c92b53354ef811c2c337455894435ed1348` |

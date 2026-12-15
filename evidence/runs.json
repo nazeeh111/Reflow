@@ -125,6 +125,24 @@
     "outcome": "success",
     "artifact": "code-tasks.jsonl"
   },
+  "agent/codex-greedy-a.jsonl": {
+    "artifact": "codex-greedy.jsonl",
+    "job": 152333002231,
+    "outcome": "success",
+    "records": 65,
+    "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+    "run": 49483639787,
+    "sha256": "4cb76ce1a5d850a93730c510145c1b369162c944bdbcdc013655dadaf8b9f170"
+  },
+  "agent/codex-greedy-b.jsonl": {
+    "artifact": "codex-greedy.jsonl",
+    "job": 152333064041,
+    "outcome": "success",
+    "records": 65,
+    "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+    "run": 49483658694,
+    "sha256": "613d7432f0769cac32055d2cc208a1c88cf8b21b669c704bb64370c89e2d6bc8"
+  },
   "agent/codex-pairs.jsonl": {
     "sha256": "04c71cf589f00aba5e130bee759c04ad78d5c7cd294903b7d84e43e8abe35303",
     "records": 27,

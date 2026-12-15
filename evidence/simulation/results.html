@@ -2527,6 +2527,84 @@ code{font-size:12px}
 </tbody></table>
 <p class="sub">The two panels did not clear every comparison rule. The requested greedy condition was unverified. The client omits the sampling settings and the worker defaults to sampling. The sole gain on B came from a changed final answer. Both calls were on time. The prefill default remains 256.</p>
 </details>
+<details><summary>What changed when the planner used explicit sampling settings?</summary>
+<p class="sub">A separate pair of Linux CPU jobs gave both prefill limits the same 18 new planner questions on each host. A temporary benchmark gateway set temperature 0, top-p 1, seed 11 and a cap of 512 tokens. It required matching worker echoes for all three fields the worker returns. The seed is visible in the forwarded request only.</p>
+<table aria-label="Planner tasks with explicit sampling"><thead><tr>
+<th scope="col">Job · Step</th>
+<th scope="col">Correct / 18</th>
+<th scope="col">Eligible / 18</th>
+<th scope="col">First / 6</th>
+<th scope="col">Warm / 12</th>
+<th scope="col">Timely / 18</th>
+<th scope="col">Late</th>
+<th scope="col">Valid calls / seen</th>
+</tr></thead><tbody>
+<tr><th scope="row">A · 256</th>
+<td data-label="Correct / 18">18</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">6</td>
+<td data-label="Warm / 12">12</td>
+<td data-label="Timely / 18">18</td>
+<td data-label="Late">0</td>
+<td data-label="Valid calls / seen">36 / 36</td>
+</tr>
+<tr><th scope="row">A · 512</th>
+<td data-label="Correct / 18">18</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">6</td>
+<td data-label="Warm / 12">12</td>
+<td data-label="Timely / 18">18</td>
+<td data-label="Late">0</td>
+<td data-label="Valid calls / seen">36 / 36</td>
+</tr>
+<tr><th scope="row">B · 256</th>
+<td data-label="Correct / 18">18</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">6</td>
+<td data-label="Warm / 12">5</td>
+<td data-label="Timely / 18">11</td>
+<td data-label="Late">7</td>
+<td data-label="Valid calls / seen">36 / 36</td>
+</tr>
+<tr><th scope="row">B · 512</th>
+<td data-label="Correct / 18">18</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">6</td>
+<td data-label="Warm / 12">10</td>
+<td data-label="Timely / 18">16</td>
+<td data-label="Late">2</td>
+<td data-label="Valid calls / seen">36 / 36</td>
+</tr>
+</tbody></table>
+<p class="sub">Correct uses the real shell result and exact final text. Eligibility also requires timing, memory and prompt checks. Timely counts correct eligible answers under the 90 s first and 60 s warm limits. A valid call had matching control and usage evidence. A task can fail even if all its calls are valid.</p>
+<table aria-label="Paired planner inputs and worker usage"><thead><tr>
+<th scope="col">Job</th>
+<th scope="col">Original input</th>
+<th scope="col">Paired input + tools</th>
+<th scope="col">First body</th>
+<th scope="col">First usage</th>
+<th scope="col">All bodies</th>
+<th scope="col">All usage</th>
+</tr></thead><tbody>
+<tr><th scope="row">A</th>
+<td data-label="Original input">0</td>
+<td data-label="Paired input + tools">18</td>
+<td data-label="First body">18</td>
+<td data-label="First usage">18</td>
+<td data-label="All bodies">0</td>
+<td data-label="All usage">8</td>
+</tr>
+<tr><th scope="row">B</th>
+<td data-label="Original input">0</td>
+<td data-label="Paired input + tools">18</td>
+<td data-label="First body">18</td>
+<td data-label="First usage">18</td>
+<td data-label="All bodies">0</td>
+<td data-label="All usage">5</td>
+</tr>
+</tbody></table>
+<p class="sub">Each match column counts pairs out of 18 within one host. The first body includes the same tool-free prompt. Later bodies keep live tool calls and results. First usage compares input and cached tokens. All usage also compares output counts for each turn. Differences in call IDs can change request digests. On AMD all five additional credits had a one-token difference on the second input. The first delta arrived sooner at 512 on all 36 pairs, but that change alone would have moved only two of the five gains across the deadline. This is a comparison of two application settings.</p>
+</details>
 <h2>Two or four active requests</h2>
 <p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
 <table aria-label="Recorded CPU warm bursts"><thead><tr>

@@ -1,0 +1,421 @@
+{
+  "assignments": {
+    "a": 49483639787,
+    "b": 49483658694
+  },
+  "both_passed": false,
+  "default_change": false,
+  "gpu_measured": false,
+  "offers": 72,
+  "panels": [
+    {
+      "cache_unchanged": true,
+      "calibration_s": 302.9688974469999,
+      "default_change": false,
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "gained": 0,
+      "gpu_measured": false,
+      "hardware": "Intel(R) Xeon(R) 6975P-C",
+      "lost": 0,
+      "lost_correct": 0,
+      "metrics": {
+        "256": {
+          "cancelled": 0,
+          "completed": 18,
+          "completed_per_s": 0.035117277096705965,
+          "correct": 18,
+          "credit": 18,
+          "credited_per_s": 0.035117277096705965,
+          "eligible": 18,
+          "first": 6,
+          "late": 0,
+          "launch_s": {
+            "max": 11.320824689999881,
+            "min": 11.30512588900001,
+            "n": 6,
+            "p50": 11.309214427000029,
+            "p95": 11.320824689999881,
+            "p99": 11.320824689999881
+          },
+          "offers_per_s": 0.035117277096705965,
+          "peak_rss": 5105086464,
+          "rejected": 0,
+          "responses_completed": 36,
+          "responses_started": 36,
+          "task_s": {
+            "max": 27.20394271400005,
+            "min": 19.953993439999977,
+            "n": 18,
+            "p50": 26.0837699839999,
+            "p95": 27.20394271400005,
+            "p99": 27.20394271400005
+          },
+          "wake_ms": 3.7083390000134386,
+          "wall_s": 512.568213943,
+          "warm": 12,
+          "with_launch": 18
+        },
+        "512": {
+          "cancelled": 0,
+          "completed": 18,
+          "completed_per_s": 0.03754422969054614,
+          "correct": 18,
+          "credit": 18,
+          "credited_per_s": 0.03754422969054614,
+          "eligible": 18,
+          "first": 6,
+          "late": 0,
+          "launch_s": {
+            "max": 11.339017967000018,
+            "min": 11.308171775999995,
+            "n": 6,
+            "p50": 11.313658809999993,
+            "p95": 11.339017967000018,
+            "p99": 11.339017967000018
+          },
+          "offers_per_s": 0.03754422969054614,
+          "peak_rss": 5115588608,
+          "rejected": 0,
+          "responses_completed": 36,
+          "responses_started": 36,
+          "task_s": {
+            "max": 24.5962270670002,
+            "min": 18.845071703999906,
+            "n": 18,
+            "p50": 24.134618605000014,
+            "p95": 24.5962270670002,
+            "p99": 24.5962270670002
+          },
+          "wake_ms": 3.7781320000931373,
+          "wall_s": 479.4345269130001,
+          "warm": 12,
+          "with_launch": 18
+        }
+      },
+      "offers": 36,
+      "paired_95": [
+        0,
+        0
+      ],
+      "paired_97_5": [
+        0.0,
+        0.0
+      ],
+      "panel": "a",
+      "qualified": false,
+      "reference_match": true,
+      "serving_gain": false,
+      "stream": {
+        "matched_tasks": {
+          "all_usage": 8,
+          "all_wires": 0,
+          "first_client_inputs": 0,
+          "first_inputs": 18,
+          "first_usage": 18,
+          "first_wires": 18
+        },
+        "settings": {
+          "256": {
+            "cached_tokens": 31448,
+            "calls": 36,
+            "first_ms": {
+              "max": 12263.34924899993,
+              "min": 5187.111538999943,
+              "n": 36,
+              "p50": 5821.769562999975,
+              "p95": 11886.690013000021,
+              "p99": 12263.34924899993
+            },
+            "input_tokens": 64220,
+            "max_gap_ms": {
+              "max": 769.2483160001302,
+              "min": 128.3678700000337,
+              "n": 36,
+              "p50": 152.24104399999305,
+              "p95": 767.2923980001087,
+              "p99": 769.2483160001302
+            },
+            "omitted_by_client": 36,
+            "output_tokens": 1397,
+            "output_tokens_per_s": 2.725490894672124,
+            "queue_ms": {
+              "max": 1.304,
+              "min": 0.6,
+              "n": 36,
+              "p50": 0.723,
+              "p95": 1.203,
+              "p99": 1.304
+            },
+            "terminal_ms": {
+              "max": 19780.588024999815,
+              "min": 6828.013392000003,
+              "n": 36,
+              "p50": 7140.117072000066,
+              "p95": 19327.401539999984,
+              "p99": 19780.588024999815
+            },
+            "verified_calls": 36,
+            "verified_tasks": 18
+          },
+          "512": {
+            "cached_tokens": 31448,
+            "calls": 36,
+            "first_ms": {
+              "max": 10073.23017100009,
+              "min": 4555.476854000062,
+              "n": 36,
+              "p50": 5279.674372000045,
+              "p95": 10057.448125000064,
+              "p99": 10073.23017100009
+            },
+            "input_tokens": 64220,
+            "max_gap_ms": {
+              "max": 786.2842249999176,
+              "min": 131.7400530001578,
+              "n": 36,
+              "p50": 152.77752899987718,
+              "p95": 786.2264569999979,
+              "p99": 786.2842249999176
+            },
+            "omitted_by_client": 36,
+            "output_tokens": 1397,
+            "output_tokens_per_s": 2.9138493820940528,
+            "queue_ms": {
+              "max": 1.202,
+              "min": 0.611,
+              "n": 36,
+              "p50": 0.72,
+              "p95": 1.113,
+              "p99": 1.202
+            },
+            "terminal_ms": {
+              "max": 17604.26353000014,
+              "min": 6291.155505000006,
+              "n": 36,
+              "p50": 6704.641548999916,
+              "p95": 17602.618356999985,
+              "p99": 17604.26353000014
+            },
+            "verified_calls": 36,
+            "verified_tasks": 18
+          }
+        }
+      },
+      "tuning_payback": null
+    },
+    {
+      "cache_unchanged": true,
+      "calibration_s": 407.634484389,
+      "default_change": false,
+      "delta": [
+        0,
+        1,
+        1,
+        2,
+        1,
+        0
+      ],
+      "gained": 5,
+      "gpu_measured": false,
+      "hardware": "AMD EPYC 9V74 80-Core Processor",
+      "lost": 0,
+      "lost_correct": 0,
+      "metrics": {
+        "256": {
+          "cancelled": 0,
+          "completed": 18,
+          "completed_per_s": 0.016330229865652374,
+          "correct": 18,
+          "credit": 11,
+          "credited_per_s": 0.009979584917898673,
+          "eligible": 18,
+          "first": 6,
+          "late": 7,
+          "launch_s": {
+            "max": 16.52392526099993,
+            "min": 14.501618839000002,
+            "n": 6,
+            "p50": 14.775421468999866,
+            "p95": 16.52392526099993,
+            "p99": 16.52392526099993
+          },
+          "offers_per_s": 0.016330229865652374,
+          "peak_rss": 5103321088,
+          "rejected": 0,
+          "responses_completed": 36,
+          "responses_started": 36,
+          "task_s": {
+            "max": 62.699358210000355,
+            "min": 40.61543759999995,
+            "n": 18,
+            "p50": 61.617925455999966,
+            "p95": 62.699358210000355,
+            "p99": 62.699358210000355
+          },
+          "wake_ms": 2.6653570000689797,
+          "wall_s": 1102.2502529409999,
+          "warm": 5,
+          "with_launch": 11
+        },
+        "512": {
+          "cancelled": 0,
+          "completed": 18,
+          "completed_per_s": 0.016920162998382834,
+          "correct": 18,
+          "credit": 16,
+          "credited_per_s": 0.01504014488745141,
+          "eligible": 18,
+          "first": 6,
+          "late": 2,
+          "launch_s": {
+            "max": 15.787527861999934,
+            "min": 14.498690010000246,
+            "n": 6,
+            "p50": 14.745289866000007,
+            "p95": 15.787527861999934,
+            "p99": 15.787527861999934
+          },
+          "offers_per_s": 0.016920162998382834,
+          "peak_rss": 5120700416,
+          "rejected": 0,
+          "responses_completed": 36,
+          "responses_started": 36,
+          "task_s": {
+            "max": 60.43982954100011,
+            "min": 39.23081201800005,
+            "n": 18,
+            "p50": 59.06391147000022,
+            "p95": 60.43982954100011,
+            "p99": 60.43982954100011
+          },
+          "wake_ms": 2.5897320001604385,
+          "wall_s": 1063.819538956,
+          "warm": 10,
+          "with_launch": 16
+        }
+      },
+      "offers": 36,
+      "paired_95": [
+        0.3333333333333333,
+        1.3333333333333333
+      ],
+      "paired_97_5": [
+        0.16666666666666666,
+        1.5
+      ],
+      "panel": "b",
+      "qualified": false,
+      "reference_match": true,
+      "serving_gain": false,
+      "stream": {
+        "matched_tasks": {
+          "all_usage": 5,
+          "all_wires": 0,
+          "first_client_inputs": 0,
+          "first_inputs": 18,
+          "first_usage": 18,
+          "first_wires": 18
+        },
+        "settings": {
+          "256": {
+            "cached_tokens": 31484,
+            "calls": 36,
+            "first_ms": {
+              "max": 34972.69957900017,
+              "min": 13243.99062800012,
+              "n": 36,
+              "p50": 16328.995298999871,
+              "p95": 34730.09992900006,
+              "p99": 34972.69957900017
+            },
+            "input_tokens": 64288,
+            "max_gap_ms": {
+              "max": 980.6066080000164,
+              "min": 176.6089959999117,
+              "n": 36,
+              "p50": 235.35790100004306,
+              "p95": 957.6753090000238,
+              "p99": 980.6066080000164
+            },
+            "omitted_by_client": 36,
+            "output_tokens": 1397,
+            "output_tokens_per_s": 1.2674072845731315,
+            "queue_ms": {
+              "max": 1.436,
+              "min": 0.659,
+              "n": 36,
+              "p50": 0.75,
+              "p95": 1.392,
+              "p99": 1.436
+            },
+            "terminal_ms": {
+              "max": 44356.30979300004,
+              "min": 17520.42685099991,
+              "n": 36,
+              "p50": 18019.807240999853,
+              "p95": 44015.89852500001,
+              "p99": 44356.30979300004
+            },
+            "verified_calls": 36,
+            "verified_tasks": 18
+          },
+          "512": {
+            "cached_tokens": 31484,
+            "calls": 36,
+            "first_ms": {
+              "max": 33490.97363199962,
+              "min": 12554.53952500011,
+              "n": 36,
+              "p50": 15801.348306000136,
+              "p95": 33058.950504000226,
+              "p99": 33490.97363199962
+            },
+            "input_tokens": 64283,
+            "max_gap_ms": {
+              "max": 963.9495710000574,
+              "min": 169.3514819999109,
+              "n": 36,
+              "p50": 210.0227469998099,
+              "p95": 963.7562670000079,
+              "p99": 963.9495710000574
+            },
+            "omitted_by_client": 36,
+            "output_tokens": 1397,
+            "output_tokens_per_s": 1.313192650485601,
+            "queue_ms": {
+              "max": 1.478,
+              "min": 0.653,
+              "n": 36,
+              "p50": 0.773,
+              "p95": 1.25,
+              "p99": 1.478
+            },
+            "terminal_ms": {
+              "max": 42893.5280669998,
+              "min": 16908.027394000328,
+              "n": 36,
+              "p50": 17631.331703999876,
+              "p95": 42388.30867100023,
+              "p99": 42893.5280669998
+            },
+            "verified_calls": 36,
+            "verified_tasks": 18
+          }
+        }
+      },
+      "tuning_payback": null
+    }
+  ],
+  "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+  "same_inventory": false,
+  "same_reference": true,
+  "serving_gain": false,
+  "tuning_payback": null
+}

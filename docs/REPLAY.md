@@ -20,7 +20,10 @@ python3 -m research.live_slots evidence/mac/native/live-slots.jsonl
 python3 -m unittest tests.test_live_slots tests.test_route_cache
 python3 -m research.agent_steps evidence/agent/codex-steps-a.jsonl
 python3 -m research.agent_steps evidence/agent/codex-steps-b.jsonl
-python3 -m unittest tests.test_planner_study tests.test_agent_steps
+python3 -m research.agent_steps evidence/agent/codex-greedy-a.jsonl
+python3 -m research.agent_steps evidence/agent/codex-greedy-b.jsonl
+python3 -m research.planner_parts
+python3 -m unittest tests.test_planner_study tests.test_agent_steps tests.test_greedy
 python3 -m unittest tests.test_linux_records tests.test_apple_controls tests.test_cpu_contract
 python3 -m research.hint_check --manifest evidence/qualification/guidance.json evidence/serving/guidance-a.jsonl evidence/serving/guidance-b.jsonl
 python3 -m research.prefill evidence/serving/intermediate-a.jsonl evidence/serving/intermediate-b.jsonl
@@ -83,6 +86,7 @@ The [disconnected job](../.github/workflows/live.yml) is the executable recipe f
 | `codex-extract` | `qwen35-4b` | Does a [separate formatting request](../research/CODE.md#compare-direct-and-separately-formatted-answers-on-unseen-modules) improve exact on-time diagnosis under the same deadline? |
 | `codex-project` | `qwen35-4b` | Can the agent [run the actual planner](../research/CODE.md#a-read-only-task-on-reflows-actual-source) and return three exact byte counts? |
 | `codex-steps-a`, `codex-steps-b` | `qwen35-4b` | [Paired planner deadlines](planner-steps.md) at 256 and 512. Use the offline commands above to check the original two jobs. Live comparisons require a fresh source revision for the two original dispatches. |
+| `codex-greedy-a`, `codex-greedy-b` | `qwen35-4b` | [Controlled planner and timing](planner-greedy.md). Use the [frozen protocol](../research/GREEDY.md) for provenance. The original recovery package is time-limited. Offline regrading needs only the checkout. |
 | `provider` | `qwen35-4b` | Does removing only the stock exporter affect a fixed Responses request? |
 | `sampling` | `qwen35-4b` | Compare [default and unsampled stock against Reflow](../research/SAMPLING.md) across six new cold and warm rounds with and without reuse. |
 | `wave` | `qwen35-4b` | Historical [startup failures](prefill.md#what-stopped-the-larger-launch). Use the offline command above. Both jobs stopped before draws. The current planner rejects this unsupported CPU setting before download. |

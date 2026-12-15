@@ -1,0 +1,137 @@
+{
+  "panels": [
+    {
+      "attempt": 1,
+      "before_model": "2026-12-15T07:00:21.137+00:00",
+      "job": 152333002231,
+      "panel": "a",
+      "registered": "2026-12-15T06:57:37.168+00:00",
+      "run": 49483639787,
+      "steps": [
+        {
+          "completed_at": "2026-12-15T06:57:37Z",
+          "conclusion": "success",
+          "name": "Register the two original planner dispatches before drawing tasks",
+          "started_at": "2026-12-15T06:57:35Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:37Z",
+          "conclusion": "skipped",
+          "name": "Restore the exact tested worker set",
+          "started_at": "2026-12-15T06:57:37Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:43Z",
+          "conclusion": "success",
+          "name": "Recover the identical single-worker executable from its tested package on a cache miss",
+          "started_at": "2026-12-15T06:57:37Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:45Z",
+          "conclusion": "success",
+          "name": "Verify the single required executable before transfer",
+          "started_at": "2026-12-15T06:57:43Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:58:50Z",
+          "conclusion": "success",
+          "name": "Prepare verified inputs",
+          "started_at": "2026-12-15T06:57:45Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:22:00Z",
+          "conclusion": "success",
+          "name": "Exercise servers without external network interfaces",
+          "started_at": "2026-12-15T06:59:16Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:22:00Z",
+          "conclusion": "success",
+          "name": "Report synthetic task outcomes for independent review",
+          "started_at": "2026-12-15T07:22:00Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:22:01Z",
+          "conclusion": "success",
+          "name": "Preserve checks and failures",
+          "started_at": "2026-12-15T07:22:00Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "attempt": 1,
+      "before_model": "2026-12-15T07:03:31.835+00:00",
+      "job": 152333064041,
+      "panel": "b",
+      "registered": "2026-12-15T06:57:43.524+00:00",
+      "run": 49483658694,
+      "steps": [
+        {
+          "completed_at": "2026-12-15T06:57:43Z",
+          "conclusion": "success",
+          "name": "Register the two original planner dispatches before drawing tasks",
+          "started_at": "2026-12-15T06:57:41Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:43Z",
+          "conclusion": "skipped",
+          "name": "Restore the exact tested worker set",
+          "started_at": "2026-12-15T06:57:43Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:50Z",
+          "conclusion": "success",
+          "name": "Recover the identical single-worker executable from its tested package on a cache miss",
+          "started_at": "2026-12-15T06:57:43Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T06:57:52Z",
+          "conclusion": "success",
+          "name": "Verify the single required executable before transfer",
+          "started_at": "2026-12-15T06:57:50Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:01:55Z",
+          "conclusion": "success",
+          "name": "Prepare verified inputs",
+          "started_at": "2026-12-15T06:57:52Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:46:31Z",
+          "conclusion": "success",
+          "name": "Exercise servers without external network interfaces",
+          "started_at": "2026-12-15T07:02:14Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:46:31Z",
+          "conclusion": "success",
+          "name": "Report synthetic task outcomes for independent review",
+          "started_at": "2026-12-15T07:46:31Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T07:46:33Z",
+          "conclusion": "success",
+          "name": "Preserve checks and failures",
+          "started_at": "2026-12-15T07:46:31Z",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d"
+}

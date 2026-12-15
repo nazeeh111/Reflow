@@ -124,6 +124,8 @@ MEASURED = {
     "serving/sampling-b": "4d2ed85cd9f310353585b5b80f9e02cbfba3e6d5f13cdceceb5609859a675dfe",
     "agent/codex-pairs": "1bcab040c96d547de12b740228bdb798a158f95ecfd91f5621744a50cb2cb137",
     "agent/planner-recheck": "7a8ec40f141434d79ea80640bcbaabfdff402b5adfefedf4bddce4127e18b9a8",
+    "agent/codex-greedy-a": "7dc6c563ca7d23796e5a31ff4777be962e2979d4abfde5e3c2ddda4c206c060b",
+    "agent/codex-greedy-b": "a15621a79993e03d1cbef0eb08b2e756bf4e55a0c851e2431794ee4ce47c4562",
     "agent/codex-steps-a": "175d94166b2c7466fcdd4bd44589acf557d4b1960e95ee6a1aff5c112b4d9b2f",
     "agent/codex-steps-b": "c19c767ec397f028adc26793891d005503726c8790dfa26b98ce0b6e07f3076f",
     "agent/codex-project": "0dec3b86454d11054f408660bc5725e36a1a821da5cc8b0e5dca230ed7966a5b",
@@ -264,6 +266,35 @@ def planner_steps(root):
                          r["with_launch"],fmt(r["task_s"]["p95"]),fmt(r["peak_rss"]/(1<<30))])
     return table("Planner tasks by prefill limit",["Job · Step","Correct / 18","Eligible / 18",
                  "First / 6","Warm / 12","With launch / 18","Task p95 s","RSS GiB"],rows)
+
+
+def planner_greedy(root):
+    outcomes=[]
+    matches=[]
+    for panel in "ab":
+        report=recorded(root,"agent/codex-greedy-"+panel)
+        require(not report["serving_gain"] and not report["gpu_measured"] and report["offers"]==36,
+                "unexpected controlled planner sample")
+        if "stopped" in report:
+            outcomes.append([panel.upper()+" · stopped",*["–"]*7])
+            matches.append([panel.upper()+" · stopped",*["–"]*6])
+            continue
+        for step in ("256","512"):
+            metrics=report["metrics"][step]
+            calls=report["stream"]["settings"][step]
+            require(metrics["credit"]==metrics["first"]+metrics["warm"]<=metrics["correct"]<=18
+                    and metrics["eligible"]<=calls["verified_tasks"]<=18
+                    and calls["verified_calls"]<=calls["calls"],"changed sampling evidence")
+            outcomes.append([panel.upper()+" · "+step,metrics["correct"],metrics["eligible"],
+                             metrics["first"],metrics["warm"],metrics["credit"],metrics["late"],
+                             str(calls["verified_calls"])+" / "+str(calls["calls"])])
+        counts=report["stream"]["matched_tasks"]
+        matches.append([panel.upper(),*[counts[k] for k in ("first_client_inputs","first_inputs","first_wires",
+                        "first_usage","all_wires","all_usage")]])
+    return (table("Planner tasks with explicit sampling",["Job · Step","Correct / 18","Eligible / 18",
+                  "First / 6","Warm / 12","Timely / 18","Late","Valid calls / seen"],outcomes),
+            table("Paired planner inputs and worker usage",["Job","Original input","Paired input + tools",
+                  "First body","First usage","All bodies","All usage"],matches))
 
 
 def handler_cache(root):
@@ -409,7 +440,8 @@ def render(root=ROOT):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
-    values = dict(PLANNER=planner(root), PLANNER_STEPS=planner_steps(root), HANDLER_CACHE=handler_cache(root),
+    controlled, matches = planner_greedy(root)
+    values = dict(GREEDY=controlled, MATCHED=matches, PLANNER=planner(root), PLANNER_STEPS=planner_steps(root), HANDLER_CACHE=handler_cache(root),
                   ALLOCATOR=memory_check(root), NATIVE=native(root), NATIVE_CALLS=native_calls(root),
                   LINUX_GUIDANCE=guidance(root), INTERMEDIATE=prefill(root,intermediate=True),
                   SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),

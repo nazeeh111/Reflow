@@ -1,0 +1,43 @@
+{
+  "receipts": [
+    {
+      "archive": "disconnected-qwen35-4b-codex-greedy-a",
+      "assignments": {
+        "a": 49483639787,
+        "b": 49483658694
+      },
+      "attempt": 1,
+      "bytes": 22566,
+      "digest": "sha256:da2ac33d705e00b5b38ad38d312b8824d313d044d23745ea13428d9adc42136e",
+      "file": "codex-greedy.jsonl",
+      "id": 16853443463,
+      "job": 152333002231,
+      "outcome": "success",
+      "records": 65,
+      "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+      "run": 49483639787,
+      "sha256": "4cb76ce1a5d850a93730c510145c1b369162c944bdbcdc013655dadaf8b9f170"
+    },
+    {
+      "archive": "disconnected-qwen35-4b-codex-greedy-b",
+      "assignments": {
+        "a": 49483639787,
+        "b": 49483658694
+      },
+      "attempt": 1,
+      "bytes": 22695,
+      "digest": "sha256:bad5e77e0b25e93126509e0c0f0542161bc606376416bf8c638a1b2e0be9c25d",
+      "file": "codex-greedy.jsonl",
+      "id": 16856160648,
+      "job": 152333064041,
+      "outcome": "success",
+      "records": 65,
+      "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+      "run": 49483658694,
+      "sha256": "613d7432f0769cac32055d2cc208a1c88cf8b21b669c704bb64370c89e2d6bc8"
+    }
+  ],
+  "review": 49491270294,
+  "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+  "source": "4f64e29c7ffbd98015e4cba972e96e1fbd25de1b"
+}

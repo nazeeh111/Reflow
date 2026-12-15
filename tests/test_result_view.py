@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),40)
+        self.assertEqual(len(self.report.tables),42)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -173,6 +173,42 @@ class OfflineReport(unittest.TestCase):
             self.assertEqual(int(row[4]),sum(a["elapsed_s"]>90 for p in pairs for a in p["answers"]))
             self.assertEqual(int(row[5]),sorted(r["worker"][1]["prompt"] for r in pairs)[4])
             self.assertEqual(float(row[6]),round(max(r["answers"][1]["elapsed_s"] for r in pairs),2))
+
+    def test_controlled_tasks_and_matches(self):
+        outcomes={row[0]:row[1:] for row in self.report.tables["Planner tasks with explicit sampling"][1:]}
+        matches={row[0]:row[1:] for row in self.report.tables["Paired planner inputs and worker usage"][1:]}
+        from research.greedy import valid_call
+        from research import agent_steps as steps
+        for label in "ab":
+            rows=list(map(json.loads,(ROOT/"agent"/("codex-greedy-"+label+".jsonl")).read_bytes().splitlines()))
+            if "stopped" in rows[-1]:
+                self.assertIn(label.upper()+" · stopped",outcomes)
+                continue
+            paired={}
+            report=steps.score(rows)
+            for cap in (256,512):
+                tasks=[r for r in rows if "task" in r and r["task"][1]==cap]
+                for task in tasks:
+                    i,_,k=task["task"]
+                    paired.setdefault((i,k),{})[cap]=task["calls"]
+                visible=outcomes[label.upper()+" · "+str(cap)]
+                counts=report["metrics"][str(cap)]
+                self.assertEqual(list(map(int,visible[:6])),
+                                 [counts[k] for k in ("correct","eligible","first","warm","credit","late")])
+                calls=[c for task in tasks for c in task["calls"]]
+                self.assertEqual(visible[6],f"{sum(map(valid_call,calls))} / {len(calls)}")
+            expected=[]
+            for keys,first in ((("client_hash",),True),(("input_hash","tools_hash"),True),(("wire",),True),
+                               (("input_tokens","cached_tokens"),True),(("wire",),False),
+                               (("input_tokens","output_tokens","cached_tokens"),False)):
+                n=0
+                for pair in paired.values():
+                    a,b=(pair[k][:1] if first else pair[k] for k in (256,512))
+                    if not a or len(a)!=len(b) or not all(map(valid_call,a+b)):
+                        continue
+                    n+=all(x[key]==y[key] for x,y in zip(a,b,strict=True) for key in keys)
+                expected.append(n)
+            self.assertEqual(list(map(int,matches[label.upper()])),expected)
 
     def test_recount_measured_tables_separately(self):
         from collections import Counter
