@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from windows import files, MARKER
+from windows import files, linked, MARKER
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -28,6 +28,69 @@ def check(ok, message):
 def content(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def inventory(root, platform, native):
+    """Account for every regular file in the installable tree before running it."""
+    prefix, wrappers = {
+        "linux": ("usr/lib/reflow/", {"usr/bin/reflow","usr/share/applications/reflow.desktop",
+                  "usr/share/icons/hicolor/scalable/apps/reflow.svg","usr/share/doc/reflow-local/copyright"}),
+        "windows": ("app/", {"Install.cmd","Uninstall.cmd","setup.py","app/reflow.cmd","app/Desktop.cmd",
+                    "app/"+MARKER}),
+        "macos": ("Applications/Reflow.app/Contents/Resources/",
+                  {"Applications/Reflow.app/Contents/Info.plist","Applications/Reflow.app/Contents/MacOS/Reflow",
+                   "usr/local/bin/reflow"}),
+    }[platform]
+    sources={prefix+f:BASE/f for f in ("LICENSE","NOTICE","README.md","SECURITY.md","runtime/lock.json")}
+    sources[prefix+"versions.json"]=BASE/"runtime/lock.json"
+    sources[prefix+"start.py"]=BASE/"packaging/start.py"
+    for pattern in ("reflow/*.py","docs/*.md","runtime/*.md","runtime/*.patch","runtime/licenses/*.txt","research/*.md"):
+        for path in BASE.glob(pattern):
+            check(path.is_file() and not path.is_symlink(),"invalid release source")
+            sources[prefix+path.relative_to(BASE).as_posix()]=path
+    if platform=="windows":
+        sources["setup.py"]=BASE/"packaging/windows.py"
+    if platform=="linux":
+        sources["usr/share/doc/reflow-local/copyright"]=BASE/"LICENSE"
+    expected=set(sources)|wrappers
+    if native:
+        folder=prefix+"reflow/bin/"
+        expected.add(folder+"magnitude-THIRD-PARTY.txt")
+        for name,binary in (("magnitude","reflow-engine"),("llama","llama-server")):
+            exe=binary+(".exe" if platform=="windows" else "")
+            metadata=folder+name+".json"
+            expected.update([metadata,folder+exe,folder+name+"-LICENSE.txt"])
+            notice=folder+name+"-NOTICE.txt"
+            if (root/notice).is_file():
+                expected.add(notice)
+            manifest=json.loads((root/metadata).read_bytes())
+            check(manifest["binary"]==exe,"unexpected worker name")
+            check(manifest["commit"]==json.loads((BASE/"runtime/lock.json").read_bytes())[name]["commit"]
+                  and manifest["patch"]==content(BASE/"runtime"/("reflow.patch" if name=="magnitude" else "llama.patch")),
+                  "worker source mismatch")
+    found={}
+    for path in root.rglob("*"):
+        check(not linked(path),"unexpected link in install tree")
+        if path.is_dir():
+            continue
+        name=path.relative_to(root).as_posix()
+        check(path.is_file() and name in expected,"unexpected file in install tree")
+        found[name]=content(path)
+    check(set(found)==expected,"missing file in install tree")
+    check(all(found[k]==content(v) for k,v in sources.items()),"packaged source differs")
+    record=json.dumps(found,sort_keys=True,separators=(",",":")).encode("ascii")
+    stamp=hashlib.sha256(record).hexdigest()
+    print("Package inventory",platform,len(found),stamp,flush=True)
+    return found
+
+
+def archive_members(z):
+    names=z.namelist()
+    check(len(names)==len(set(names)) and len(names)==len({n.casefold() for n in names}),
+          "duplicate package member")
+    check(all(not Path(n).is_absolute() and ".." not in Path(n).parts and chr(92) not in n for n in names),
+          "unexpected archive path")
+    check(z.testzip() is None,"zip CRC mismatch")
 
 
 def verify_app(app, test_dir, *, native=False):
@@ -95,15 +158,23 @@ def ar_files(blob):
 
 
 def linux(pkg, target):
-    parts = dict(ar_files(pkg.read_bytes()))
+    members = list(ar_files(pkg.read_bytes()))
+    check(len(members)==3, "unexpected deb members")
+    parts = dict(members)
     check(list(parts) == ["debian-binary", "control.tar.gz", "data.tar.gz"]
           and parts["debian-binary"] == b"2.0\n", "bad deb structure")
     for section in ("control", "data"):
         with tarfile.open(fileobj=io.BytesIO(parts[section+".tar.gz"]), mode="r:gz") as f:
+            paths=set()
             for m in f:
+                check(m.name not in paths,"duplicate package member")
+                paths.add(m.name)
                 check(m.uid == m.gid == 0 and (m.isfile() or m.isdir()), "unexpected package member")
             f.extractall(target / section, filter="data")
     check("Package: reflow-local" in (target / "control/control").read_text(), "missing package name")
+    check({p.relative_to(target/"control").as_posix() for p in (target/"control").rglob("*")}=={"control"},
+          "unexpected Debian control file")
+    inventory(target/"data","linux","-native-" in pkg.name)
     root = target / "data/usr"
     check("Exec=/usr/bin/reflow desktop" in (root / "share/applications/reflow.desktop").read_text(),
           "desktop entry mismatch")
@@ -113,9 +184,9 @@ def linux(pkg, target):
 
 def windows(pkg, target):
     with zipfile.ZipFile(pkg) as z:
-        check(z.testzip() is None, "zip CRC mismatch")
-        check(all(not Path(n).is_absolute() and ".." not in Path(n).parts for n in z.namelist()), "path")
+        archive_members(z)
         z.extractall(target)
+    inventory(target,"windows","-native-" in pkg.name)
     for name in ("Install.cmd", "Uninstall.cmd", "setup.py", "app/Desktop.cmd", "app/reflow.cmd"):
         check((target / name).is_file(), f"missing {name}")
     check(files(target / "app") == json.loads((target / "app" / MARKER).read_text()), "payload drift")
@@ -127,9 +198,11 @@ def mac(pkg, target):
         subprocess.run(["pkgutil", "--expand-full", str(pkg), str(target / "pkg")], check=True)
     else:
         with zipfile.ZipFile(pkg) as z:
+            archive_members(z)
             z.extractall(target)
     bundles = list(target.rglob("Reflow.app"))
     check(len(bundles) == 1, "expected one app")
+    inventory(bundles[0].parents[1],"macos","-native-" in pkg.name)
     bundle = bundles[0] / "Contents"
     info = plistlib.loads((bundle / "Info.plist").read_bytes())
     command = bundle / "MacOS" / info["CFBundleExecutable"]

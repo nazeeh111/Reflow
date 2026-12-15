@@ -139,7 +139,14 @@ code{font-size:12px}
 <p class="sub">On a four-vCPU Xeon 6973P-C, disconnected Codex CLI 0.177.1 read a local ticket or read the ticket and computed a sum. All eleven failures were arithmetic tasks. No call was rejected. This uses the same 4B weights at a 32,768-token context.</p>
 @@AGENT@@
 <p class="sub">Task p95 includes all eight attempts. Queue is the p95 gateway delay per call. Memory is peak RSS in decimal GB. Wake is the worst p99 host delay. The 95% intervals for the change in credit per task included zero in both phases.</p>
-<div class="insight"><strong>Separate planner task · 3 of 3 on time</strong><p class="sub">On one ready worker, Codex ran the planner once for each requested slot count and returned exact KV byte estimates. Readiness took another 199.876 seconds. This exercise had no comparison worker.</p></div>
+<div class="insight"><strong>Planner task · 3 of 3 on time on the Xeon, 0 of 3 on the EPYC</strong><p class="sub">Codex ran the CLI planner and returned all six exact KV estimates. Each machine received different inputs. The deadlines were 90, 60 and 60 seconds after readiness. The slot counts were arguments to the planner. Inference used a single active slot.</p></div>
+<details><summary>Compare planner attempts and the follow-up prefill test</summary>
+<p class="sub">The original runs used an Intel Xeon 6973P-C and AMD EPYC 7763, respectively. Machine load and operating-system caches were uncontrolled.</p>
+@@PLANNER@@
+<p class="sub">The paired follow-up held model, worker, context and planner task fixed within each pair. Each job used six fresh launches per setting, with one first and two warm offers per launch. The first clock begins at readiness. The sensitivity column charges launch time too. Eligibility requires process-tree memory, sample coverage and host responsiveness to stay within limits.</p>
+@@PLANNER_STEPS@@
+<p class="sub">The two panels did not clear every comparison rule. The requested greedy condition was unverified. The client omits the sampling settings and the worker defaults to sampling. The sole gain on B came from a changed final answer. Both calls were on time. The prefill default remains 256.</p>
+</details>
 <h2>Two or four active requests</h2>
 <p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
 @@CPU@@
@@ -156,6 +163,11 @@ code{font-size:12px}
 <p class="sub">The same M4 ran 72 fresh processes against the portable server handlers. Each got one request and a repeat. No HTTP listener was used. The counts are correct responses within 90 seconds. First response timing includes launch.</p>
 @@NATIVE_CALLS@@
 <p class="sub">Without repacking, the worker lost one previously correct first answer. Both paired intervals for the first-answer difference included zero on each panel. This Q4 file differs from the catalog Q8 model. The default stayed unchanged.</p>
+</details>
+<details><summary>Does reusing the same prompt change the second reply?</summary>
+<p class="sub">These 36 fresh processes each saw one known lookup question twice. Each row has nine first and nine repeated requests across three handlers. Prompt p50 gives the median number of prompt tokens evaluated on the repeat. The first clock includes launch. Host load varied substantially, so the times describe these runs only.</p>
+@@HANDLER_CACHE@@
+
 </details>
 </section>
 <footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>@@HASH@@</span></footer>

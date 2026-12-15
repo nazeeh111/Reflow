@@ -2448,7 +2448,85 @@ code{font-size:12px}
 </tr>
 </tbody></table>
 <p class="sub">Task p95 includes all eight attempts. Queue is the p95 gateway delay per call. Memory is peak RSS in decimal GB. Wake is the worst p99 host delay. The 95% intervals for the change in credit per task included zero in both phases.</p>
-<div class="insight"><strong>Separate planner task · 3 of 3 on time</strong><p class="sub">On one ready worker, Codex ran the planner once for each requested slot count and returned exact KV byte estimates. Readiness took another 199.876 seconds. This exercise had no comparison worker.</p></div>
+<div class="insight"><strong>Planner task · 3 of 3 on time on the Xeon, 0 of 3 on the EPYC</strong><p class="sub">Codex ran the CLI planner and returned all six exact KV estimates. Each machine received different inputs. The deadlines were 90, 60 and 60 seconds after readiness. The slot counts were arguments to the planner. Inference used a single active slot.</p></div>
+<details><summary>Compare planner attempts and the follow-up prefill test</summary>
+<p class="sub">The original runs used an Intel Xeon 6973P-C and AMD EPYC 7763, respectively. Machine load and operating-system caches were uncontrolled.</p>
+<table aria-label="Disconnected planner runs"><thead><tr>
+<th scope="col">CPU check</th>
+<th scope="col">Startup s</th>
+<th scope="col">1 slot s</th>
+<th scope="col">2 slots s</th>
+<th scope="col">4 slots s</th>
+<th scope="col">Correct / 3</th>
+<th scope="col">Timely / 3</th>
+</tr></thead><tbody>
+<tr><th scope="row">First run</th>
+<td data-label="Startup s">199.88</td>
+<td data-label="1 slot s">28.44</td>
+<td data-label="2 slots s">29.3</td>
+<td data-label="4 slots s">21.88</td>
+<td data-label="Correct / 3">3</td>
+<td data-label="Timely / 3">3</td>
+</tr>
+<tr><th scope="row">New machine</th>
+<td data-label="Startup s">93.92</td>
+<td data-label="1 slot s">113.5</td>
+<td data-label="2 slots s">114.05</td>
+<td data-label="4 slots s">71.04</td>
+<td data-label="Correct / 3">3</td>
+<td data-label="Timely / 3">0</td>
+</tr>
+</tbody></table>
+<p class="sub">The paired follow-up held model, worker, context and planner task fixed within each pair. Each job used six fresh launches per setting, with one first and two warm offers per launch. The first clock begins at readiness. The sensitivity column charges launch time too. Eligibility requires process-tree memory, sample coverage and host responsiveness to stay within limits.</p>
+<table aria-label="Planner tasks by prefill limit"><thead><tr>
+<th scope="col">Job · Step</th>
+<th scope="col">Correct / 18</th>
+<th scope="col">Eligible / 18</th>
+<th scope="col">First / 6</th>
+<th scope="col">Warm / 12</th>
+<th scope="col">With launch / 18</th>
+<th scope="col">Task p95 s</th>
+<th scope="col">RSS GiB</th>
+</tr></thead><tbody>
+<tr><th scope="row">A · 256</th>
+<td data-label="Correct / 18">15</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">0</td>
+<td data-label="Warm / 12">0</td>
+<td data-label="With launch / 18">0</td>
+<td data-label="Task p95 s">177.19</td>
+<td data-label="RSS GiB">4.76</td>
+</tr>
+<tr><th scope="row">A · 512</th>
+<td data-label="Correct / 18">13</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">0</td>
+<td data-label="Warm / 12">0</td>
+<td data-label="With launch / 18">0</td>
+<td data-label="Task p95 s">240.36</td>
+<td data-label="RSS GiB">4.79</td>
+</tr>
+<tr><th scope="row">B · 256</th>
+<td data-label="Correct / 18">16</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">5</td>
+<td data-label="Warm / 12">11</td>
+<td data-label="With launch / 18">16</td>
+<td data-label="Task p95 s">31.46</td>
+<td data-label="RSS GiB">4.75</td>
+</tr>
+<tr><th scope="row">B · 512</th>
+<td data-label="Correct / 18">17</td>
+<td data-label="Eligible / 18">18</td>
+<td data-label="First / 6">5</td>
+<td data-label="Warm / 12">12</td>
+<td data-label="With launch / 18">17</td>
+<td data-label="Task p95 s">27.63</td>
+<td data-label="RSS GiB">4.73</td>
+</tr>
+</tbody></table>
+<p class="sub">The two panels did not clear every comparison rule. The requested greedy condition was unverified. The client omits the sampling settings and the worker defaults to sampling. The sole gain on B came from a changed final answer. Both calls were on time. The prefill default remains 256.</p>
+</details>
 <h2>Two or four active requests</h2>
 <p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
 <table aria-label="Recorded CPU warm bursts"><thead><tr>
@@ -2660,6 +2738,52 @@ code{font-size:12px}
 </tr>
 </tbody></table>
 <p class="sub">Without repacking, the worker lost one previously correct first answer. Both paired intervals for the first-answer difference included zero on each panel. This Q4 file differs from the catalog Q8 model. The default stayed unchanged.</p>
+</details>
+<details><summary>Does reusing the same prompt change the second reply?</summary>
+<p class="sub">These 36 fresh processes each saw one known lookup question twice. Each row has nine first and nine repeated requests across three handlers. Prompt p50 gives the median number of prompt tokens evaluated on the repeat. The first clock includes launch. Host load varied substantially, so the times describe these runs only.</p>
+<table aria-label="Repeated handler calls with and without reuse"><thead><tr>
+<th scope="col">CPU · Reuse</th>
+<th scope="col">First / 9</th>
+<th scope="col">Repeat / 9</th>
+<th scope="col">Timely / 18</th>
+<th scope="col">Late / 18</th>
+<th scope="col">Prompt p50</th>
+<th scope="col">Repeat p95 s</th>
+</tr></thead><tbody>
+<tr><th scope="row">Default · Off</th>
+<td data-label="First / 9">0</td>
+<td data-label="Repeat / 9">0</td>
+<td data-label="Timely / 18">0</td>
+<td data-label="Late / 18">10</td>
+<td data-label="Prompt p50">169</td>
+<td data-label="Repeat p95 s">230.51</td>
+</tr>
+<tr><th scope="row">Default · On</th>
+<td data-label="First / 9">0</td>
+<td data-label="Repeat / 9">9</td>
+<td data-label="Timely / 18">5</td>
+<td data-label="Late / 18">10</td>
+<td data-label="Prompt p50">1</td>
+<td data-label="Repeat p95 s">221.31</td>
+</tr>
+<tr><th scope="row">No repack · Off</th>
+<td data-label="First / 9">9</td>
+<td data-label="Repeat / 9">9</td>
+<td data-label="Timely / 18">8</td>
+<td data-label="Late / 18">10</td>
+<td data-label="Prompt p50">169</td>
+<td data-label="Repeat p95 s">308.26</td>
+</tr>
+<tr><th scope="row">No repack · On</th>
+<td data-label="First / 9">9</td>
+<td data-label="Repeat / 9">9</td>
+<td data-label="Timely / 18">5</td>
+<td data-label="Late / 18">11</td>
+<td data-label="Prompt p50">1</td>
+<td data-label="Repeat p95 s">669.66</td>
+</tr>
+</tbody></table>
+
 </details>
 </section>
 <footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>45681791be73986bfa782c0039b4d429e78e0ccaf85a05a0b82878d5af7d45c8</span></footer>

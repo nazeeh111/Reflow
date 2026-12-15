@@ -1,0 +1,31 @@
+{
+  "assignments": {
+    "a": 49461609705,
+    "b": 49461744591
+  },
+  "clock": "Local filesystem timestamps in UTC",
+  "created": "2026-12-15T04:18:11.799+00:00",
+  "original_sha256": "9fedf921910bc98fad7aa2f92618a3cf63b353a8e5f9affeccaba504f546fdf0",
+  "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+  "runs": {
+    "a": {
+      "attempt": 1,
+      "dispatch_utc": "2026-12-15T04:15:42Z",
+      "job": 152259790914,
+      "offline_step_ended_utc": "2026-12-15T05:38:30Z",
+      "offline_step_started_utc": "2026-12-15T04:17:14Z",
+      "result_retrieved_local": "2026-12-15T05:48:29.526+00:00",
+      "run_number": 99
+    },
+    "b": {
+      "attempt": 1,
+      "dispatch_utc": "2026-12-15T04:16:42Z",
+      "job": 152260240961,
+      "offline_step_ended_utc": "2026-12-15T04:42:24Z",
+      "offline_step_started_utc": "2026-12-15T04:18:22Z",
+      "result_retrieved_local": "2026-12-15T05:48:29.527+00:00",
+      "run_number": 100
+    }
+  },
+  "written": "2026-12-15T04:18:11.801+00:00"
+}

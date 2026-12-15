@@ -161,6 +161,24 @@
     "outcome": "success",
     "artifact": "code-tasks.jsonl"
   },
+  "agent/codex-steps-a.jsonl": {
+    "artifact": "codex-steps.jsonl",
+    "job": 152259790914,
+    "outcome": "success",
+    "records": 65,
+    "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+    "run": 49461609705,
+    "sha256": "e351e7ffe9486598d4c5e7db5e4554845a32877b7cbf252cdb11050d5d50327e"
+  },
+  "agent/codex-steps-b.jsonl": {
+    "artifact": "codex-steps.jsonl",
+    "job": 152260240961,
+    "outcome": "success",
+    "records": 65,
+    "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+    "run": 49461744591,
+    "sha256": "8a874266d1975c3197069d1678af42a9d3647c19864255e5e769647572ee21ed"
+  },
   "agent/codex-structured-pilot.jsonl": {
     "sha256": "6f88792babfdeac21654225b676ce5c0cced061910c33d9bd69a584677f8ac6c",
     "records": 6,

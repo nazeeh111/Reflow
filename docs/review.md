@@ -275,3 +275,19 @@ A fresh AI reviewer checked [the design](../research/AGENT_STEPS.md), source man
 The reviewer also showed that the reader could accept more timer delay than elapsed time, accept different kernel inventories across jobs and report a positive task rate after every submission failed. The new checks bound summed delay by observed ranks, require the same initial inventory across both jobs, and distinguish offered, completed and credited rates. The two jobs can recover the pinned worker from the verified package on a cache miss. A failed original job still counts. This review concerned design and execution conditions. It preceded model execution.
 
 Review packet `87a6b39fede2fc4fddbb148193a11fd132e8e9bb01f9f76f2321e9e706d54002` and checked revision `f92842db25b5152e45ded40d413cb8e8fdc661dbd13f1d33ca72369e34aa52f4`.
+
+## Three installed packages
+
+A fresh AI reader independently checked build and installer hashes, the staged check report and source identifier, and the original 324 API passes, 18 additional interruption pairs, 36 desktop checks and calibration outcomes. The reader distinguished the [verified staging run](qualification.md#three-platform-rehearsal-after-the-linux-instruction-change) from publication. Every new release still requires its own matching checks.
+
+The first UI driver selected its interpreter directly. The follow-up exercised the actual [installed launch commands](qualification.md#did-the-installed-launchers-start), a new Windows PowerShell session and an additional CLI replay on each system. The Ubuntu process ran in a loopback-only namespace. Windows and macOS used local files without a network block. The package verifier now checks the complete install tree against the expected sources and wrappers and emits a digest of the file inventory.
+
+Review packet `eef28fcabfbbb7179ade4e4b8a32d80e8c1e7de9302f399e79f9139846b9cc74` and checked revision `f47e7c46224796fd4bbc78f2bd2211013e918e7a93e014c14b2168ba487fd809`.
+
+## Disconnected planner outcomes
+
+A fresh AI reviewer independently reproduced the [72 application outcomes](planner-steps.md), initial draws, pairing, timers, controls and both interval calculations. The only extra timely answer on panel B reflected a different final answer. Both commands finished within the deadline. The review identified a rounding error and an ambiguous use of median. Rates now round directly from stored precision and p50 denotes nearest rank.
+
+The reviewer also found missing evidence for decoding and dispatch timing. The [source trace and timestamps](planner-steps.md#what-the-decoding-check-found) show that the client omitted the sampling options and the pinned engine defaults to sampling. Both dispatch numbers were preserved before grading, with the limitations of local timestamps stated. The result remains a record of ordinary application behavior. It fails the requested greedy condition and does not support changing prefill or claiming a serving gain.
+
+Review packet `40b2d7839d6a55c4b4947141c0d1dc5ccba132b245a0e2d3987b415a23030e69` and checked revision `77622d09186fdb7a090f27724bfd6d93cab36b6f8b629262402e8f8b13b38ebb`.

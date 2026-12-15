@@ -1,0 +1,43 @@
+{
+  "receipts": [
+    {
+      "archive": "disconnected-qwen35-4b-codex-steps-a",
+      "assignments": {
+        "a": 49461609705,
+        "b": 49461744591
+      },
+      "attempt": 1,
+      "bytes": 11714,
+      "digest": "sha256:aeb2079b72f82b90b20c4e7a6f8a8aa672fbe865a2aa2a581fa9157a120a6f0d",
+      "file": "codex-steps.jsonl",
+      "id": 16847597941,
+      "job": 152259790914,
+      "outcome": "success",
+      "records": 65,
+      "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+      "run": 49461609705,
+      "sha256": "e351e7ffe9486598d4c5e7db5e4554845a32877b7cbf252cdb11050d5d50327e"
+    },
+    {
+      "archive": "disconnected-qwen35-4b-codex-steps-b",
+      "assignments": {
+        "a": 49461609705,
+        "b": 49461744591
+      },
+      "attempt": 1,
+      "bytes": 11401,
+      "digest": "sha256:d6c6977dd156c9f6d281635f520d62edf26b2fcb16040ed803c0725245f1b3f6",
+      "file": "codex-steps.jsonl",
+      "id": 16843579639,
+      "job": 152260240961,
+      "outcome": "success",
+      "records": 65,
+      "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+      "run": 49461744591,
+      "sha256": "8a874266d1975c3197069d1678af42a9d3647c19864255e5e769647572ee21ed"
+    }
+  ],
+  "review": 49472904085,
+  "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+  "source": "716c7bbb6bc5643d5eae6691acc5a24a5395b49c"
+}

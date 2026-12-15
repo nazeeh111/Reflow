@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),37)
+        self.assertEqual(len(self.report.tables),40)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -141,6 +141,38 @@ class OfflineReport(unittest.TestCase):
                         self.assertEqual(len(group),48)
                         self.assertEqual(int(record[i+3]),sum(r["correct"] and r["e2e_ms"]<=r["budget_ms"] for r in group))
                         self.assertEqual(float(record[i+5]),round(sorted(r["e2e_ms"] for r in group)[math.ceil(.95*48)-1]/1000,2))
+
+    def test_disconnected_planner_and_handler_tables(self):
+        original=self.report.tables["Disconnected planner runs"]
+        self.assertEqual(len(original),3)
+        for row,name in zip(original[1:],("codex-project","planner-recheck"),strict=True):
+            raw=list(map(json.loads,(ROOT/"agent"/(name+".jsonl")).read_bytes().splitlines()))
+            self.assertEqual(float(row[1]),round(raw[1]["ready_s"],2))
+            clocks=[r["reading"]["elapsed_s"] for r in raw if "attempt" in r]
+            self.assertEqual(list(map(float,row[2:5])),[round(v,2) for v in clocks])
+            self.assertEqual(list(map(int,row[5:])),[3,sum(a<=b for a,b in zip(clocks,[90,60,60]))])
+        steps=self.report.tables["Planner tasks by prefill limit"][1:]
+        by_name={row[0]:row[1:] for row in steps}
+        for label in "ab":
+            raw=list(map(json.loads,(ROOT/"agent"/("codex-steps-"+label+".jsonl")).read_bytes().splitlines()))
+            if "stopped" in raw[-1]:
+                self.assertIn(label.upper()+" · stopped",by_name)
+                continue
+            for step in (256,512):
+                stats=by_name[label.upper()+" · "+str(step)]
+                tasks=[r for r in raw if "task" in r and r["task"][1]==step]
+                self.assertEqual(len(tasks),18)
+                self.assertEqual(float(stats[5]),round(max(r["reading"]["elapsed_s"] for r in tasks),2))
+                self.assertEqual(float(stats[6]),round(max(r["reading"]["peak_rss"] for r in tasks)/(1<<30),2))
+        observed=self.report.tables["Repeated handler calls with and without reuse"][1:]
+        raw=list(map(json.loads,(ROOT/"mac/native/route-cache.jsonl").read_bytes().splitlines()))
+        for row,(mode,reuse) in zip(observed,[(m,r) for m in ("default","plain") for r in (False,True)],strict=True):
+            pairs=[r for r in raw if "case" in r and r["case"]["setting"]==mode and r["case"]["reuse"] is reuse]
+            self.assertEqual(len(pairs),9)
+            self.assertEqual([int(row[i+1]) for i in (0,1)],[sum(p["answers"][i]["correct"] for p in pairs) for i in (0,1)])
+            self.assertEqual(int(row[4]),sum(a["elapsed_s"]>90 for p in pairs for a in p["answers"]))
+            self.assertEqual(int(row[5]),sorted(r["worker"][1]["prompt"] for r in pairs)[4])
+            self.assertEqual(float(row[6]),round(max(r["answers"][1]["elapsed_s"] for r in pairs),2))
 
     def test_recount_measured_tables_separately(self):
         from collections import Counter

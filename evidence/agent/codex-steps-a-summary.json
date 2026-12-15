@@ -1,0 +1,106 @@
+{
+  "cache_unchanged": true,
+  "calibration_s": 648.9094991690001,
+  "default_change": false,
+  "delta": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "gained": 0,
+  "gpu_measured": false,
+  "hardware": "AMD EPYC 7763 64-Core Processor",
+  "lost": 0,
+  "lost_correct": 5,
+  "metrics": {
+    "256": {
+      "cancelled": 0,
+      "completed": 18,
+      "completed_per_s": 0.008991669036246406,
+      "correct": 15,
+      "credit": 0,
+      "credited_per_s": 0.0,
+      "eligible": 18,
+      "first": 0,
+      "late": 18,
+      "launch_s": {
+        "max": 16.58971850199987,
+        "min": 16.575248095999996,
+        "n": 6,
+        "p50": 16.579588413999772,
+        "p95": 16.58971850199987,
+        "p99": 16.58971850199987
+      },
+      "offers_per_s": 0.008991669036246406,
+      "peak_rss": 5115650048,
+      "rejected": 0,
+      "responses_completed": 38,
+      "responses_started": 38,
+      "task_s": {
+        "max": 177.19291780999993,
+        "min": 71.8299324520001,
+        "n": 18,
+        "p50": 112.47305936500015,
+        "p95": 177.19291780999993,
+        "p99": 177.19291780999993
+      },
+      "wake_ms": 3.5428539995336905,
+      "wall_s": 2001.853040569,
+      "warm": 0,
+      "with_launch": 0
+    },
+    "512": {
+      "cancelled": 1,
+      "completed": 17,
+      "completed_per_s": 0.00802089917698147,
+      "correct": 13,
+      "credit": 0,
+      "credited_per_s": 0.0,
+      "eligible": 18,
+      "first": 0,
+      "late": 18,
+      "launch_s": {
+        "max": 16.829789324000558,
+        "min": 16.583522903999892,
+        "n": 6,
+        "p50": 16.585950484000023,
+        "p95": 16.829789324000558,
+        "p99": 16.829789324000558
+      },
+      "offers_per_s": 0.008492716775627438,
+      "peak_rss": 5146017792,
+      "rejected": 0,
+      "responses_completed": 37,
+      "responses_started": 38,
+      "task_s": {
+        "max": 240.36096925600032,
+        "min": 69.89887918000022,
+        "n": 18,
+        "p50": 113.61962308200054,
+        "p95": 240.36096925600032,
+        "p99": 240.36096925600032
+      },
+      "wake_ms": 4.84562499968888,
+      "wall_s": 2119.463120642001,
+      "warm": 0,
+      "with_launch": 0
+    }
+  },
+  "offers": 36,
+  "paired_95": [
+    0,
+    0
+  ],
+  "paired_97_5": [
+    0.0,
+    0.0
+  ],
+  "panel": "a",
+  "qualified": false,
+  "reference_match": true,
+  "serving_gain": false,
+  "tuning_payback": null
+}

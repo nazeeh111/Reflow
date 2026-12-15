@@ -123,6 +123,9 @@ MEASURED = {
     "serving/sampling-a": "6d7a4f568867b543d980187932deba79afca6fbfd01eaa90af0e0c4ba7c140c8",
     "serving/sampling-b": "4d2ed85cd9f310353585b5b80f9e02cbfba3e6d5f13cdceceb5609859a675dfe",
     "agent/codex-pairs": "1bcab040c96d547de12b740228bdb798a158f95ecfd91f5621744a50cb2cb137",
+    "agent/planner-recheck": "7a8ec40f141434d79ea80640bcbaabfdff402b5adfefedf4bddce4127e18b9a8",
+    "agent/codex-steps-a": "175d94166b2c7466fcdd4bd44589acf557d4b1960e95ee6a1aff5c112b4d9b2f",
+    "agent/codex-steps-b": "c19c767ec397f028adc26793891d005503726c8790dfa26b98ce0b6e07f3076f",
     "agent/codex-project": "0dec3b86454d11054f408660bc5725e36a1a821da5cc8b0e5dca230ed7966a5b",
 }
 
@@ -219,6 +222,64 @@ def native_calls(root):
                          data["all"]["late"],data["all"]["first_only"],fmt(data["first"]["latency_s"]["p95"])])
     return table("First and repeated Apple tool requests",["Panel · CPU","First / 18","Repeat / 18",
                  "Late","Missed calls","First p95 s"],rows)
+
+
+HANDLER_FILES = {
+    "route-cache.jsonl": "022578d774d69d4790548ec9098239efe5af356bada4f37755f6fdbce78c7494",
+    "route-cache-summary.json": "d76e84a115e749153b729c45e83c5b8ecbec11da62c29f0bd2485df0c69cf865",
+}
+
+
+def planner(root):
+    rows=[]
+    for key,label in (("codex-project","First run"), ("planner-recheck","New machine")):
+        report=recorded(root,"agent/"+key)
+        raw=list(map(json.loads,(root/"agent"/(key+".jsonl")).read_bytes().splitlines()))
+        seconds=[fmt(r["elapsed_s"]) for r in report["rows"]]
+        require(report["correct"]==len(seconds)==3 and not report["serving_gain"]
+                and not report["gpu_measured"] and not any(r["rejected"] for r in report["rows"]),
+                "changed planner controls")
+        rows.append([label,fmt(raw[1]["ready_s"]),*seconds,report["correct"],report["credits"]])
+    return table("Disconnected planner runs",["CPU check","Startup s","1 slot s","2 slots s","4 slots s",
+                 "Correct / 3","Timely / 3"],rows)
+
+
+def planner_steps(root):
+    rows=[]
+    for panel in "ab":
+        report=recorded(root,"agent/codex-steps-"+panel)
+        require(not report["serving_gain"] and not report["gpu_measured"] and report["offers"]==36,
+                "unexpected planner sample")
+        if "stopped" in report:
+            rows.append([panel.upper()+" · stopped","–","–","–","–","–","–","–"])
+            continue
+        for step in ("256","512"):
+            r=report["metrics"][step]
+            require(r["credit"]==r["warm"]+r["first"]<=r["correct"]<=18,
+                    "planner cohort changed")
+            rows.append([panel.upper()+" · "+step,r["correct"],r["eligible"],r["first"],r["warm"],
+                         r["with_launch"],fmt(r["task_s"]["p95"]),fmt(r["peak_rss"]/(1<<30))])
+    return table("Planner tasks by prefill limit",["Job · Step","Correct / 18","Eligible / 18",
+                 "First / 6","Warm / 12","With launch / 18","Task p95 s","RSS GiB"],rows)
+
+
+def handler_cache(root):
+    base=root/"mac/native"
+    for name,digest in HANDLER_FILES.items():
+        require(file_hash(base/name)==digest,"unexpected handler measurement")
+    report=json.loads((base/"route-cache-summary.json").read_bytes())
+    require(report["offers"]==72 and report["distinct_questions"]==1
+            and not any(report[k] for k in ("change_default","serving_gain","measured_gpu")),
+            "unexpected reuse study")
+    rows=[]
+    for setting,name in (("default","Default"),("plain","No repack")):
+        for key,flag in (("fresh","Off"),("reuse","On")):
+            a,b=[report["scores"][setting+"/"+key+"/"+n] for n in ("first","repeat")]
+            require(a["offers"]==b["offers"]==9,"incomplete handler study")
+            rows.append([name+" · "+flag,a["correct"],b["correct"],a["credit"]+b["credit"],
+                         a["late"]+b["late"],b["tokens"]["p50"],fmt(b["elapsed_s"]["p95"])])
+    return table("Repeated handler calls with and without reuse",["CPU · Reuse","First / 9",
+                 "Repeat / 9","Timely / 18","Late / 18","Prompt p50","Repeat p95 s"],rows)
 
 
 def agents(root):
@@ -345,7 +406,8 @@ def render(root=ROOT):
         choice("phase", phase, phase.capitalize(), phase=="warm")
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
-    values = dict(ALLOCATOR=memory_check(root), NATIVE=native(root), NATIVE_CALLS=native_calls(root),
+    values = dict(PLANNER=planner(root), PLANNER_STEPS=planner_steps(root), HANDLER_CACHE=handler_cache(root),
+                  ALLOCATOR=memory_check(root), NATIVE=native(root), NATIVE_CALLS=native_calls(root),
                   LINUX_GUIDANCE=guidance(root), INTERMEDIATE=prefill(root,intermediate=True),
                   SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),
                   PANELS="\n".join(panels), CPU=measured(root), HASH=summary["ledger"])

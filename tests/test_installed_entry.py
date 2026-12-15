@@ -32,12 +32,12 @@ class InstalledEntry(unittest.TestCase):
             with self.assertRaises(ValueError):
                 entry.posix_entry("linux",app,file)
 
-    @unittest.skipUnless(os.name=="posix","a Unix runner owns the network namespace")
     def test_linux_launch_uses_unprivileged_loopback_namespace(self):
-        import pwd
         root=Path("empty-root")
-        with patch.object(installed.sys,"platform","linux"), patch.object(os,"geteuid",return_value=103), \
-             patch.object(pwd,"getpwuid",return_value=SimpleNamespace(pw_name="fixture")), \
+        pwd=SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_name="fixture"))
+        with patch.object(installed.sys,"platform","linux"), patch.dict(installed.sys.modules,{"pwd":pwd}), \
+             patch.object(os,"getuid",return_value=103,create=True), \
+             patch.object(os,"geteuid",return_value=103,create=True), \
              patch.object(installed.subprocess,"run") as execute:
             installed.drive_desktop(Path("/usr/bin/reflow"),root,dict(PATH="/usr/bin"),root/"imported",entries=True)
         cmd=execute.call_args.args[0]
@@ -48,7 +48,7 @@ class InstalledEntry(unittest.TestCase):
         self.assertEqual(cmd[8:11],["fixture","/usr/bin",str(root)])
         self.assertIn("xvfb-run",cmd)
         self.assertEqual(Path(cmd[-3]).name,"installed_entry.py")
-        self.assertEqual(cmd[-2:],["/usr/lib/reflow",str(root/"imported")])
+        self.assertEqual(cmd[-2:],[str(Path("/usr/lib/reflow")),str(root/"imported")])
 
     def test_check_requires_a_full_replay_and_shutdown(self):
         results=[dict(wire=k,check=s,passed=True) for k in ("chat","messages","responses")

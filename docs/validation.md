@@ -4,14 +4,17 @@
 
 [Original CPU comparison](evidence.md) · [Decision criteria](acceptance.md) · [Source and protocol](../research/SERVING.md) · [Agent and queue statistics](../evidence/application-summary.json) · [GPU qualification still required](../research/NVIDIA.md)
 
-These are Linux CPU observations on separate four-vCPU hosted runners. Compare arms within a run. The processor names identify the underlying hosts, not the number of available cores. No VRAM was measured. Every study uses new random inputs from specified task families. These are unseen values, not unseen kinds of work. No private project was used as a task. Each arrival, including a failed or late one, belongs in the denominator. Wake delay is measured by a host thread and does not quantify desktop frame time. Group or tree RSS can double-count shared pages. A sampled peak is a lower bound on the peak of that metric.
+The Linux serving comparisons use four logical CPUs per hosted runner. Compare settings within one job. Other sections identify the desktop platforms and Mac CPU probes separately. No VRAM was measured. Held-out draws use new values from specified task families. Fixed controls reuse known questions. No private project was used as a task. Each arrival, including a failed or late one, belongs in the denominator. Wake delay is measured by a host thread and does not quantify desktop frame time. Group or tree RSS can double-count shared pages. A sampled peak is a lower bound on the peak of that metric.
 
 ## Follow-up checks
 
 | Experiment | What changed | Decision |
 | --- | --- | --- |
+| [72 disconnected planner submissions](planner-steps.md) | The 512-token step gained one timely answer on B and lost five correct answers on A. Every submission on A was late. | Keep 256. |
+| [Three installed packages](qualification.md#three-platform-rehearsal-after-the-linux-instruction-change) | All three completed 108 checks each. Desktop plain arithmetic was 0/9. Structured arithmetic was 9/9. | Keep API and calibration scores separate. |
+| [Prompt reuse on the Apple M4](native-api.md#does-reuse-explain-the-second-answer) | With default weight packing, nine repeats recovered a missing lookup with reuse on and none did with it off. | One known question cannot establish a speedup. |
 | [Intermediate prefill step](intermediate.md) | At 384 tokens Reflow earned 109 of 192 credits. At 512 it earned 144 and stock earned 145. Some previously timely answers were late. | Keep 256 as the default. |
-| [Linux follow-up on 1,080 tool requests](guidance.md) | Separate earned 360 credits. Repeat earned 288. The original request earned 180. | Test the specific two-second CPU profile in the installer. |
+| [Linux follow-up on 1,080 tool requests](guidance.md) | Separate earned 360 credits. Repeat earned 288. The original request earned 180. | The tested two-second CPU profile passed the installer rehearsal. |
 | [Apple M4 tool replies](native-api.md) | Disabling CPU repacking earned 71 of 72 credits against 63, with a lost first answer. | Keep the original buffer setting. |
 | [Native Apple M4 CPU](native-arm.md) | Each policy earned 94 of 160 credits. All 960 pairs matched within the tested build. Changing buffer settings changed one reference token. | Keep current defaults. |
 | [1,152 direct CPU offers](prefill.md) | 512 instead of 256 prefill tokens increased deadline credit but lost a correct answer on stock. | Keep 256. |
@@ -24,7 +27,7 @@ The [independent reconciliation](https://github.com/nazeeh111/Reflow/actions/run
 
 ## Real Codex tasks
 
-On a fresh [planner exercise](project-check.md), the disconnected CLI ran the real source command and reported the correct KV byte estimate within the deadline on all three attempts. The single worker took 199.876 seconds to start before the first task. These command checks are separate from the arithmetic and diagnosis exercises.
+On the [first planner exercise](project-check.md), the disconnected CLI ran the real source command and reported the correct KV byte estimate within the deadline on all three attempts. The single worker took 199.876 seconds to start before the first task. A [repetition on another host](project-check.md#repeat-on-the-installer-candidate) had three correct but late answers. The [paired follow-up](planner-steps.md) measured 61 correct answers and 33 deadline credits across 72 offers. The larger prefill step reduced task p50 on one host and lost correct answers on the other. The [decoding check](planner-steps.md#what-the-decoding-check-found) found that the normal client leaves sampling settings unspecified. These command checks are separate from the arithmetic and diagnosis exercises.
 
 [First pilot](../evidence/agent/codex-pilot.jsonl) · [Paired run](https://github.com/nazeeh111/Reflow/actions/runs/48961265387) · [Paired observations](../evidence/agent/codex-pairs.jsonl) · [Reconstruction](../evidence/agent/codex-pairs-summary.json)
 
@@ -108,6 +111,8 @@ A [second, same-engine comparison](tool-instruction.md) isolated a redundant pro
 The [two-turn compatibility test](tool-return.md) sent two different synthetic results under their original call IDs and requested a structured answer. Both 0.8B workers passed all six pairs on all three APIs. The 36 exchanges comprised 72 completed requests. The first Magnitude startup took 171.83 seconds, separately from the exchange deadline.
 
 ## Installed applications
+
+A [matched rehearsal](qualification.md#three-platform-rehearsal-after-the-linux-instruction-change) at bc6fa0f passed all three installer jobs, including 18 prefill and decode interruptions, with each package digest checked at build, installation and staging. Use the released CHECKS.json for the exact installer you download. Earlier results and failures follow.
 
 [Two later Linux panels](linux-calls.md) retained an installation failure and compared the repeated-call instruction on the same binary. The original answered 141 of 144 double calls correctly and the instruction answered 144. Both intervals included zero.
 

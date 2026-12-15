@@ -123,3 +123,15 @@ For every installer the suite tested Qwen3 0.6B on llama.cpp and Qwen3.5 0.8B on
 The desktop imported the verified 0.6B file under a new name and used 1,024 context tokens. Each desktop cancelled three calls, reversed setup and stopped the worker. All nine plain arithmetic answers included unexpected text. The separate structured checks returned all nine exact values. These are fixed calibration questions. The result supplies no serving comparison.
 
 [Desktop measurements](../evidence/qualification/staged-desktop.json) · [Recount](../tests/test_package_calls.py) · [Archived build checks](https://github.com/nazeeh111/Reflow/actions/runs/49463663584) · [Archived installation checks](https://github.com/nazeeh111/Reflow/actions/runs/49467805440)
+
+## Did the installed launchers start?
+
+The [entry rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/49473365886) used the same three pinned installers from build 49462983634. The [test driver](https://github.com/nazeeh111/Reflow/tree/05cd5c34e3b21e1c4d794f46183316b117f048b2/tools) required the installed app to reach its first scheduled plan in a fresh profile. It separately ran the CLI server and the installed desktop modules with a licensed local 0.6B import. Each server completed 12 mixed checks, including three cancellations, and stopped. This was an additional test on a prior build. It supplied no release attestation.
+
+| Job | Entry exercised | Network during these checks |
+| --- | --- | --- |
+| [Ubuntu](https://github.com/nazeeh111/Reflow/actions/runs/49473365886/job/152298955178) | The exact command read from the installed desktop entry, on Xvfb | Unprivileged process with loopback only |
+| [Windows](https://github.com/nazeeh111/Reflow/actions/runs/49473365886/job/152298955108) | Installed Start menu command, visible Reflow window and fresh PowerShell path setup | Local import, external networking available |
+| [macOS](https://github.com/nazeeh111/Reflow/actions/runs/49473365886/job/152298954716) | Application bundle executable named by Info.plist | Local import, external networking available |
+
+The Linux job brought up only loopback in a new network namespace after fetching and importing the file. The macOS and Windows checks cannot independently establish network isolation. The Unix tests executed the commands that launch the desktop. Finder and Linux menu clicks were outside the test. The separate desktop driver exercised the controls, import identity, calibration, profile reversal and shutdown.
