@@ -12,6 +12,8 @@ python3 -m research.audit evidence/serving/paired.jsonl --git --summary evidence
 python3 -m research.audit evidence/serving/frozen.jsonl --git --summary evidence/serving/frozen-summary.json
 python3 -m research.audit evidence/serving/no-reuse.jsonl --git --summary evidence/serving/no-reuse-summary.json
 python3 -m research.analyze evidence/mac/replay.jsonl
+python3 -m research.analyze evidence/mac/heldout/mixed.jsonl
+python3 -m unittest tests.test_heldout_mix
 python3 -m research.cpu_replication evidence/mac/replication
 python3 -m research.cpu_replication evidence/mac/native/replication
 python3 -m research.portable_pairs evidence/mac/native/pairs.jsonl --mixed evidence/mac/native/suite-plain.jsonl
@@ -24,7 +26,9 @@ python3 -m research.agent_steps evidence/agent/codex-steps-b.jsonl
 python3 -m research.agent_steps evidence/agent/codex-greedy-a.jsonl
 python3 -m research.agent_steps evidence/agent/codex-greedy-b.jsonl
 python3 -m research.planner_parts
-python3 -m unittest tests.test_planner_study tests.test_agent_steps tests.test_greedy
+python3 -m research.agent_steps evidence/agent/codex-matched-a.jsonl
+python3 -m research.agent_steps evidence/agent/codex-matched-b.jsonl
+python3 -m unittest tests.test_planner_study tests.test_agent_steps tests.test_greedy tests.test_matched_turn
 python3 -m unittest tests.test_linux_records tests.test_apple_controls tests.test_cpu_contract
 python3 -m research.hint_check --manifest evidence/qualification/guidance.json evidence/serving/guidance-a.jsonl evidence/serving/guidance-b.jsonl
 python3 -m research.prefill evidence/serving/intermediate-a.jsonl evidence/serving/intermediate-b.jsonl

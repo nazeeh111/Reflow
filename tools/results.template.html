@@ -154,6 +154,13 @@ code{font-size:12px}
 @@MATCHED@@
 <p class="sub">Each match column counts pairs out of 18 within one host. The first body includes the same tool-free prompt. Later bodies keep live tool calls and results. First usage compares input and cached tokens. All usage also compares output counts for each turn. Differences in call IDs can change request digests. On AMD all five additional credits had a one-token difference on the second input. The first delta arrived sooner at 512 on all 36 pairs, but that change alone would have moved only two of the five gains across the deadline. This is a comparison of two application settings.</p>
 </details>
+<details><summary>Could both requests match while Codex still ran the real command?</summary>
+<p class="sub">This separate CPU experiment used larger planner inputs. The client executed the command on every run. A research formatter kept the returned KV value, removed variable terminal and free-space metadata, and used stable call IDs in the worker input. The installed client has no such formatter. Timed requests kept the 90 s first and 60 s warm budgets.</p>
+@@TURNS@@
+<p class="sub">Matches compare the 256 and 512 prefill limits within each job. Each column covers 18 pairs. The original input can vary before the benchmark fixes the shared initial prompt.</p>
+@@USAGE@@
+<p class="sub">Both jobs matched every forwarded request and token count within each of the 36 pairs. All 72 answers were correct. At either setting all 18 tasks on the Intel job earned credit and all 18 on the AMD job finished late. The 512-token step advanced both first fragments in every Intel pair. Both timing intervals on AMD included zero. Kernel inventories differed across hosts. Keep 256 as the default.</p>
+</details>
 <h2>Two or four active requests</h2>
 <p class="sub">Qwen3.5 4B Q4_K_M on an AMD EPYC 7763. Each warm arm had 48 offers and a fixed four-conversation worker. All answers were correct. Five realized cache-hit counts differed in each comparison.</p>
 @@CPU@@

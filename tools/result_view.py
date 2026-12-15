@@ -124,6 +124,8 @@ MEASURED = {
     "serving/sampling-b": "4d2ed85cd9f310353585b5b80f9e02cbfba3e6d5f13cdceceb5609859a675dfe",
     "agent/codex-pairs": "1bcab040c96d547de12b740228bdb798a158f95ecfd91f5621744a50cb2cb137",
     "agent/planner-recheck": "7a8ec40f141434d79ea80640bcbaabfdff402b5adfefedf4bddce4127e18b9a8",
+    "agent/codex-matched-a": "5707e82dedbc4910aa1442e2c3ae3084bd9249c2730164499d7a2aae75f4df16",
+    "agent/codex-matched-b": "59834789c0dea6e6d5242ce30a0f100ffa43bc7ff96c8072989cd3565d6c58fc",
     "agent/codex-greedy-a": "7dc6c563ca7d23796e5a31ff4777be962e2979d4abfde5e3c2ddda4c206c060b",
     "agent/codex-greedy-b": "a15621a79993e03d1cbef0eb08b2e756bf4e55a0c851e2431794ee4ce47c4562",
     "agent/codex-steps-a": "175d94166b2c7466fcdd4bd44589acf557d4b1960e95ee6a1aff5c112b4d9b2f",
@@ -270,11 +272,14 @@ def planner_steps(root):
                  "First / 6","Warm / 12","With launch / 18","Task p95 s","RSS GiB"],rows)
 
 
-def planner_greedy(root):
+def planner_greedy(root, *, paired=False):
+    prefix="codex-matched" if paired else "codex-greedy"
+    first="Planner tasks after tool formatting" if paired else "Planner tasks with explicit sampling"
+    second="Two-turn input and usage checks" if paired else "Paired planner inputs and worker usage"
     outcomes=[]
     matches=[]
     for panel in "ab":
-        report=recorded(root,"agent/codex-greedy-"+panel)
+        report=recorded(root,"agent/"+prefix+"-"+panel)
         require(not report["serving_gain"] and not report["gpu_measured"] and report["offers"]==36,
                 "unexpected controlled planner sample")
         if "stopped" in report:
@@ -293,9 +298,9 @@ def planner_greedy(root):
         counts=report["stream"]["matched_tasks"]
         matches.append([panel.upper(),*[counts[k] for k in ("first_client_inputs","first_inputs","first_wires",
                         "first_usage","all_wires","all_usage")]])
-    return (table("Planner tasks with explicit sampling",["Job · Step","Correct / 18","Eligible / 18",
+    return (table(first,["Job · Step","Correct / 18","Eligible / 18",
                   "First / 6","Warm / 12","Timely / 18","Late","Valid calls / seen"],outcomes),
-            table("Paired planner inputs and worker usage",["Job","Original input","Paired input + tools",
+            table(second,["Job","Original input","Paired input + tools",
                   "First body","First usage","All bodies","All usage"],matches))
 
 
@@ -443,7 +448,8 @@ def render(root=ROOT):
     page = Path(__file__).with_name("results.template.html").read_text(encoding="utf-8")
     totals, comparisons = serving(root)
     controlled, matches = planner_greedy(root)
-    values = dict(GREEDY=controlled, MATCHED=matches, PLANNER=planner(root), PLANNER_STEPS=planner_steps(root), HANDLER_CACHE=handler_cache(root),
+    turns, usage = planner_greedy(root,paired=True)
+    values = dict(GREEDY=controlled, MATCHED=matches, TURNS=turns, USAGE=usage, PLANNER=planner(root), PLANNER_STEPS=planner_steps(root), HANDLER_CACHE=handler_cache(root),
                   ALLOCATOR=memory_check(root), NATIVE=native(root), NATIVE_CALLS=native_calls(root),
                   LINUX_GUIDANCE=guidance(root), INTERMEDIATE=prefill(root,intermediate=True),
                   SERVING=totals, PAIRS=comparisons, PREFILL=prefill(root), AGENT=agents(root), SELECTORS="\n".join(selectors), CONTROLS="\n".join(controls),

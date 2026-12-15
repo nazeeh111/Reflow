@@ -1,4 +1,4 @@
-"""Recompute both original disconnected panels and reject receipt substitutions."""
+"""Recompute the original and controlled disconnected panels and reject receipt substitutions."""
 from pathlib import Path
 import unittest
 from copy import deepcopy
@@ -43,17 +43,21 @@ class PublishedPlannerStudy(unittest.TestCase):
         self.check_study(GROUP)
 
     def test_explicit_controls_registered_before_inference(self):
+        self.check_registration("codex-greedy","1ce03445415d0035874a92ef6ceec4372c0c49006d1d558c707b118bc937479a")
+        self.check_registration("codex-matched","d024976a4c6c8606395d20b335c4326524a529c5867059ba528d86351971eebc")
+
+    def check_registration(self,group,fingerprint):
         from datetime import datetime as dt
         from research.measure import file_hash
         base=ROOT/"qualification"
-        path=base/"codex-greedy-workflow.json"
-        self.assertEqual(file_hash(path),"1ce03445415d0035874a92ef6ceec4372c0c49006d1d558c707b118bc937479a")
+        path=base/f"{group}-workflow.json"
+        self.assertEqual(file_hash(path),fingerprint)
         info=strict_json(path.read_bytes())
-        recorded=strict_json((base/"codex-greedy-records.json").read_bytes())
+        recorded=strict_json((base/f"{group}-records.json").read_bytes())
         self.assertEqual(info["revision"],recorded["revision"])
         for job,receipt in zip(info["panels"],recorded["receipts"],strict=True):
             label=job["panel"]
-            rows=(ROOT/"agent"/f"codex-greedy-{label}.jsonl").read_bytes().splitlines()
+            rows=(ROOT/"agent"/f"{group}-{label}.jsonl").read_bytes().splitlines()
             cfg=strict_json(rows[0])["configuration"]
             self.assertEqual((job["job"],job["run"],job["attempt"]),(receipt["job"],receipt["run"],1))
             registration=dt.fromisoformat(job["registered"])
@@ -71,6 +75,86 @@ class PublishedPlannerStudy(unittest.TestCase):
 
     def test_recompute_explicit_decoding_and_each_task(self):
         self.check_study("codex-greedy")
+
+    def test_contrast_only_after_matching_both_turns(self):
+        import random
+        from statistics import mean
+        for panel in "ab":
+            path = ROOT / f"agent/codex-matched-{panel}.jsonl"
+            rows = list(map(strict_json, path.read_bytes().splitlines()))
+            report = strict_json(path.with_name(path.stem+"-summary.json").read_bytes())
+            if "stopped" in report:
+                self.assertFalse(report["qualified"])
+                continue
+            turns = report["turns"]
+            if not turns["consistent"]:
+                self.assertEqual(turns["onset"], {})
+                self.assertFalse(report["qualified"])
+                continue
+            requests = {tuple(r["task"]): r["calls"] for r in rows if "task" in r}
+            self.assertEqual(len(requests), 36)
+            changed = 0
+            for turn, kind in enumerate(("argument", "text")):
+                per_round = []
+                earlier = 0
+                argument_first = 0
+                for i in range(6):
+                    deltas = []
+                    for j in range(3):
+                        a, b = (requests[i, cap, j][turn] for cap in (256, 512))
+                        for field in ("wire", "input_hash", "tools_hash", "input_tokens",
+                                      "cached_tokens", "output_tokens"):
+                            self.assertEqual(a[field], b[field])
+                        if turn:
+                            left, right = a["projection"], b["projection"]
+                            for field in ("arguments", "result", "observed_kv"):
+                                self.assertEqual(left[field], right[field])
+                            changed += left["raw_result"] != right["raw_result"]
+                        for event in (a, b):
+                            self.assertGreater(event[kind+"_events"], 0)
+                            argument_first += event["first_kind"] == "argument"
+                        d = (b["first_ms"] - b["queue_ms"]) - (a["first_ms"] - a["queue_ms"])
+                        deltas.append(d)
+                        earlier += d < 0
+                    per_round.append(mean(deltas))
+                onset = turns["onset"][str(turn + 1)]
+                self.assertEqual(onset["earlier"], earlier)
+                self.assertEqual(onset["argument_first"], argument_first)
+                self.assertEqual(onset["round_ms"], per_round)
+                self.assertEqual(onset["mean_ms"], mean(per_round))
+                generator = random.Random(313)
+                draws = sorted(mean(generator.choices(per_round, k=6)) for _ in range(4000))
+                self.assertEqual(onset["paired_95"], [draws[99], draws[3899]])
+            self.assertEqual(turns["raw_result_changes"], changed)
+
+    def test_matched_warm_cache_counts_and_amd_queue_sensitivity(self):
+        from statistics import mean
+        for panel in "ab":
+            ledger = (ROOT / f"agent/codex-matched-{panel}.jsonl").read_bytes()
+            rows = list(map(strict_json, ledger.splitlines()))
+            for cap in (256, 512):
+                tasks = [r for r in rows if "task" in r and r["task"][1] == cap]
+                warm = [r for r in tasks if r["task"][2]]
+                hits = [r for r in warm if r["calls"][0]["cached_tokens"]]
+                misses = [r for r in warm if not r["calls"][0]["cached_tokens"]]
+                self.assertEqual((len(hits), len(misses)), (5, 7))
+                self.assertEqual({(r["task"][0], r["task"][2], r["request"]["slots"])
+                                  for r in hits}, {(i, 2, 4) for i in (0, 1, 2, 4, 5)})
+                self.assertEqual([r["task"][0] for r in misses if r["task"][2] == 2], [3])
+                if panel == "b":
+                    margins = []
+                    for task in tasks:
+                        wait = sum(c["queue_ms"] for c in task["calls"]) / 1000
+                        budget = 60 if task["task"][2] else 90
+                        margins.append(task["reading"]["elapsed_s"] - wait - budget)
+                    self.assertEqual(round(min(margins), 3), 7.732 if cap == 256 else 7.568)
+                    self.assertEqual({r["calls"][0]["cached_tokens"] for r in hits}, {990, 991})
+                    times = [round(mean(r["reading"]["elapsed_s"] for r in group), 2)
+                             for group in (hits, misses)]
+                    self.assertEqual(times, [67.93, 110.75] if cap == 256 else [67.90, 110.43])
+
+    def test_recompute_matched_turns_and_each_task(self):
+        self.check_study("codex-matched")
 
     def check_study(self,group):
         dispatch,records,decision=[strict_json((ROOT/"qualification"/(group+"-"+suffix+".json")).read_bytes())
@@ -93,7 +177,7 @@ class PublishedPlannerStudy(unittest.TestCase):
             self.assertEqual(rows[0]["configuration"]["run"],receipt["run"])
             self.assertEqual(receipt["records"],len(rows))
             cfg=rows[0]["configuration"]
-            controlled=group=="codex-greedy"
+            controlled=group in step.greedy.STUDIES
             if controlled:
                 self.assertEqual(cfg["registration"]["assignments"],dispatch["assignments"])
                 self.assertLess(cfg["registration"]["registered_ms"],cfg["capture_ms"])
@@ -129,6 +213,27 @@ class PublishedPlannerStudy(unittest.TestCase):
                     credit+=bool(success and reading["elapsed_s"]<=(90 if slots==1 else 60) and
                                  step.valid(reading) and step.plausible_timer(reading)
                                  and (not controlled or step.greedy.confirmed(task)))
+                if group=="codex-matched":
+                    for r in tasks:
+                        if step.greedy.confirmed(r):
+                            a,b=r["calls"]
+                            self.assertGreater(a["argument_events"],0)
+                            self.assertGreater(b["text_events"],0)
+                            self.assertEqual(b["projection"]["observed_kv"],
+                                             step.project.expected(r["request"]["context"],r["request"]["slots"]))
+                    alternate=0
+                    for pos in range(4,len(rows)-1,5):
+                        header,*triple,drained=rows[pos:pos+5]
+                        if header["launch"][1]!=cap:
+                            continue
+                        end=header["ready_s"]
+                        for n,row in enumerate(triple):
+                            task=row["request"]
+                            outcome=step.task_result(row,task,n,header["ready_s"],end,True)
+                            end=row["reading"]["finished_s"]
+                            finish=triple[n+1]["reading"]["submitted_s"] if n<2 else end
+                            alternate+=int(outcome["credit"] and finish-row["reading"]["submitted_s"]<=step.project.BUDGET[n])
+                    self.assertEqual(report["gap_sensitivity"]["credits"][str(cap)],alternate)
                 metrics=report["metrics"][str(cap)]
                 self.assertEqual(metrics["credit"],credit)
                 self.assertEqual(metrics["correct"],right)

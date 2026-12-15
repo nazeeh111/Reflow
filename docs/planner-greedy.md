@@ -37,7 +37,7 @@ Intervals resample six paired launch triples on each host. The first uses 4,000 
 
 ## Where the time went
 
-All times in the next table are seconds except for rates. Total wall time spans launch through shutdown of all six workers per setting. Rates include that cost. For 18 tasks the nearest-rank p95 and p99 are both the maximum.
+All times in the next table are seconds except for rates. Total wall time sums six intervals per setting, starting before each worker spawn after staging kernels and ending after the inventory check following shutdown. Rates include that cost. For 18 tasks the nearest-rank p95 and p99 are both the maximum.
 
 | CPU · prefill | Launch p50 | Launch p95 | Task p50 | Task p95 | Task p99 | Wall | Offers/s | Completed/s | Credits/min |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -92,7 +92,7 @@ For every pair on both machines, the first visible delta arrived sooner after ad
 
 Each of the five gains on B had zero reported cached tokens on the first call at both settings. Each had a one-token **difference** in the second prompt. None of the five pairs with equal usage throughout gained credit. As a sensitivity check, subtract only the observed first-delta lead from the 256-token task time. This gives 60.461, 60.012, 59.606, 59.931 and 60.459 s. Only two clear the 60 s limit. That arithmetic does not estimate what the other stages would do in a new run.
 
-The measured task ends before the next status read and ledger flush. Total throughput includes these gaps. Charging each gap between submissions to the preceding task would add 173.873 ms to one 59.872 s result. Under this alternative convention B would score 11 versus 15, with an exhaustive interval of [0, 1.33]. Both sensitivity checks are [recomputed from the original events](../tests/test_planner_study.py). Neither changes the registered score.
+The measured task ends before the next status read and ledger flush. Total throughput includes these gaps. Charging each gap from task finish to the next offer to the preceding task would add 173.873 ms to one 59.872 s result. Under this alternative convention B would score 11 versus 15, with an exhaustive interval of [0, 1.33]. Both sensitivity checks are [recomputed from the original events](../tests/test_planner_study.py). Neither changes the registered score.
 
 ```sh
 python3 -m research.agent_steps evidence/agent/codex-greedy-a.jsonl

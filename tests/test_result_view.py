@@ -70,7 +70,7 @@ class OfflineReport(unittest.TestCase):
         self.assertIn(self.data["ledger"],self.page)
         self.assertFalse(self.report.stack)
         self.assertEqual(set(CASES),set(self.data["cases"]))
-        self.assertEqual(len(self.report.tables),42)
+        self.assertEqual(len(self.report.tables),44)
         self.assertEqual(len(self.report.choices),8)
         self.assertCountEqual(self.report.choices.keys(),self.report.labels)
         for key in (*CASES,"cold","warm"):
@@ -175,12 +175,16 @@ class OfflineReport(unittest.TestCase):
             self.assertEqual(float(row[6]),round(max(r["answers"][1]["elapsed_s"] for r in pairs),2))
 
     def test_controlled_tasks_and_matches(self):
-        outcomes={row[0]:row[1:] for row in self.report.tables["Planner tasks with explicit sampling"][1:]}
-        matches={row[0]:row[1:] for row in self.report.tables["Paired planner inputs and worker usage"][1:]}
+        self.check_turns("codex-greedy","Planner tasks with explicit sampling","Paired planner inputs and worker usage")
+        self.check_turns("codex-matched","Planner tasks after tool formatting","Two-turn input and usage checks")
+
+    def check_turns(self,study,first_caption,second_caption):
+        outcomes={row[0]:row[1:] for row in self.report.tables[first_caption][1:]}
+        matches={row[0]:row[1:] for row in self.report.tables[second_caption][1:]}
         from research.greedy import valid_call
         from research import agent_steps as steps
         for label in "ab":
-            rows=list(map(json.loads,(ROOT/"agent"/("codex-greedy-"+label+".jsonl")).read_bytes().splitlines()))
+            rows=list(map(json.loads,(ROOT/"agent"/(study+"-"+label+".jsonl")).read_bytes().splitlines()))
             if "stopped" in rows[-1]:
                 self.assertIn(label.upper()+" · stopped",outcomes)
                 continue

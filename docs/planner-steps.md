@@ -30,7 +30,7 @@ Of 72 submissions, 71 completed, **61 were correct and 33 earned credit**. Seven
 | B | 256 | 11.34 | 28.36 | 31.46 | 1.921 | 1.921 | 1.707 | 4.750 | 3.01 |
 | B | 512 | 11.33 | 23.70 | 27.63 | 2.228 | 2.228 | 2.104 | 4.735 | 4.54 |
 
-Rates include all six launch-to-shutdown intervals per setting after staging the calibration. Both p50 and p95 use nearest ranks. With 18 task times, p95 is the maximum. Charging startup against the first deadline changed no credits. All 72 task windows passed the 6 GiB process-tree RSS limit, 250 ms maximum sample gap, and 50 ms p99 timer overshoot limit. The timer samples host scheduling delay. It cannot measure desktop frame time. Filesystem cache state and host load were uncontrolled.
+Rates use six intervals per setting. Each starts before spawning the worker after staging the calibration and ends after the inventory check following shutdown. Both p50 and p95 use nearest ranks. With 18 task times, p95 is the maximum. Charging startup against the first deadline changed no credits. All 72 task windows passed the 6 GiB process-tree RSS limit, 250 ms maximum sample gap, and 50 ms p99 timer overshoot limit. The timer samples host scheduling delay. It cannot measure desktop frame time. Filesystem cache state and host load were uncontrolled.
 
 ## Decision
 

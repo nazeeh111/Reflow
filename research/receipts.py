@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1] / "evidence"
 # ZIP digests, byte lengths, job IDs, raw ledger hashes and reconciliation commit.
 # New runs have no such independent reference until their originals are checked.
 ARCHIVES = {
+    "codex-matched": ("9588465c7f960b02a083ba461734283eeb6c171e",
+                    "2fba31eb6517e7efd05a7e1180b97d26b87e2e8ca086a32bcca555057e209124"),
     "codex-greedy": ("c5dd17e32c65b826583bbadae98aedd7e733469d",
                     "67593982e7ab72f21c703944dcc3f0e6d284ab670055f04b991f7acfbf74d7d9"),
     "codex-steps": ("bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",

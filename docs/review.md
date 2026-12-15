@@ -331,3 +331,11 @@ Two independent AI reviewers examined separate fixed packets.
 An independent AI reviewer reconstructed the [Mac replay](heldout-mix.md), including the 38 exclusions, 11 prediction checks and ten late offers. The reviewer identified prior examples of all five prompts and the analyzer's treatment of an explicit seed. We [verified](../tests/test_heldout_mix.py) the earlier records for both phases. The new combination produced seven completions. Each repeated an earlier response, including the three wrong ones. Three other requests expired in the queue. This diagnostic has one policy and no independent timestamp for the draw.
 
 Review packet `1c171211457dced1c07887a19844b93fcb8ffcac092a4abf5ace692eb911f1eb` and checked revision `4884020127ece446b2c2a26f89147ea5fc28e325a2f7616f965ad6144ef1c410`.
+
+## Paired requests on both Codex turns
+
+A fresh AI reviewer reconstructed the [two-turn study](planner-matched.md), including both file digests, dispatch seed, 18 questions, 24 interruptions, 72 answers and four timing intervals. The two settings tied on deadline credit on both jobs. Different kernel inventories also prevented qualification.
+
+The reviewer found that every warm first-call cache hit came on the third question in a launch. We [checked](../tests/test_planner_study.py) all such positions in both jobs. The task always asked about four slots. Its position and preceding inputs prevent attributing the timing difference to cache reuse alone. We also verified the clock and memory boundaries against the source. The report now includes request parsing in the queue clock, inventory hashing in total wall time and the controller, client and tools in peak RSS. No model or scheduler change followed.
+
+Review packet `ed666bdbeb2123f7e4feb05a40c79c984fa6112307b8abefb76b5c9a44df1ba6` and checked revision `6108f6f656d9c792ace5fa15a2ce58050e17a6ba7b21363d5de681f36e578da5`.
