@@ -1,0 +1,89 @@
+{
+  "jobs": [
+    {
+      "diagnostics": [
+        "Ran 544 tests in 95.559s",
+        "OK"
+      ],
+      "facts": [
+        "5ed7d6ad9510b177ead7c645260c035dc80210c69ffb7944eff0f4adb91a9a0b  CHECKS.json",
+        "d0ae9bd9e237a0b1e31a1c086e2ccbf89c60415fbca66e9e33c19fdd70539faf  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 544 tests in 95.559s",
+        "OK",
+        "d55b209b808e85558a228120a169a86562151a33395d28e71a7439088c815f22  Reflow-0.1.0-native-linux-amd64.deb",
+        "Package inventory linux 112 76c13b43979a1c3df79d3e19bd2121d6411e3f5ef6d99eb7f0f19fafb93c58b4",
+        "packaged CLI plan passed on linux"
+      ],
+      "id": 152466405756,
+      "outcome": "success"
+    },
+    {
+      "diagnostics": [
+        "Ran 544 tests in 75.175s",
+        "OK"
+      ],
+      "facts": [
+        "5ed7d6ad9510b177ead7c645260c035dc80210c69ffb7944eff0f4adb91a9a0b  CHECKS.json",
+        "d0ae9bd9e237a0b1e31a1c086e2ccbf89c60415fbca66e9e33c19fdd70539faf  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 544 tests in 75.175s",
+        "OK",
+        "21a26246245e5eb05cc4c2afba06a5f64704f4b2be3d321f27646a5b3044ee17  Reflow-0.1.0-native-macos.pkg",
+        "Package inventory macos 111 b2bb5c5a68e4e972932c173d181f53c492639dbb35783567fd657902824f7d18",
+        "packaged CLI plan passed on darwin"
+      ],
+      "id": 152466406162,
+      "outcome": "success"
+    },
+    {
+      "diagnostics": [
+        "Ran 544 tests in 78.595s",
+        "OK"
+      ],
+      "facts": [
+        "5ed7d6ad9510b177ead7c645260c035dc80210c69ffb7944eff0f4adb91a9a0b  CHECKS.json",
+        "d0ae9bd9e237a0b1e31a1c086e2ccbf89c60415fbca66e9e33c19fdd70539faf  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 544 tests in 78.595s",
+        "OK",
+        "3b4e32031211c831b2706cff1b82e8a0862b16d8d52e1352d3e03ae15f29d243  Reflow-0.1.0-native-windows.zip",
+        "Package inventory windows 114 55812dfc14efcc4a198baf56ff1fe89977e40a701cc0ffd1c6d971b7bc680a44",
+        "packaged CLI plan passed on win32"
+      ],
+      "id": 152466406415,
+      "outcome": "success"
+    }
+  ],
+  "outcome": "success",
+  "revision": "8abc6efc63058e5849f6961e59151d1c9971939e",
+  "run": 49522781359,
+  "workflow": "native"
+}
