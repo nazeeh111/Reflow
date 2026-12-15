@@ -49,6 +49,20 @@ def encode(data):
 
 
 class PlannerSteps(unittest.TestCase):
+    def test_first_two_jobs_failed_before_any_submission(self):
+        from research.measure import file_hash
+        path=Path(__file__).resolve().parents[1]/"evidence/qualification/codex-steps-startup.json"
+        self.assertEqual(file_hash(path),"7611da407f2f42a4f19a72b0ed28b9916f326463c68a9f610665de77c7adc322")
+        data=a.strict_json(path.read_bytes())
+        self.assertEqual((data["submitted"],data["unstarted"],data["planned"]),(0,72,72))
+        self.assertFalse(data["qualified"] or data["serving_gain"])
+        for panel,rid in zip("ab",[49447479894,49448234902],strict=True):
+            check=data["checks"][panel]
+            self.assertEqual((check["run"],check["attempt"],check["outcome"]),(rid,1,"failure"))
+            self.assertEqual(check["test"],data["checks"]["client"]["test"])
+            self.assertEqual((check["planner_bytes"],check["planner_headers"],check["unstarted"]),(0,0,36))
+            self.assertRegex(check["digest"],"^sha256:[a-f0-9]{64}$")
+
     def test_prior_and_other_panel_excluded(self):
         for seed in [0,1,45,144,2**63-1]:
             contexts={x for x,_ in a.EARLIER}

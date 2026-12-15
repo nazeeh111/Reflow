@@ -59,3 +59,27 @@ python3 -m unittest tests.test_portable_routes tests.test_portable_pairs
 
 
 The recorded driver is [the original version](https://github.com/nazeeh111/Reflow/blob/dcecce4c401d064e8da531e85e1789e416ed018d/research/portable_pairs.py). All 144 attempts are present. The current reader requires an additional matching mixed guard before it will flag any positive result for review. Future recording failures preserve any completed reply, elapsed time, failure phase and the count left unattempted. No failed process can qualify.
+
+## Does reuse explain the second answer?
+
+The [repetition test](https://github.com/nazeeh111/Reflow/tree/dea2c446fa86eb820b79f9f71ce585a1205743d7) returned to the known request for lookups 4 then 7. The worker evaluated 169 prompt tokens for every first request. On every immediate repeat it evaluated one token with reuse enabled and 169 with reuse disabled. These counts come from the native slot timing lines. Shorter elapsed time alone would not identify reuse.
+
+Each row covers nine fresh launches, three per API. Every process received the same request twice. First and repeat columns count correct answers even when late. Timely counts only correct answers within 90 seconds with complete resource measurements. Launch is included on the first call. Prompt reuse and CPU packing were selected before each launch.
+
+| Weight packing | Reuse | First correct / 9 | Repeat correct / 9 | Timely / 18 | Late / 18 | Repeat p95 s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Default | Off | 0 | 0 | 0 | 10 | 230.51 |
+| Default | On | 0 | 9 | 5 | 10 | 221.31 |
+| Disabled | Off | 9 | 9 | 8 | 10 | 308.26 |
+| Disabled | On | 9 | 9 | 5 | 11 | 669.66 |
+
+Every stream finished. All 27 wrong answers omitted the second lookup. On default settings all nine repeated requests recovered that lookup with reuse enabled. With weight repacking disabled, repeat correctness was unchanged and reuse gained one timely repeat while losing another. There was one distinct question. The result does not show that cached state is always correct, and cannot predict performance on new questions.
+
+On this busy M4, readiness ranged from 9.94 to 170.23 seconds. Peak child RSS was 1,690.17 MiB. The largest process p99 host wake delay was 34.88 ms. Ten launches failed the check that summed timer intervals covered the measured run. Their 20 replies remain in the totals and earn zero credit. Of 72 replies, 45 were correct, 41 were late and 18 earned credit. Host load and the one-question design rule out a serving speed claim. The [lost first answer on a new question](#isolate-a-repeat) remains a reason to keep the original default.
+
+[All 36 launches](../evidence/mac/native/route-cache.jsonl) · [Recomputed totals](../evidence/mac/native/route-cache-summary.json) · [Probe identity](../evidence/mac/native/route-link.json)
+
+```sh
+python3 -m research.route_cache evidence/mac/native/route-cache.jsonl
+python3 -m unittest tests.test_route_cache
+```

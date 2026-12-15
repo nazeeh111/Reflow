@@ -43,6 +43,36 @@ def fixture():
 
 
 class RouteCache(unittest.TestCase):
+    def test_native_pairs_and_observed_prompt_counts(self):
+        from collections import Counter
+        from tools.report import SENSITIVE
+        path=DATA/"route-cache.jsonl"
+        raw=path.read_bytes()
+        self.assertIsNone(SENSITIVE.search(raw.decode("ascii")))
+        self.assertEqual(cache.file_hash(path),"022578d774d69d4790548ec9098239efe5af356bada4f37755f6fdbce78c7494")
+        rows=list(map(cache.strict_json,raw.splitlines()))
+        summary=cache.readback(rows)
+        saved=DATA/"route-cache-summary.json"
+        self.assertEqual(cache.file_hash(saved),"d76e84a115e749153b729c45e83c5b8ecbec11da62c29f0bd2485df0c69cf865")
+        self.assertEqual(summary,cache.strict_json(saved.read_bytes()))
+        link=cache.strict_json((DATA/"route-link.json").read_bytes())
+        self.assertEqual(link["binary"],rows[0]["inputs"]["probe"])
+        self.assertEqual(link["cpp"],rows[0]["inputs"]["cpp"])
+        self.assertEqual(len(link["archives"]),14)
+        trials=rows[1:-1]
+        self.assertEqual(Counter((r["case"]["reuse"],r["worker"][0]["prompt"],r["worker"][1]["prompt"])
+                                  for r in trials),{(True,169,1):18,(False,169,169):18})
+        for r in trials:
+            a,b=r["answers"]
+            self.assertEqual(a["correct"],r["case"]["setting"]=="plain")
+            self.assertEqual(b["correct"],a["correct"] or r["case"]["reuse"])
+        counts=summary["scores"].values()
+        self.assertEqual([sum(x[k] for x in counts) for k in ("offers","complete","correct","eligible","late","credit")],
+                         [72,72,45,52,41,18])
+        self.assertEqual(summary["repeated"]["default"]["gained_correct"],9)
+        self.assertEqual(summary["repeated"]["plain"]["lost_credit"],1)
+        self.assertFalse(summary["measured_gpu"] or summary["serving_gain"] or summary["change_default"])
+
     def test_native_diagnostic_timing_and_prompt_counts(self):
         rows, observed = old()
         self.assertEqual(cache.route_order.review(rows)["offers"], 36)
