@@ -1,0 +1,74 @@
+{
+  "agent/release-check-a.jsonl": {
+    "verification": 49429590786,
+    "source": "c6ec9a7798deb7c46f46670fe7044fb2fd964b16",
+    "original": {
+      "archive": "disconnected-qwen35-4b-smoke",
+      "attempt": 1,
+      "bytes": 3376,
+      "digest": "sha256:533d5652af7c681983eb1a6c3cf5fe969b65946cbea482e43e58d5ce5eeb69b8",
+      "file": "observations.jsonl",
+      "id": 16825585231,
+      "job": 152122678720,
+      "outcome": "success",
+      "records": 19,
+      "revision": "859dc08bb650f3d0fefe077ef7372000f845a7c8",
+      "run": 49421455588,
+      "sha256": "780cc26bcee2be20c8b8c60bf38a3980d92b421ee813660c364de78c9f5a5e71"
+    }
+  },
+  "agent/release-check-b.jsonl": {
+    "verification": 49429590786,
+    "source": "c6ec9a7798deb7c46f46670fe7044fb2fd964b16",
+    "original": {
+      "archive": "disconnected-qwen35-4b-smoke",
+      "attempt": 1,
+      "bytes": 3402,
+      "digest": "sha256:89ccd126fa33a5fd8dc621b80915c323bfc2f3c2905eb34312d787e3e19242ff",
+      "file": "observations.jsonl",
+      "id": 16827292900,
+      "job": 152122851550,
+      "outcome": "success",
+      "records": 19,
+      "revision": "859dc08bb650f3d0fefe077ef7372000f845a7c8",
+      "run": 49421505649,
+      "sha256": "bce03683f9916266d305a733a491647251251a3e29290233ffa6cee4a8e65e14"
+    }
+  },
+  "agent/release-check-c.jsonl": {
+    "verification": 49429590786,
+    "source": "c6ec9a7798deb7c46f46670fe7044fb2fd964b16",
+    "original": {
+      "archive": "disconnected-qwen35-4b-smoke",
+      "attempt": 1,
+      "bytes": 3452,
+      "digest": "sha256:4bf397859d20b1e32e3c5961c1e53cbebacd795dce973b43af3f5868f3ed282f",
+      "file": "observations.jsonl",
+      "id": 16827244198,
+      "job": 152123026915,
+      "outcome": "failure",
+      "records": 19,
+      "revision": "859dc08bb650f3d0fefe077ef7372000f845a7c8",
+      "run": 49421555593,
+      "sha256": "11c7b1e2d12eeb61cdd5db097353a45fb7bee4aadfe1e4090799b80085845322"
+    }
+  },
+  "agent/planner-recheck.jsonl": {
+    "verification": 49430799497,
+    "source": "265dec6f577d903c7c79fc331eb7d9d5a9a0f81c",
+    "original": {
+      "archive": "disconnected-qwen35-4b-codex-project",
+      "attempt": 1,
+      "bytes": 3693,
+      "digest": "sha256:20d6e79d62ff1054aa18c4ebc0b677b3cc4e23893ca48127da6f976ff87b7a4c",
+      "file": "project.jsonl",
+      "id": 16827418627,
+      "job": 152123209506,
+      "outcome": "failure",
+      "records": 7,
+      "revision": "859dc08bb650f3d0fefe077ef7372000f845a7c8",
+      "run": 49421607665,
+      "sha256": "c6b58af0c6046540b38baf8e3f1e0a14f66a5b849fcd3de91ff7d7e2cf328ec6"
+    }
+  }
+}

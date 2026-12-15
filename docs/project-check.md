@@ -19,3 +19,35 @@ The released record contains the source, command and reply digests, projected pl
 ```sh
 python3 -m research.project_check evidence/agent/codex-project.jsonl
 ```
+
+## Repeat on the installer candidate
+
+A fresh [planner run](https://github.com/nazeeh111/Reflow/actions/runs/49421607665/job/152123209506) at [859dc08](https://github.com/nazeeh111/Reflow/tree/859dc08bb650f3d0fefe077ef7372000f845a7c8) matched all fourteen source files. Codex ran each command once and returned all three exact integers. **All three missed the deadline.** The original success and this failure belong to different draws on different CPUs. They are separate observations. They cannot measure a regression between revisions.
+
+The four-vCPU EPYC 7763 job took 93.92 seconds to start its 4B CPU worker. This time was separate from the task budgets. Each attempt used a new read-only profile on the ready worker, with a 32,768-token context, one active slot and prefill of 256. All six local Responses calls completed. No request was canceled or rejected. All attempts passed the memory and responsiveness limits.
+
+| Planner context | Requested slots | Expected and returned KV bytes | Task s | Budget s | Peak tree RSS bytes | p99 wake ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3,757 | 1 | 47,185,920 | 113.501 | 90 | 4,381,028,352 | 2.35 |
+| 6,165 | 2 | 157,286,400 | 114.050 | 60 | 4,875,669,504 | 2.22 |
+| 3,477 | 4 | 176,160,768 | 71.040 | 60 | 5,240,926,208 | 3.23 |
+
+[Planner ledger](../evidence/agent/planner-recheck.jsonl) · [Scores](../evidence/agent/planner-recheck-summary.json) · [Archive verification](https://github.com/nazeeh111/Reflow/actions/runs/49430799497)
+
+### Three independent file tasks
+
+The three original smoke jobs on the same revision used independent input files, default task wording, the same pinned Codex CLI, the same Reflow worker and the same Qwen3.5 4B Q4_K_M file. Each client ran without external network interfaces. All 36 text, JSON, tool and cancellation probes passed. All nine cancellations were observed once each. Each agent read the required values and left the file unchanged. Two answers matched exactly. The third was wrong, so the three-pass reliability criterion failed.
+
+| Job and record | CPU | Successful shell actions | Completed Responses calls | Correct | Task s |
+| --- | --- | ---: | ---: | --- | ---: |
+| [A](../evidence/agent/release-check-a.jsonl) | Xeon 6975P-C | 1 | 2 | Yes | 17.38 |
+| [B](../evidence/agent/release-check-b.jsonl) | EPYC 9V45 | 1 | 2 | Yes | 24.67 |
+| [C](../evidence/agent/release-check-c.jsonl) | Xeon 6975P-C | 6 | 9 | No | 69.26 |
+
+[File-task archive verification](https://github.com/nazeeh111/Reflow/actions/runs/49429590786) · [Original job and archive identities](../evidence/qualification/release-agents.json)
+
+```sh
+python3 -m research.project_check evidence/agent/planner-recheck.jsonl
+python3 -m research.application evidence/agent/release-check-a.jsonl evidence/agent/release-check-b.jsonl evidence/agent/release-check-c.jsonl
+python3 -m unittest tests.test_project_check
+```

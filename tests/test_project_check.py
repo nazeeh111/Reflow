@@ -95,3 +95,50 @@ class PlannerProject(unittest.TestCase):
         rows[0]["id"]=p.identity(cfg)
         with self.assertRaisesRegex(ValueError,"source manifest"):
             p.review(rows)
+
+    def test_new_ticket_and_planner_results_retain_every_failed_attempt(self):
+        from hashlib import sha256
+        from research import application
+        root=Path(__file__).resolve().parents[1]/"evidence"
+        receipts=json.loads((root/"qualification/release-agents.json").read_bytes())
+        index=json.loads((root/"runs.json").read_bytes())
+        files=[f"agent/release-check-{s}.jsonl" for s in "abc"]+["agent/planner-recheck.jsonl"]
+        self.assertEqual(set(receipts),set(files))
+        tickets=[]
+        revision="859dc08bb650f3d0fefe077ef7372000f845a7c8"
+        for path,run,outcome in zip(files,[49421455588,49421505649,49421555593,49421607665],
+                                    ["success","success","failure","failure"],strict=True):
+            entry=receipts[path]["original"]
+            raw=(root/path).read_bytes()
+            self.assertEqual((entry["revision"],entry["run"],entry["attempt"],entry["outcome"]),
+                             (revision,run,1,outcome))
+            self.assertEqual(sha256(raw).hexdigest(),entry["sha256"])
+            self.assertEqual(index[path],{k:entry[k] for k in ("job","run","revision","records","sha256","outcome")}
+                             |{"artifact":entry["file"]})
+            rows=list(map(p.strict_json,raw.splitlines()))
+            self.assertEqual(len(rows),entry["records"])
+            if path==files[-1]:
+                self.assertEqual(receipts[path]["verification"],49430799497)
+                report=p.review(rows)
+                self.assertEqual(report,json.loads((root/"agent/planner-recheck-summary.json").read_bytes()))
+                self.assertEqual((report["correct"],report["credits"]),(3,0))
+                self.assertEqual([v["expected_kv"] for v in report["rows"]],[47185920,157286400,176160768])
+                for budget,r in zip(p.BUDGET,report["rows"]):
+                    self.assertTrue(r["eligible"] and r["correct"] and r["elapsed_s"]>budget)
+                    self.assertEqual((r["responses_completed"],r["rejected"],r["cancelled"]),(2,0,0))
+            else:
+                self.assertEqual(receipts[path]["verification"],49429590786)
+                report=application.agent(rows)
+                self.assertEqual(report["passed_checks"],12)
+                self.assertEqual([r["observed_cancellations"] for r in rows if r.get("test")=="cancel"],[1]*3)
+                [task]=[r for r in rows if r.get("test")=="disconnected-codex"]
+                self.assertEqual(task["task"],"ticket-and-sum")
+                self.assertFalse(task["guided_command"])
+                self.assertTrue(task["file_unchanged"] and task["file_observed"] and task["worker_unchanged"])
+                self.assertEqual(task["worker_sha256"],p.WORKER)
+                self.assertEqual(task["correct"],outcome=="success")
+                tickets.append(task)
+        self.assertEqual(len({t["input_sha256"] for t in tickets}),3)
+        self.assertEqual([t["responses_completed"] for t in tickets],[2,2,9])
+        self.assertEqual([t["tool_executions"] for t in tickets],[1,1,6])
+        self.assertEqual([t["answer_correct"] for t in tickets],[True,True,False])
