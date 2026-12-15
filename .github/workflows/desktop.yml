@@ -4,7 +4,7 @@ on:
     inputs:
       study:
         type: choice
-        options: [original, repeat-x64, linux-startup, linux-panels]
+        options: [original, repeat-x64, linux-startup, linux-panels, installed-entry]
         default: original
         description: Check installed desktops or diagnose the Ubuntu startup difference
 permissions:
@@ -12,7 +12,7 @@ permissions:
   actions: read
 jobs:
   observe:
-    if: inputs.study == 'original' || inputs.study == 'repeat-x64'
+    if: inputs.study == 'original' || inputs.study == 'repeat-x64' || inputs.study == 'installed-entry'
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ matrix.artifact }}
-          run-id: ${{ inputs.study == 'repeat-x64' && '49253353727' || '49231661688' }}
+          run-id: ${{ inputs.study == 'installed-entry' && '49462983634' || inputs.study == 'repeat-x64' && '49253353727' || '49231661688' }}
           github-token: ${{ github.token }}
           path: dist
           digest-mismatch: error
@@ -57,8 +57,14 @@ jobs:
             echo "e8da3f3105da08c776af5f14ef96424d8e7e43411612f94d89490e205f365909  dist/Reflow-0.1.0-native-windows.zip" | sha256sum -c
           fi
           python -m tools.installed dist --live-desktop
+      - name: Run the actual desktop entry and a CLI replay with a local model
+        if: inputs.study == 'installed-entry'
+        env:
+          REFLOW_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+        run: python -m tools.installed dist --entry-only
       - name: Exercise the installed desktop using an imported model without a mock
-        if: inputs.study != 'repeat-x64'
+        if: inputs.study == 'original'
         env:
           REFLOW_RUNNER_TYPE: ${{ runner.environment }}
           PYTHONUTF8: '1'

@@ -37,6 +37,7 @@ PATTERNS=tuple(map(re.compile,(
     rf"Installed worker {SYSTEM} {MODEL} {ENGINE} [0-9.e+-]+",
     rf"Installed hint {SYSTEM} {DIGEST} (?:True|False)",
     rf"Installed instruction {SYSTEM} (?:separate|repeat)",
+    rf"Installed entry (?:linux loopback|(?:darwin|win32) local-file) {DIGEST} 12 3 closed",
     rf"Installed diagnostic {SYSTEM} {MODEL} {ENGINE} [01]",
     rf"Mixed suite {SYSTEM} {MODEL} [123]",
     rf"Installed pass {MODEL} (?:chat|messages|responses) (?:text|tools|schema|cancel)",

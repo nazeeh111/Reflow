@@ -32,6 +32,8 @@ The comparison shows each catalog model's memory estimate and a separate CPU tas
 
 ## Use a local model
 
+On Windows, follow the [PowerShell setup](docs/INSTALL.md#windows-x64) in each new terminal or use the full path to `reflow.cmd`.
+
 Use a [native installer](docs/INSTALL.md) or [build the workers](runtime/README.md) before serving. In an installed copy, use `reflow` in place of `python3 -m reflow`. The desktop uses Tk. The commands below use the same backend without a GUI. Review the [Qwen3.5 model license and publisher](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) before choosing to fetch.
 
 ```sh

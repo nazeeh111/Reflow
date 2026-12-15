@@ -32,11 +32,16 @@ Install Python with Tk and the `py` launcher. Check that `py -3 -m tkinter` open
 Get-FileHash .\Reflow-0.1.0-native-windows.zip -Algorithm SHA256
 ```
 
-Extract the whole archive, then open `Install.cmd`. It installs under the current user's LocalAppData, creates a Start menu entry and leaves PATH unchanged. The command below uses the installed CLI.
+Extract the full ZIP and open `Install.cmd`. It installs in your LocalAppData directory and creates a Start menu entry. Setup leaves PATH unchanged. To use the `reflow` commands in this guide, run these lines in each PowerShell session. The PATH change lasts only until you close that window.
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Reflow\reflow.cmd" plan qwen35-08b --concurrency 2
+$folder = Join-Path $env:LOCALAPPDATA 'Programs\Reflow'
+$env:Path = $folder + ';' + $env:Path
+Get-Command reflow
+reflow plan qwen35-08b --context 4096 --concurrency 1
 ```
+
+If an existing function or alias takes precedence, use `& "$env:LOCALAPPDATA\Programs\Reflow\reflow.cmd"` in place of `reflow`.
 
 Keep the extracted directory for `Uninstall.cmd`. Setup checks the existing installation manifest before replacement and stops if it detects edits or an interrupted upgrade.
 
