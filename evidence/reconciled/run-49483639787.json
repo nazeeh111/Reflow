@@ -1,0 +1,66 @@
+{
+  "jobs": [
+    {
+      "diagnostics": [
+        "Ran 25 tests in 1.332s",
+        "OK",
+        "Ran 520 tests in 61.506s",
+        "OK"
+      ],
+      "facts": [
+        "Ran 25 tests in 1.332s",
+        "OK",
+        "5ed7d6ad9510b177ead7c645260c035dc80210c69ffb7944eff0f4adb91a9a0b  CHECKS.json",
+        "59c0544b67294aacc791caaf6141abefc0041e27adaae414a66fef8a1ec70e2e  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 520 tests in 61.506s",
+        "OK",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 0 prefill {'prefill': 512, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 1 prefill {'prefill': 512, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 2 prefill {'prefill': 512, 'prompt': 2017} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': '55c178eaaf5004d76c36278320723f34368993319334294decbb270da58d1fad', 'completion_tokens': 14, 'prompt_tokens': 221}"
+      ],
+      "id": 152333002231,
+      "outcome": "success",
+      "trial": {
+        "archive": "disconnected-qwen35-4b-codex-greedy-a",
+        "assignments": {
+          "a": 49483639787,
+          "b": 49483658694
+        },
+        "attempt": 1,
+        "bytes": 22566,
+        "digest": "sha256:da2ac33d705e00b5b38ad38d312b8824d313d044d23745ea13428d9adc42136e",
+        "file": "codex-greedy.jsonl",
+        "id": 16853443463,
+        "job": 152333002231,
+        "outcome": "success",
+        "records": 65,
+        "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+        "run": 49483639787,
+        "sha256": "4cb76ce1a5d850a93730c510145c1b369162c944bdbcdc013655dadaf8b9f170"
+      }
+    }
+  ],
+  "outcome": "success",
+  "revision": "c5dd17e32c65b826583bbadae98aedd7e733469d",
+  "run": 49483639787,
+  "workflow": "live"
+}
