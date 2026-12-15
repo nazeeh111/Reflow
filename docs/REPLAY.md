@@ -17,7 +17,8 @@ python3 -m research.cpu_replication evidence/mac/native/replication
 python3 -m research.portable_pairs evidence/mac/native/pairs.jsonl --mixed evidence/mac/native/suite-plain.jsonl
 python3 -m research.route_cache evidence/mac/native/route-cache.jsonl
 python3 -m research.live_slots evidence/mac/native/live-slots.jsonl
-python3 -m unittest tests.test_live_slots tests.test_route_cache
+python3 -m research.slot_math evidence/mac/native/slot-math.jsonl
+python3 -m unittest tests.test_live_slots tests.test_route_cache tests.test_slot_math
 python3 -m research.agent_steps evidence/agent/codex-steps-a.jsonl
 python3 -m research.agent_steps evidence/agent/codex-steps-b.jsonl
 python3 -m research.agent_steps evidence/agent/codex-greedy-a.jsonl

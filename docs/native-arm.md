@@ -80,3 +80,41 @@ The attempted prefix reuse on Qwen3.5 reported zero tokens. The [probe](../resea
 ```sh
 python3 -m unittest tests.test_apple_controls
 ```
+
+## Does cancellation itself change a prediction at the same batch shape?
+
+**All 21 predictions made after the first removal matched normal finish at the same batch shape.** Twelve more predictions came before the two policies diverged. Against isolated fresh predictions, all 33 greedy token IDs matched but only 12 complete records matched. This fails the stricter numerical comparison. The result supports the tested sequence removal. It cannot certify equivalent predictions across different batch or prefix histories. Keep the worker settings unchanged.
+
+The [predeclared control](https://github.com/nazeeh111/Reflow/tree/106f3b507c251cd5cfe6753de758f7307622dc7c/research/SLOT_MATH.md) used the same 14 static archive digests and local Q4_K_M model as the [two-slot handler test](native-api.md#can-a-cancelled-slot-be-reused-while-another-request-is-live). A separately linked instrument initialized a server context on the 10-core, 32 GiB Apple M4 with CPU only, default packing, two 4,096-token slots, a 512-token batch and microbatch, one decode thread and four prefill threads. The instrument checked those sizes and thread counts after loading. An initial readiness check issued no requests.
+
+These 18 fresh processes ran three complete rounds of six controls each. The middle round reversed the order. The [instrument](../research/slot_context.cpp.in) used the [CPU probe](../research/cpu_probe.cpp) batch loop on the server's model-loading thread, before starting the event loop. It performed explicit sequence operations on known arithmetic prompts. No HTTP, streaming reader, handler cancellation or agent ran in this experiment. The [handler evidence](native-api.md) remains separate.
+
+The cancellation arm removed the first sequence after it held seven positions. The second retained seven and continued. The comparison arm finished the first sequence normally and cleared it at the next admission. The same six prompt tokens were evaluated on readmission. Both arms then reused a three-token prefix, interrupted another prefill after two positions or ended it normally, and replayed the complete prompt. Both cancellation types left zero positions and yielded zero stale hits on all three repetitions.
+
+| Checked positions | Predictions | Complete matches against normal finish | Token matches against isolated prompts | Complete matches against isolated prompts |
+| --- | ---: | ---: | ---: | ---: |
+| First slot, before cancellation | 6 | 6 | 6 | 0 |
+| Surviving slot | 9 | 9 | 9 | 0 |
+| New request after decode cancellation | 6 | 6 | 6 | 6 |
+| Three-token prefix reuse | 6 | 6 | 6 | 0 |
+| New request after prefill cancellation | 6 | 6 | 6 | 6 |
+
+Each comparison checks the token ID, a piece digest, the top logit, end flag and a 64-bit fingerprint over every finite logit. A finite fingerprint can collide. The 22 repeated cancellation records in rounds two and three matched round one. In each round the initial two predictions per slot preceded any cancellation. All 12 such predictions across rounds differed numerically from the isolated ones. The 21 post-intervention comparisons include three survivor predictions, six after decode cancellation, six with a reused prefix and six after partial-prefill cancellation. The isolated split-prompt control supplied the same three-token suffix width as prefix reuse. All six token IDs matched and all six numerical records differed. Even without reuse or cancellation, the isolated split and whole prompts differed on all six numerical records. Their greedy tokens agreed. The first three positions had been computed under different conditions. These observations do not identify a specific kernel or a corrupted cache entry.
+
+### Did clearing positions reduce resident memory?
+
+The table gives changes in the instrument's resident set in KiB immediately around each operation, in round order. The normal-finish column retains the sequence until a later admission. RSS includes the whole process, including measurement overhead and unrelated pages. Positive changes cannot establish a leak. No device memory was measured.
+
+| Operation | Cancel, KiB | Finish, KiB |
+| --- | --- | --- |
+| After decode | +160, +128, +112 | +64, +64, +64 |
+| During prefill | +192, +160, +144 | +0, +80, +80 |
+
+No cancellation showed an immediate RSS decrease. The accounting credits zero physically freed bytes. Peak child RSS across the launches was 1,351.70 MiB. Process lifetimes totaled 3,521.41 s under varying host load. Readiness accounted for 1,606.81 s and synchronized batch processing for 1,897.66 s. Each process clock covered both intervals. This is a correctness check with no performance score or tuning-payback estimate.
+
+[Full observations](../evidence/mac/native/slot-math.jsonl) · [Recomputed comparison](../evidence/mac/native/slot-math-summary.json) · [Grader](../research/slot_math.py) · [Independent recount](../tests/test_slot_math.py)
+
+```sh
+python3 -m research.slot_math evidence/mac/native/slot-math.jsonl
+python3 -m unittest tests.test_slot_math
+```

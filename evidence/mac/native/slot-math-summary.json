@@ -1,0 +1,297 @@
+{
+  "all_match": false,
+  "cancellations": [
+    {
+      "removed": 7,
+      "resident_after": 337592320,
+      "resident_before": 337428480,
+      "round": 0
+    },
+    {
+      "removed": 2,
+      "resident_after": 68485120,
+      "resident_before": 68288512,
+      "round": 0
+    },
+    {
+      "removed": 7,
+      "resident_after": 207749120,
+      "resident_before": 207618048,
+      "round": 1
+    },
+    {
+      "removed": 2,
+      "resident_after": 128368640,
+      "resident_before": 128204800,
+      "round": 1
+    },
+    {
+      "removed": 7,
+      "resident_after": 150388736,
+      "resident_before": 150274048,
+      "round": 2
+    },
+    {
+      "removed": 2,
+      "resident_after": 48218112,
+      "resident_before": 48070656,
+      "round": 2
+    }
+  ],
+  "change_default": false,
+  "checks": [
+    {
+      "fresh": {
+        "interrupted": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 0,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "fresh_split": {
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        }
+      },
+      "matched_shape": {
+        "interrupted": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 3,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "repeat": null,
+      "round": 0
+    },
+    {
+      "fresh": {
+        "interrupted": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 0,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "fresh_split": {
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        }
+      },
+      "matched_shape": {
+        "interrupted": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 3,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "repeat": {
+        "interrupted": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 3,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "round": 1
+    },
+    {
+      "fresh": {
+        "interrupted": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 0,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "fresh_split": {
+        "reused": {
+          "same_records": 0,
+          "same_tokens": 2,
+          "samples": 2
+        }
+      },
+      "matched_shape": {
+        "interrupted": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 3,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "repeat": {
+        "interrupted": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "prefill": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "replay": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "reused": {
+          "same_records": 2,
+          "same_tokens": 2,
+          "samples": 2
+        },
+        "survivor": {
+          "same_records": 3,
+          "same_tokens": 3,
+          "samples": 3
+        }
+      },
+      "round": 2
+    }
+  ],
+  "credited_free_bytes": 0,
+  "gpu_measured": false,
+  "peak_child": 1417363456,
+  "processes": 18,
+  "serving_gain": false,
+  "wall_s": 3521.4145020410015
+}

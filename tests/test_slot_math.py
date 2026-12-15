@@ -83,3 +83,76 @@ class SameContext(unittest.TestCase):
             mutate(r)
             with self.assertRaises(ValueError):
                 m.grade(r)
+
+    def test_apple_archive_and_sequence_occupancy(self):
+        import json
+        from tools.report import SENSITIVE
+        folder=m.LINK.parent
+        ledger=folder/"slot-math.jsonl"
+        summary=folder/"slot-math-summary.json"
+        self.assertEqual(m.file_hash(ledger),"7b379a20984d3886ec345e690ec198ab97191bcecb29161ec0306437292c19d9")
+        self.assertEqual(m.file_hash(summary),"2a58bef64bb63447a9d7d4c9c5bcfb348a234d15935bd49bdc0de41bb67424a2")
+        rows=list(map(m.strict_json,ledger.read_bytes().splitlines()))
+        report=m.grade(rows)
+        self.assertEqual(report,m.strict_json(summary.read_bytes()))
+        # Only integer vocabulary IDs may use the field named token.
+        public=copy.deepcopy(rows)
+        for record in public[1:-1]:
+            for operation in record["steps"]:
+                for prediction in operation.get("results",[]):
+                    number=prediction.pop("token")
+                    self.assertIs(type(number),int)
+                    self.assertTrue(0<=number<2**31)
+                    prediction["vocabulary_id"]=number
+        self.assertIsNone(SENSITIVE.search(json.dumps(public,allow_nan=False)))
+        self.assertEqual(report["processes"],18)
+        self.assertFalse(report["all_match"] or report["change_default"] or report["serving_gain"])
+        self.assertEqual(report["credited_free_bytes"],0)
+        def covers_work(row):
+            work=[s["process_ms"] for s in row["steps"] if "process_ms" in s]
+            # Native output prints the first interval at default precision.
+            return row["ready_s"]+(sum(work)-len(work))/1000 <= row["wall_s"]
+        self.assertTrue(all(covers_work(r) for r in rows[1:-1]))
+        self.assertFalse(covers_work(dict(rows[1],wall_s=89)))
+        prior=m.strict_json((folder/"default.jsonl").read_bytes().splitlines()[1])["checks"]
+        lookup={s["token"]:s["bytes"] for pair in prior.values() for group in pair for s in group}
+        pieces=[s for r in rows[1:-1] for step in r["steps"] for s in step.get("results",[])]
+        self.assertEqual(len(pieces),93)
+        for prediction in pieces:
+            self.assertEqual(prediction["piece"],m.identity(lookup[prediction["token"]]))
+        groups={(d["round"],d["arm"]):d for d in rows[1:-1]}
+        def predictions(rnd,arm):
+            return [p for call in groups[rnd,arm]["steps"] for p in call.get("results",[])]
+        for i in range(3):
+            for arm,expected in [("cancel",[[0,7],[0,8],[7,8],[7,8],[0,8],[7,8]]),
+                                 ("finish",[[7,7],[7,8],[7,8],[7,8],[2,8],[7,8]])]:
+                trace=groups[i,arm]["steps"]
+                self.assertEqual([s["positions"] for s in trace if "positions" in s],expected)
+                self.assertEqual([s["hit"] for s in trace if "hit" in s],[0,0,0,3,0,0])
+                self.assertEqual([s["tokens"] for s in trace if "tokens" in s],[12,2,1,6,1,3,1,2,6,1])
+            actual=predictions(i,"cancel")
+            normal=predictions(i,"finish")
+            self.assertEqual(actual,normal)
+            x,y,z,split=[predictions(i,k) for k in ("x","y","z","split")]
+            self.assertEqual(len(actual),11)
+            self.assertEqual(actual[:4],normal[:4])
+            self.assertEqual(actual[4:],normal[4:])
+            self.assertEqual([a["token"] for a in z],[b["token"] for b in split])
+            for a,b in zip(z,split,strict=True):
+                self.assertNotEqual(a["logit"],b["logit"])
+                self.assertNotEqual(a["fingerprint"],b["fingerprint"])
+            expected=[x[0],y[0],x[1],y[1],y[2],*x,*z,*z]
+            self.assertEqual([p["token"] for p in actual],[p["token"] for p in expected])
+            for idx,seq in enumerate((actual,expected)):
+                grouping={"interrupted":[seq[0],seq[2]],"survivor":[seq[1],seq[3],seq[4]],
+                          "replay":seq[5:7],"reused":seq[7:9],"prefill":seq[9:]}
+                for name,records in grouping.items():
+                    for item,original in zip(records,prior[name][idx],strict=True):
+                        obs=dict(original)
+                        obs["piece"]=m.identity(obs.pop("bytes"))
+                        self.assertEqual(obs,item)
+            self.assertEqual([j for j,(a,b) in enumerate(zip(actual,expected,strict=True)) if a==b],
+                             [5,6,9,10])
+            self.assertEqual([p["token"] for p in actual[7:9]],[p["token"] for p in split])
+            self.assertTrue(all(a["fingerprint"]!=b["fingerprint"]
+                                for a,b in zip(actual[7:9],split,strict=True)))

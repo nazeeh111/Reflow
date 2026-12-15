@@ -313,3 +313,15 @@ The [additional checks](../tests/test_planner_study.py) reproduce the difference
 | Review | Initial packet | Resolved packet |
 | --- | --- | --- |
 | Explicit decoding results | `c7620ead749ba0ce25deb214d366b1cb7894e92437a6c8d0d2bbc79eeb08b4b5` | `2eac5e1c17c8f232e77f536d16801c92b53354ef811c2c337455894435ed1348` |
+
+## Matching both planner turns and checking post-cancellation predictions
+
+Two independent AI reviewers examined separate fixed packets.
+
+- The [planner design](../research/MATCHED_TURN.md) reviewer found that contradictory component hashes could pass the original decision check. The [revised tests](../tests/test_matched_turn.py) require agreement on both requests, tools, command arguments, projected results and token counts, plus 18 distinct tasks. A [real client preflight](../evidence/qualification/codex-wire.json) exercised two commands in the isolated environment with a scripted worker. It checked the request format only.
+- The [Apple CPU review](native-arm.md) distinguished 12 predictions before the intervention from 21 afterward, including three predictions on a surviving sequence. All 33 matched normal completion in the same batch arrangement. All six isolated split and whole prompt comparisons differed numerically even without a prior cancellation. The [independent clock check](../tests/test_slot_math.py) now includes readiness and processing time. These results support keeping the fallback and assigning no physical memory credit.
+
+| Review | Initial packet | Resolved packet |
+| --- | --- | --- |
+| Two-turn design | `9cb431c87e108f2f9cc85c875a1a811b26fd3451a15bd3e677d69317d293dba8` | `3d1a2af5836e9a1ded78155a3729ab851fb6d5bdf7b70fb7ac7dd4429b47c135` |
+| Apple CPU predictions | `89dab765e8a8b78a021c91cce5d75d5cac5fec9d40c7bf4b7cb627aa26e96ccf` | `c3dde9e5fadc93ffad8f97e9ef4d6c92badd4466e990017a69aef4754b97d5cb` |

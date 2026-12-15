@@ -2865,6 +2865,7 @@ code{font-size:12px}
 <details><summary>What happened when a stream stopped beside a live request?</summary>
 <p class="sub">All nine cancellations released the intended slot. The replacement acquired it while the other request was still running. All nine surviving streams and nine replacements matched their fresh references on decoded text and calls. Of 36 replies including references, 36 were correct and 3 met the deadline and resource rules.</p>
 <p class="sub">Across 27 fresh processes, 33 replies were late and 30 had valid resource readings. The budget was 90 s. Startup counted for each single-request reference. One reference and two replacements earned credit. The client read the replacement first. Each survivor had already waited over 128 s when reading resumed. Its timing includes this delay. A startup failure and a separate interrupted attempt earned no credit here. The Apple CPU handler test used known prompts and two slots. Slot reuse does not show that physical memory was returned.</p>
+<p class="sub">A separate CPU control at the same slot sizes compared cancellation with normal finish at equal batch shapes. The 21 predictions after the first intervention matched normal finish, as did 12 earlier ones. Against isolated fresh predictions, only 12 of 33 matched despite identical token choices. Process RSS showed no immediate drop after the six removals.</p>
 </details>
 </section>
 <footer>Reflow 0.1.0 &nbsp; / &nbsp; Simulation ledger SHA-256 <span>45681791be73986bfa782c0039b4d429e78e0ccaf85a05a0b82878d5af7d45c8</span></footer>
