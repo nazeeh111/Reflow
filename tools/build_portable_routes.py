@@ -12,7 +12,7 @@ from reflow.protocols import require
 from . import build
 
 
-def compile_client(root,output,*,live_slots=False):
+def compile_client(root,output,*,live_slots=False,slot_math=False):
     """Use a trusted CPU/Metal static build produced by tools.build."""
     require(platform.system()=="Darwin" and platform.machine()=="arm64","Apple Silicon check only")
     source=root/"build/llama"
@@ -37,9 +37,14 @@ def compile_client(root,output,*,live_slots=False):
     archives={v.name:build.hash_file(v) for v in libs}
     (output/"reflow/bin").mkdir(parents=True,mode=0o700)
     shutil.copy2(server,output/"reflow/bin/llama-server")
-    name="live_slots" if live_slots else "portable_routes"
+    require(not (slot_math and live_slots),"choose one client")
+    name="slot_math" if slot_math else "live_slots" if live_slots else "portable_routes"
     probe=output/name.replace("_","-")
     cpp=build.ROOT/"research"/(name+".cpp")
+    if slot_math:
+        from research.slot_math import source as slot_source
+        cpp=output/"slot_math.cpp"
+        cpp.write_bytes(slot_source())
     subprocess.run(["/usr/bin/clang++","-arch","arm64","-O3","-DNDEBUG","-std=gnu++17",
                     "-DGGML_USE_BLAS","-DGGML_USE_CPU","-DGGML_USE_METAL",
                     *["-I"+str(p) for p in include],cpp,"-o",probe,*libs[:9],"-framework","Accelerate",
@@ -56,9 +61,10 @@ if __name__=="__main__":
     ap.add_argument("output",type=Path,help="new private folder for the probe and worker copy")
     ap.add_argument("--root",type=Path,default=build.ROOT,help="trusted build root")
     ap.add_argument("--live-slots",action="store_true",help="use the two-reader interruption client")
+    ap.add_argument("--slot-math",action="store_true",help="check logits in a fresh two-slot server context")
     args=ap.parse_args()
     output=args.output.resolve()
     output.mkdir(mode=0o700,parents=True,exist_ok=False)
-    result=compile_client(args.root.resolve(),output,live_slots=args.live_slots)
+    result=compile_client(args.root.resolve(),output,live_slots=args.live_slots,slot_math=args.slot_math)
     (output/"link.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print(result["binary"])

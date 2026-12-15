@@ -1,0 +1,57 @@
+// This template uses the sealed cpu_probe.cpp batch loop on a server-owned context.
+// Run on the model-loading thread before starting any inference loop or listener.
+#include "arg.h"
+#include "common.h"
+#include "server-context.h"
+#include "server-stream.h"
+#include <mach/mach.h>
+
+// @probe-helpers
+
+static uint64_t resident_bytes() {
+    mach_task_basic_info_data_t info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    const auto ok = task_info(mach_task_self(), MACH_TASK_BASIC_INFO,
+                              reinterpret_cast<task_info_t>(&info), &count);
+    check(ok == KERN_SUCCESS && info.resident_size > 0, "missing RSS");
+    return info.resident_size;
+}
+
+static int measure(common_params & params) {
+    server_context server;
+    check(server.load_model(params), "server model load");
+    auto *ctx = server.get_llama_context();
+    constexpr int width = 2;
+    constexpr int max_context = 4096;
+    check(ctx && llama_n_ctx(ctx) == 8192 && llama_n_ctx_seq(ctx) == max_context &&
+          llama_n_seq_max(ctx) == width && llama_n_batch(ctx) == 512 && llama_n_ubatch(ctx) == 512 &&
+          llama_n_threads(ctx) == 1 && llama_n_threads_batch(ctx) == 4, "wrong context");
+    auto *vocab = llama_model_get_vocab(llama_get_model(ctx));
+    int nv = llama_vocab_n_tokens(vocab);
+    check(nv > 0, "no vocabulary");
+    // @probe-loop
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    common_init();
+    common_params params;
+    if (!common_params_parse(argc, argv, params, LLAMA_EXAMPLE_SERVER) ||
+        !params.offline || params.n_gpu_layers != 0 || !params.no_kv_offload ||
+        params.n_parallel != 2 || params.n_ctx != 8192 || params.no_extra_bufts) {
+        return 4;
+    }
+    llama_backend_init();
+    llama_numa_init(params.numa);
+    server_stream_session_manager_start();
+    int result;
+    try {
+        result = measure(params);
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << std::endl;
+        result = 2;
+    }
+    server_stream_session_manager_stop();
+    llama_backend_free();
+    return result;
+}
