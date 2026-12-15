@@ -325,3 +325,9 @@ Two independent AI reviewers examined separate fixed packets.
 | --- | --- | --- |
 | Two-turn design | `9cb431c87e108f2f9cc85c875a1a811b26fd3451a15bd3e677d69317d293dba8` | `3d1a2af5836e9a1ded78155a3729ab851fb6d5bdf7b70fb7ac7dd4429b47c135` |
 | Apple CPU predictions | `89dab765e8a8b78a021c91cce5d75d5cac5fec9d40c7bf4b7cb627aa26e96ccf` | `c3dde9e5fadc93ffad8f97e9ef4d6c92badd4466e990017a69aef4754b97d5cb` |
+
+## A mixed workload under host contention
+
+An independent AI reviewer reconstructed the [Mac replay](heldout-mix.md), including the 38 exclusions, 11 prediction checks and ten late offers. The reviewer identified prior examples of all five prompts and the analyzer's treatment of an explicit seed. We [verified](../tests/test_heldout_mix.py) the earlier records for both phases. The new combination produced seven completions. Each repeated an earlier response, including the three wrong ones. Three other requests expired in the queue. This diagnostic has one policy and no independent timestamp for the draw.
+
+Review packet `1c171211457dced1c07887a19844b93fcb8ffcac092a4abf5ace692eb911f1eb` and checked revision `4884020127ece446b2c2a26f89147ea5fc28e325a2f7616f965ad6144ef1c410`.

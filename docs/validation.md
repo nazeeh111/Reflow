@@ -10,6 +10,7 @@ The Linux serving comparisons use four logical CPUs per hosted runner. Compare s
 
 | Experiment | What changed | Decision |
 | --- | --- | --- |
+| [One clean Mac replay](heldout-mix.md) | Four of ten offers were correct. All ten were late, including three rejections. All 11 cancellation and reuse comparisons matched fresh predictions. | No deadline credits under this load. |
 | [Native cancellation and re-evaluation](native-arm.md#does-cancellation-itself-change-a-prediction-at-the-same-batch-shape) | All 21 predictions after the first removal matched normal finish at equal batch shapes. Only 12 of 33 total records matched isolated fresh predictions. | No equivalence across shapes. |
 | [Live slot reuse on the M4](native-api.md#can-a-cancelled-slot-be-reused-while-another-request-is-live) | All nine interrupted slots were reused before a survivor finished. The client read each replacement first. Of 36 correct answers, three qualified. | Logical reuse observed. No latency or physical memory claim. |
 | [72 planner submissions with explicit decoding](planner-greedy.md) | All 72 were correct. The larger prefill step gained five deadline credits on AMD and none on Intel. Second requests differed. | Keep 256. |
