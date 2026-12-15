@@ -195,3 +195,20 @@ class ScriptedBody(unittest.TestCase):
             self.assertEqual(note["first_kind"],kind)
             self.assertEqual(note[kind+"_events"],1)
             self.assertTrue(greedy.valid_call(note))
+
+    def test_pinned_disconnected_client_and_command_projection(self):
+        target=Path(__file__).resolve().parents[1]/"evidence/qualification/codex-wire.json"
+        self.assertEqual(steps.project.digest(target),"e96b0ac8dea5e1448b72e83f09f3f649bca247e236e117b1124ab69482d4cbdb")
+        result=json.loads(target.read_bytes())
+        self.assertEqual(result["job"]["head_sha"],result["source"]["head_sha"])
+        self.assertEqual(result["source"]["run_attempt"],1)
+        self.assertEqual(result["source"]["conclusion"],"success")
+        self.assertTrue(result["scripted"])
+        self.assertFalse(result["model_inference"] or result["model_credits"])
+        self.assertEqual(result["notices"],
+                         ["Scripted CLI 0 0 2 issues 0 0 deltas argument text",
+                          "Scripted CLI 1 0 2 issues 0 0 deltas argument text",
+                          "Scripted request equality 1 1 commands 2 models 0"])
+        phases={x["name"]:x["conclusion"] for x in result["job"]["steps"]}
+        self.assertEqual(phases["Exercise servers without external network interfaces"],"success")
+        self.assertEqual(phases["Restore the exact tested worker set"],"skipped")

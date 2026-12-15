@@ -1,0 +1,64 @@
+{
+  "job": {
+    "conclusion": "success",
+    "head_sha": "b106ede869d3b801990f96c350eda410c1485cf0",
+    "id": 152385496227,
+    "run_id": 49499335003,
+    "steps": [
+      {
+        "completed_at": "2026-12-15T08:47:39Z",
+        "conclusion": "skipped",
+        "name": "Restore the exact tested worker set",
+        "started_at": "2026-12-15T08:47:39Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-15T08:47:39Z",
+        "conclusion": "skipped",
+        "name": "Recover the identical single-worker executable from its tested package on a cache miss",
+        "started_at": "2026-12-15T08:47:39Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-15T08:47:42Z",
+        "conclusion": "success",
+        "name": "Prepare verified inputs",
+        "started_at": "2026-12-15T08:47:39Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-15T08:48:02Z",
+        "conclusion": "success",
+        "name": "Check Linux tools required by the read-only Codex sandbox",
+        "started_at": "2026-12-15T08:47:42Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-15T08:48:03Z",
+        "conclusion": "success",
+        "name": "Exercise servers without external network interfaces",
+        "started_at": "2026-12-15T08:48:02Z",
+        "status": "completed"
+      }
+    ]
+  },
+  "model_credits": 0,
+  "model_inference": false,
+  "notices": [
+    "Scripted CLI 0 0 2 issues 0 0 deltas argument text",
+    "Scripted CLI 1 0 2 issues 0 0 deltas argument text",
+    "Scripted request equality 1 1 commands 2 models 0"
+  ],
+  "scripted": true,
+  "source": {
+    "conclusion": "success",
+    "display_title": "Disconnected codex-wire on qwen35-4b",
+    "event": "workflow_dispatch",
+    "head_branch": "codex/allocator-accounting",
+    "head_sha": "b106ede869d3b801990f96c350eda410c1485cf0",
+    "id": 49499335003,
+    "path": ".github/workflows/live.yml",
+    "run_attempt": 1,
+    "status": "completed"
+  }
+}
