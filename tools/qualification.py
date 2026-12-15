@@ -17,6 +17,8 @@ WORKFLOWS={"native","release","live"}
 ALLOWED={"disconnected-qwen35-4b-smoke":"observations.jsonl",
          "disconnected-qwen35-4b-codex-steps-a":"codex-steps.jsonl",
          "disconnected-qwen35-4b-codex-steps-b":"codex-steps.jsonl",
+         "disconnected-qwen35-4b-codex-matched-a":"codex-matched.jsonl",
+         "disconnected-qwen35-4b-codex-matched-b":"codex-matched.jsonl",
          "disconnected-qwen35-4b-codex-greedy-a":"codex-greedy.jsonl",
          "disconnected-qwen35-4b-codex-greedy-b":"codex-greedy.jsonl",
          "disconnected-qwen35-4b-codex-project":"project.jsonl",
@@ -82,7 +84,7 @@ def facts(log):
 def assignments(sha,study="guidance"):
     """Require the two original live workflow dispatches for this revision."""
     model={"guidance":"qwen35-08b","intermediate":"qwen35-4b","codex-steps":"qwen35-4b",
-           "codex-greedy":"qwen35-4b"}[study]
+           "codex-greedy":"qwen35-4b","codex-matched":"qwen35-4b"}[study]
     page=strict_json(github(f"actions/workflows/live.yml/runs?head_sha={sha}&event=workflow_dispatch&per_page=100"))
     rows=sorted(page["workflow_runs"],key=lambda r:r["run_number"])
     require(page["total_count"]==len(rows)==2 and len({r["id"] for r in rows})==2
@@ -109,7 +111,7 @@ def bind_assignment(obs,body):
 
 def planner_inventory(source, log):
     """Locate this panel's evidence even if startup failed before acquisition."""
-    match=re.fullmatch(r"Disconnected (codex-(?:steps|greedy))-([ab]) on qwen35-4b",
+    match=re.fullmatch(r"Disconnected (codex-(?:steps|greedy|matched))-([ab]) on qwen35-4b",
                        source.get("display_title",""))
     require(match is not None,"unrecognized planner panel")
     study,panel=match.groups()
@@ -159,7 +161,7 @@ def trial(result,folder,job,log):
     obs=dict(run=run,revision=result["revision"],job=job["id"],file=ALLOWED[name],
              attempt=job["run_attempt"],archive=name,outcome=job["conclusion"],id=archive["id"],
              bytes=archive["size_in_bytes"],digest=archive["digest"])
-    if obs["file"] in ("guidance.jsonl","intermediate.jsonl","codex-steps.jsonl","codex-greedy.jsonl"):
+    if obs["file"] in ("guidance.jsonl","intermediate.jsonl","codex-steps.jsonl","codex-greedy.jsonl","codex-matched.jsonl"):
         original=assignments(result["revision"],Path(obs["file"]).stem)
         require(original[name[-1]]==run,"replacement dispatch")
         obs["assignments"]=original
@@ -191,7 +193,7 @@ def summarize(run,sha,folder):
         if kind=="live":
             missing=None
             if source["conclusion"]=="failure" and re.fullmatch(
-                    r"Disconnected codex-(?:steps|greedy)-[ab] on qwen35-4b",source.get("display_title","")):
+                    r"Disconnected codex-(?:steps|greedy|matched)-[ab] on qwen35-4b",source.get("display_title","")):
                 missing=planner_failure(source,job,log)
             if missing is None:
                 entry["trial"]=trial(result,folder,job,log)

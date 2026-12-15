@@ -11,7 +11,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, intermediate-a, intermediate-b, backlog, hint-pilot, hint-a, hint-b, guidance-a, guidance-b, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, codex-steps-a, codex-steps-b, codex-greedy-a, codex-greedy-b, tool-return]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, intermediate-a, intermediate-b, backlog, hint-pilot, hint-a, hint-b, guidance-a, guidance-b, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, codex-steps-a, codex-steps-b, codex-greedy-a, codex-greedy-b, codex-matched-a, codex-matched-b, codex-wire, tool-return]
         default: smoke
       recover_planner_worker:
         description: Exercise single-worker package recovery for the controlled planner comparison
@@ -38,18 +38,21 @@ jobs:
       - name: Check experiment and reporting imports before preparing weights
         run: |
           python -m compileall -q tools research reflow tests
-          python -m unittest tests.test_report tests.test_project_check tests.test_agent_steps tests.test_greedy
+          python -m unittest tests.test_report tests.test_project_check tests.test_agent_steps tests.test_greedy tests.test_matched_turn
       - name: Register the two original planner dispatches before drawing tasks
-        if: startsWith(inputs.experiment, 'codex-greedy-')
+        if: (startsWith(inputs.experiment, 'codex-greedy-') || startsWith(inputs.experiment, 'codex-matched-'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$EXPERIMENT" == codex-matched-* ]]; then
+            test "${{ inputs.recover_planner_worker }}" = true
+          fi
           mkdir -p work evidence/live
           git rev-parse HEAD > evidence/live/revision.txt
           python -m research.greedy --register work/registered.json
       - name: Restore the exact tested worker set
         id: restore
-        if: inputs.experiment != 'inputs' && inputs.experiment != 'surface' && !(inputs.recover_planner_worker && startsWith(inputs.experiment, 'codex-greedy-'))
+        if: inputs.experiment != 'inputs' && inputs.experiment != 'surface' && inputs.experiment != 'codex-wire' && !(inputs.recover_planner_worker && (startsWith(inputs.experiment, 'codex-greedy-') || startsWith(inputs.experiment, 'codex-matched-')))
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -64,7 +67,7 @@ jobs:
           echo "d5bf12837f2ac3b8bb633158ad8eb942476e5518371d3cb5acf31fcb5a464dc3  build/stock-magnitude-engine" | sha256sum -c
           echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
       - name: Recover the identical single-worker executable from its tested package on a cache miss
-        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-') || startsWith(inputs.experiment, 'codex-greedy-')) && steps.restore.outputs.cache-hit != 'true'
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-') || (startsWith(inputs.experiment, 'codex-greedy-') || startsWith(inputs.experiment, 'codex-matched-'))) && steps.restore.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: reflow-linux-X64
@@ -73,7 +76,7 @@ jobs:
           path: work/deb
           digest-mismatch: error
       - name: Verify the single required executable before transfer
-        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-') || startsWith(inputs.experiment, 'codex-greedy-'))
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-') || (startsWith(inputs.experiment, 'codex-greedy-') || startsWith(inputs.experiment, 'codex-matched-')))
         run: |
           if [[ "${{ steps.restore.outputs.cache-hit }}" != "true" ]]; then
             package=work/deb/Reflow-0.1.0-native-linux-amd64.deb
@@ -84,12 +87,12 @@ jobs:
           sha256sum reflow/bin/reflow-engine
           echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
           test -x reflow/bin/reflow-engine
-          if [[ "$EXPERIMENT" == codex-greedy-* && "${{ inputs.recover_planner_worker }}" == true ]]; then
+          if [[ ( "$EXPERIMENT" == codex-greedy-* || "$EXPERIMENT" == codex-matched-* ) && "${{ inputs.recover_planner_worker }}" == true ]]; then
             test ! -e reflow/bin/llama-server
             test ! -e build/stock-magnitude-engine
           fi
       - name: Check for a portable worker built without Magnitude
-        if: inputs.model == 'qwen3-06b' && inputs.experiment != 'inputs' && inputs.experiment != 'surface' && steps.restore.outputs.cache-hit != 'true'
+        if: inputs.model == 'qwen3-06b' && inputs.experiment != 'inputs' && inputs.experiment != 'surface' && inputs.experiment != 'codex-wire' && steps.restore.outputs.cache-hit != 'true'
         id: portable
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -112,7 +115,7 @@ jobs:
           mkdir -p evidence/live
           mkdir -m 700 -p work/profile work/codex
           set -o pipefail
-          if [[ "$EXPERIMENT" != "surface" ]]; then
+          if [[ "$EXPERIMENT" != "surface" && "$EXPERIMENT" != "codex-wire" ]]; then
             context=32768
             count=2
             case "$EXPERIMENT" in
@@ -121,11 +124,11 @@ jobs:
               tool-order|tool-return|hint-pilot|hint-a|hint-b|guidance-a|guidance-b) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
-              codex-steps-*|codex-greedy-*) test "$MODEL" = qwen35-4b; count=1 ;;
+              codex-steps-*|codex-greedy-*|codex-matched-*) test "$MODEL" = qwen35-4b; count=1 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
             esac
             prefill=256
-            if [[ "$EXPERIMENT" == prefill || "$EXPERIMENT" == intermediate-* || "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* ]]; then prefill=512; fi
+            if [[ "$EXPERIMENT" == prefill || "$EXPERIMENT" == intermediate-* || "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* || "$EXPERIMENT" == codex-matched-* ]]; then prefill=512; fi
             if [[ "$EXPERIMENT" == wave ]]; then prefill=1024; fi
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" --prefill "$prefill" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
@@ -133,7 +136,7 @@ jobs:
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
-            if [[ "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* ]]; then
+            if [[ "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* || "$EXPERIMENT" == codex-matched-* ]]; then
               test -x reflow/bin/reflow-engine
             elif [[ "$MODEL" == "qwen3-06b" ]]; then
               if ! test -x reflow/bin/llama-server; then python tools/build.py --only llama --jobs 3; fi
@@ -146,7 +149,7 @@ jobs:
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
-            if [[ "$EXPERIMENT" != codex-steps-* && "$EXPERIMENT" != codex-greedy-* ]]; then
+            if [[ "$EXPERIMENT" != codex-steps-* && "$EXPERIMENT" != codex-greedy-* && "$EXPERIMENT" != codex-matched-* ]]; then
               test -x reflow/bin/llama-server
             fi
             if [[ "$EXPERIMENT" == "arithmetic" ]]; then
@@ -169,8 +172,8 @@ jobs:
           tar -C work/codex -xzf work/codex.tar.gz codex-x86_64-unknown-linux-musl
           mv work/codex/codex-x86_64-unknown-linux-musl work/codex/codex
           sha256sum work/codex/codex | cut -d ' ' -f 1 >work/codex/verified.sha256
-          if [[ "$EXPERIMENT" == "surface" ]]; then exit 0; fi
-          if [[ "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* ]]; then
+          if [[ "$EXPERIMENT" == "surface" || "$EXPERIMENT" == "codex-wire" ]]; then exit 0; fi
+          if [[ "$EXPERIMENT" == codex-steps-* || "$EXPERIMENT" == codex-greedy-* || "$EXPERIMENT" == codex-matched-* ]]; then
             sha256sum reflow/bin/reflow-engine work/codex/codex > evidence/live/binaries.sha256
           else
             sha256sum reflow/bin/llama-server work/codex/codex > evidence/live/binaries.sha256
@@ -204,10 +207,10 @@ jobs:
             exec runuser -u "$2" -- env -i PATH="$3" HOME="$1/work/profile" LD_LIBRARY_PATH="$4" LANG=C.UTF-8 REFLOW_REVISION="$5" MODEL="$6" EXPERIMENT="$7" REFLOW_RUN="$8" REFLOW_ATTEMPT="$9" bash tools/disconnected.sh
           ' reflow "$PWD" "$(id -un)" "$PATH" "${LD_LIBRARY_PATH:-}" "$GITHUB_SHA" "$MODEL" "$EXPERIMENT" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
       - name: Report synthetic task outcomes for independent review
-        if: always() && inputs.experiment != 'inputs'
+        if: always() && inputs.experiment != 'inputs' && inputs.experiment != 'codex-wire'
         run: python -m tools.report evidence/live
       - name: Preserve checks and failures
-        if: always() && inputs.experiment != 'surface'
+        if: always() && inputs.experiment != 'surface' && inputs.experiment != 'codex-wire'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: disconnected-${{ inputs.model }}-${{ inputs.experiment }}

@@ -32,7 +32,7 @@ BUDGET=(90,60,60)
 
 
 def expected(context,slots):
-    require(type(context) is int and 1024<=context<=8192 and type(slots) is int and slots in SLOTS,
+    require(type(context) is int and 1024<=context<=28672 and type(slots) is int and slots in SLOTS,
             "invalid planner request")
     # Separate oracle for these exact model bytes and the public 256-token alignment.
     require(CATALOG[TEST_MODEL]["kv_bytes"]==12288,"different model geometry")
@@ -222,6 +222,7 @@ def review(data):
     results=[]
     for i,(slots,t) in enumerate(zip(SLOTS,data[3:-1],strict=True)):
         context=contexts[i]
+        require(1024<=context<=8192,"original draw out of range")
         expected(context,slots)
         require(t["attempt"]==i and (t["slots"],t["context"])==(slots,context) and t["verified"] is True
                 and t["question_hash"]==sha(question(context,slots)) and t["reading"]["elapsed_s"]>0,

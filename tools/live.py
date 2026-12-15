@@ -79,7 +79,7 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" and os.environ.get("EXPERIMENT") == "guided" else "reflow"
         if greedy_plan is not None:
             if (os.environ.get("REFLOW_PUBLIC_TEST") != "1" or
-                    os.environ.get("EXPERIMENT") not in ("codex-greedy-a", "codex-greedy-b")):
+                    os.environ.get("EXPERIMENT") not in ("codex-greedy-a", "codex-greedy-b", "codex-matched-a", "codex-matched-b")):
                 raise ValueError("isolated planner study required")
             module = "research.greedy_gateway"
         cmd = [sys.executable, "-m", module, "--home", str(home), "serve", name, "--port", str(port),

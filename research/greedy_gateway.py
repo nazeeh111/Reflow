@@ -15,6 +15,7 @@ from reflow.server import Gateway, MAX_BODY, Problem, headers
 from tools.offline_codex import isolation
 from .codex_pairs import FrozenStart, SETTINGS
 from .measure import identity
+from . import matched_turn
 
 CONTROLS = dict(SETTINGS)
 ECHO = ("temperature", "top_p", "max_output_tokens")
@@ -27,6 +28,7 @@ class PairedPrompts:
         self.templates = {item: FrozenStart(item) for item in cfg["commands"]}
         self.folder = plan.parent
         self.record = cfg["record"]
+        self.paired = cfg["paired"]
         self.seen = set()
 
     def apply(self, message):
@@ -45,8 +47,11 @@ class PairedPrompts:
         if first and self.record:
             with path.open("x", encoding="utf-8") as f:
                 json.dump(outgoing, f, allow_nan=False)
+        projection=None
+        if self.paired and not first:
+            outgoing,projection=matched_turn.render(outgoing,len(prompt.template["input"]),cmd)
         self.seen.add(cmd)
-        return outgoing, identity(cmd), first
+        return outgoing, identity(cmd), first, projection
 
 
 def samples(body, prompts=None):
@@ -57,16 +62,20 @@ def samples(body, prompts=None):
     supplied = [k for k in CONTROLS if k in incoming]
     outbound = dict(incoming, **CONTROLS)
     client_hash = identity(incoming["input"])
-    command, first = None, None
+    command, first, projection = None, None, None
+    issue=0
     if prompts is not None:
         try:
-            outbound, command, first = prompts.apply(outbound)
-        except (KeyError, TypeError, ValueError, RuntimeError, OSError, AttributeError, IndexError):
+            outbound, command, first, projection = prompts.apply(outbound)
+        except (KeyError, TypeError, ValueError, RuntimeError, OSError, AttributeError, IndexError) as error:
             # Preserve the live request on a failed pairing and withhold credit.
-            pass
+            stages=("ambiguous planner question","one command required","unmatched call","unmatched command",
+                    "unexpected tool content","incomplete execution","unexpected plan")
+            issue=1+stages.index(str(error)) if str(error) in stages else 8
     wire = json.dumps(outbound, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
     require(len(wire) <= MAX_BODY, "oversized benchmark request")
-    return wire, dict(command=command, first=first, client_hash=client_hash, supplied=supplied, controls=CONTROLS, wire=sha256(wire).hexdigest(),
+    extra=dict(projection=projection,argument_events=0,text_events=0,first_kind=None,issue=issue) if prompts and prompts.paired else {}
+    return wire, dict(**extra,command=command, first=first, client_hash=client_hash, supplied=supplied, controls=CONTROLS, wire=sha256(wire).hexdigest(),
                       input_hash=identity(outbound["input"]), tools_hash=identity(outbound.get("tools")),
                       status=None, queue_ms=None, first_ms=None, events=0, max_gap_ms=None,
                       created=None, completed=None, terminal_ms=None, elapsed_ms=None,
@@ -94,10 +103,15 @@ class Events(Completion):
             require(self.created and isinstance(event["delta"],str),"missing creation or text")
             if self.last is None:
                 note["first_ms"]=t
+                if "first_kind" in note:
+                    note["first_kind"]="text" if kind=="response.output_text.delta" else "argument"
             else:
                 note["max_gap_ms"]=max(note["max_gap_ms"] or 0,t-self.last)
             self.last=t
             note["events"]+=1
+            if "first_kind" in note:
+                field="text_events" if kind=="response.output_text.delta" else "argument_events"
+                note[field]+=1
         elif kind=="response.created":
             require(not self.created,"duplicate creation")
             obj=event["response"]
@@ -185,7 +199,7 @@ class Measured(Gateway):
 
 def main():
     require(os.environ.get("REFLOW_PUBLIC_TEST")=="1" and isolation() and os.geteuid()!=0 and os.environ.get("REFLOW_GREEDY_PLAN")
-            and os.environ.get("EXPERIMENT") in ("codex-greedy-a","codex-greedy-b"),"isolated study only")
+            and os.environ.get("EXPERIMENT") in ("codex-greedy-a","codex-greedy-b","codex-matched-a","codex-matched-b"),"isolated study only")
     previous=cli.Gateway
     cli.Gateway=Measured
     try:

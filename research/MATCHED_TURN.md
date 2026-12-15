@@ -1,0 +1,29 @@
+# Can both live turns be matched?
+
+In the [explicit-decoding jobs](../docs/planner-greedy.md), every first body was identical within its pair. Every second one differed. The five extra deadline credits all had different second input counts. This follow-up tests whether the first-stage observation repeats with both serialized requests matched. Do not combine results across experiments.
+
+## Freeze before dispatch
+
+Run the [previous controlled protocol](GREEDY.md) with two new first-attempt `live.yml` assignments on the same revision. Choose `codex-matched-a` then `codex-matched-b`, model `qwen35-4b`, and `recover_planner_worker=true`. Keep both outcomes. Require both IDs to be registered before model preparation. Use the study name, revision and ordered assignments for the 60-bit seed. Each host receives the same 18 new questions in six triples, with reversed initial cap order between hosts. Each question runs once per cap on each host. The 72 offers include any missing, rejected or failed work. Preserve the original 256 and 512 prefill sizes, weight and executable digests, common kernel inventory within each job, one active slot, 32,768 server context, explicit decoding, two-second search and initial interruption checks.
+
+The local command now asks the planner about 16,385 to 28,672 tokens at one, two and four concurrent conversations. It still specifies 16,384 MiB available RAM. These are arguments to the planner and have no effect on the serving context. Sample 18 distinct 256-token blocks with indices from 65 to 112 excluding multiples of four. The resulting KV answers lie in nonoverlapping bands for the three concurrency values. Earlier jobs used at most 32 blocks, so only four-slot answers could still appear above 64 blocks. Excluding multiples of four removes those too. Never provide the answer in the question.
+
+## Preserve the real command and result
+
+In the disposable, isolated research gateway, keep the tool-free first request pairing unchanged. Every Codex process has to run the live command and read its own result. In the subsequent request, accept exactly one matching execution call and output with the same call ID and successful terminal header. [Codex 0.177.1](https://github.com/openai/codex/blob/68bee04c62461278e97c4b88a9b04770aaa8539b/codex-rs/core/src/tools/context.rs#L602-L652) includes execution-specific metadata in this header. The [wire representation](https://github.com/openai/codex/blob/68bee04c62461278e97c4b88a9b04770aaa8539b/codex-rs/protocol/src/models.rs#L2458-L2471) can be text or a list of content items.
+
+The [formatter](matched_turn.py) assigns a deterministic ID to the call and its matching result in the stateless model input. It leaves the actual call arguments untouched. Retain the successful exit and the live planner JSON except for changing free disk and disk margin. Drop the chunk identifier, elapsed time and approximate token count. Never synthesize a plan, copy a prior reply or substitute an expected KV value. On an unsupported shape preserve the live request under the same sampling controls and withhold eligibility. Record only hashes, public numeric evidence and event counts. The CLI receives the worker's actual replies. Its execution and final answer are graded independently.
+
+## Decision and limits
+
+Reproduce each body digest comparison, report agreement on per-call input, cached and output token counts, and distinguish tool argument from text fragments. Both calls must have valid control projections. The first requires a nonempty argument fragment and the second a nonempty text fragment. Require a successful verified planner observation and exactly two calls for eligibility. Each successful task must still meet all command, reply, deadline and resource conditions from the [original comparison](AGENT_STEPS.md).
+
+The official 90/60/60 s budgets start at the same readiness and offer boundaries. Repeat the paired decision while also charging each gap before a subsequent offer within the same launch to the preceding task. Whole-launch rates already include those gaps. Require both lower interval bounds above zero and no displaced credit on this sensitivity as well as the original test. Retain the earlier vetoes, including any correctness loss, unequal wire bytes within a cap pair, mismatched usage, incomplete jobs, unequal reference outputs or different kernel inventories within or between hosts.
+
+This is a benchmark-only adaptation of live tool presentation. It cannot certify behavior with ordinary client settings, a gain over another engine, a GPU result or an optimal deployment choice. No application setting will change as a result.
+
+## Checks added in preflight review
+
+Before the first model job, run the [scripted transport check](turn_fixture.py) on its own source revision with `codex-wire`. An isolated CLI must execute the real 4,096-token, one-slot planner command twice. Require two distinct raw tool outputs and equal request bodies for both turns. Use a fixed scripted reply for this preflight only. It earns zero model credits. The jobs with real inference must bypass the build cache, recover the pinned worker and reject a false recovery switch.
+
+In the real jobs require matching input, tool and complete request hashes on both calls. Require matching argument and projected result hashes within pairs, plus 18 distinct values for each of those hashes on each host. Each observation records the first fragment type. If all 18 pairs match, report the 512 minus 256 difference in admission-to-first-fragment time (`first_ms − queue_ms`) separately for each turn. Report mean changes per paired launch triple and their seed-313 95% bootstrap interval over six rounds. Keep the outcome separate from the deadline decision. When the comparison lacks full matching, leave the per-turn timing contrast unavailable.

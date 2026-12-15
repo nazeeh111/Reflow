@@ -13,21 +13,22 @@ import time
 
 from reflow.client import strict_json
 from reflow.protocols import require
-from . import project_check as project
+from . import matched_turn, project_check as project
 from .greedy_gateway import CONTROLS, ECHO
 from .measure import distribution, identity
 
 
-def configure(folder, group, step):
+def configure(folder, group, step, *, paired=False):
     """Keep temporary prompt templates in the private job directory only."""
     path=folder/str(step)
     with path.open("x", encoding="ascii") as f:
-        json.dump(dict(record=group["order"][0]==step, commands=[
+        json.dump(dict(record=group["order"][0]==step, paired=paired, commands=[
             " ".join(project.command(t["context"],t["slots"])) for t in group["tasks"]]),f)
     return path
 
 
 STUDY = "codex-greedy"
+STUDIES = (STUDY,matched_turn.STUDY)
 PRIOR = {"a": "e351e7ffe9486598d4c5e7db5e4554845a32877b7cbf252cdb11050d5d50327e",
          "b": "8a874266d1975c3197069d1678af42a9d3647c19864255e5e769647572ee21ed"}
 
@@ -36,12 +37,13 @@ def register(path):
     """Run as a CI step before model preparation. No API credential reaches inference."""
     from tools.qualification import assignments
     sha=os.environ["GITHUB_SHA"]
-    panel=os.environ["EXPERIMENT"].removeprefix(STUDY+"-")
+    study,panel=os.environ["EXPERIMENT"].rsplit("-",1)
+    require(study in STUDIES,"unknown planner study")
     require(os.environ["GITHUB_RUN_ATTEMPT"]=="1" and panel in ("a","b"),"need a first attempt")
     deadline=time.monotonic()+600
     while True:
         try:
-            ids=assignments(sha,STUDY)
+            ids=assignments(sha,study)
             break
         except ValueError:
             if time.monotonic()>=deadline:
@@ -55,19 +57,23 @@ def register(path):
     print("::notice::Planner assignments",ids["a"],ids["b"],"registered",record["registered_ms"])
 
 
-def check_registration(record,sha,panel,run,when):
+def check_registration(record,sha,panel,run,when,study=STUDY):
+    require(study in STUDIES,"unknown study")
     ids=record["assignments"]
     require(set(record)=={"revision","assignments","registered_ms"} and record["revision"]==sha
             and set(ids)=={"a","b"} and type(ids["a"]) is type(ids["b"]) is int
             and 0<ids["a"]<ids["b"] and ids[panel]==run
             and type(record["registered_ms"]) is type(when) is int and 0<record["registered_ms"]<when,
             "late or incorrect registration")
-    return int(identity([STUDY,sha,ids])[:15],16)
+    return int(identity([study,sha,ids])[:15],16)
 
 
-def draw(seed,panel):
+def draw(seed,panel,study=STUDY):
     from .agent_steps import EARLIER, ROUNDS, STEPS
     require(type(seed) is int and 0<=seed<2**60 and panel in ("a","b"),"bad assigned draw")
+    if study==matched_turn.STUDY:
+        return matched_turn.draw(seed,panel)
+    require(study==STUDY,"unknown cohort")
     rng=random.Random(seed)
     prior=list(EARLIER)
     for side,h in PRIOR.items():
@@ -115,6 +121,7 @@ def confirmed(row):
     task=row["request"]
     command=identity(" ".join(project.command(task["context"],task["slots"])))
     return bool(len(calls)==counters["responses_started"]==counters["responses_completed"]>=2
+                and (task["context"]<=8192 or matched_turn.confirmed(calls,task))
                 and all(valid_call(c) and c["command"]==command and c["first"] is (n==0)
                         and c["elapsed_ms"]<=row["reading"]["elapsed_s"]*1000+.001 for n,c in enumerate(calls))
                 # Only one admission can hold the worker at once. Client reads

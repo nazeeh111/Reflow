@@ -93,7 +93,8 @@ class Window(ExitStack):
 
 def run(home, binary, path, panel, registration=None):
     controlled=registration is not None
-    study=greedy.STUDY if controlled else SPEC["study"]
+    study=os.environ["EXPERIMENT"].rsplit("-",1)[0] if controlled else SPEC["study"]
+    require(not controlled or study in greedy.STUDIES,"unknown controlled study")
     revision=os.environ["REFLOW_REVISION"]
     trial=int(os.environ["REFLOW_RUN"])
     cache=home/"kernels"/"cpu-auto-tune-2"
@@ -119,7 +120,7 @@ def run(home, binary, path, panel, registration=None):
         if controlled:
             cfg.update(study=study,registration=registration,capture_ms=time.time_ns()//1_000_000,
                        controls=greedy.CONTROLS)
-            assigned=greedy.check_registration(registration,revision,panel,trial,cfg["capture_ms"])
+            assigned=greedy.check_registration(registration,revision,panel,trial,cfg["capture_ms"],study)
         emit(dict(configuration=cfg,id=identity(cfg)))
         start=time.perf_counter()
         completed=0
@@ -138,13 +139,13 @@ def run(home, binary, path, panel, registration=None):
             cache.rename(master)
             baseline=snapshot(master)
             seed=assigned if controlled else secrets.randbits(63)
-            tasks=greedy.draw(seed,panel) if controlled else draw(seed,panel)
+            tasks=greedy.draw(seed,panel,study) if controlled else draw(seed,panel)
             emit(dict(draw=tasks,seed=seed,calibrated=baseline))
             for group in tasks:
                 if controlled:
                     prompts=private_dir(root/f"templates-{group['index']}")
                 for step in group["order"]:
-                    plan=greedy.configure(prompts,group,step) if controlled else None
+                    plan=greedy.configure(prompts,group,step,paired=study==greedy.matched_turn.STUDY) if controlled else None
                     cursor=0
                     stage="launch"
                     tag=(group["index"],step)
@@ -236,15 +237,15 @@ def task_result(row, task, n, launch, previous, controlled=False):
 
 def score(rows):
     cfg=rows[0]["configuration"]
-    controlled=cfg["study"]==greedy.STUDY
-    spec=dict(SPEC,study=greedy.STUDY,controls=greedy.CONTROLS) if controlled else SPEC
+    controlled=cfg["study"] in greedy.STUDIES
+    spec=dict(SPEC,study=cfg["study"],controls=greedy.CONTROLS) if controlled else SPEC
     require(identity(cfg)==rows[0]["id"] and identity({k:cfg[k] for k in spec})==identity(spec)
             and type(cfg["attempt"]) is type(cfg["run"]) is int and cfg["attempt"]==1 and cfg["run"]>0
             and re.fullmatch("[0-9a-f]{40}",cfg["revision"]) and cfg["panel"] in ("a","b")
             and cfg["hardware"]!="unknown" and type(cfg["cpus"]) is type(cfg["available"]) is int
             and cfg["cpus"]>=cfg["available"]>0,"unmatched planner configuration")
     if controlled:
-        assigned=greedy.check_registration(cfg["registration"],cfg["revision"],cfg["panel"],cfg["run"],cfg["capture_ms"])
+        assigned=greedy.check_registration(cfg["registration"],cfg["revision"],cfg["panel"],cfg["run"],cfg["capture_ms"],cfg["study"])
     if "stopped" in rows[-1]:
         count=sum("task" in r for r in rows[1:-1])
         require(count==rows[-1]["recorded"]==TOTAL-rows[-1]["remaining"] and 0<=count<=TOTAL
@@ -266,7 +267,7 @@ def score(rows):
     seed=rows[3]["seed"]
     if controlled:
         require(seed==assigned,"unregistered draw")
-    groups=greedy.draw(seed,cfg["panel"]) if controlled else draw(seed,cfg["panel"])
+    groups=greedy.draw(seed,cfg["panel"],cfg["study"]) if controlled else draw(seed,cfg["panel"])
     baseline=rows[3]["calibrated"]
     require(identity(groups)==identity(rows[3]["draw"]) and type(baseline["count"]) is type(baseline["bytes"]) is int
             and min(baseline["count"],baseline["bytes"])>0 and re.fullmatch("[a-f0-9]{64}",baseline["sha256"]),
@@ -323,6 +324,12 @@ def score(rows):
     if controlled:
         stream=greedy.streams(rows,metrics)
         extra["stream"]=stream
+        if cfg["study"]==greedy.matched_turn.STUDY:
+            gaps=greedy.matched_turn.gaps(rows,groups)
+            extra["gap_sensitivity"]=gaps
+            extra["turns"]=greedy.matched_turn.compare_turns(rows)
+            qualified &= extra["turns"]["consistent"]
+            qualified &= min(gaps["paired_95"][0],gaps["paired_97_5"][0])>0 and not gaps["lost"]
         qualified &= all(stream["matched_tasks"][k]==TOTAL//2 for k in
                          ("first_wires","first_inputs","first_usage","all_wires","all_usage"))
     return dict(panel=cfg["panel"],offers=TOTAL,hardware=cfg["hardware"],calibration_s=sum(
@@ -351,7 +358,7 @@ def compare(sets, *, raw, dispatch, records):
         verify_archived(study,rev,records)
     for panel,rows,body,obs in zip("ab",sets,raw,proof,strict=True):
         cfg=rows[0]["configuration"]
-        require(cfg["study"]==study and (study!=greedy.STUDY or cfg["registration"]["assignments"]==assignments)
+        require(cfg["study"]==study and (study not in greedy.STUDIES or cfg["registration"]["assignments"]==assignments)
                 and obs["revision"]==cfg["revision"]==rev and cfg["panel"]==panel
                 and obs["assignments"]==assignments and obs["run"]==assignments[panel]
                 and obs["file"]==study+".jsonl" and obs["records"]==len(rows)
@@ -367,7 +374,7 @@ def compare(sets, *, raw, dispatch, records):
     same_reference=same_inventory=False
     if complete:
         tasks=[t for rows in sets for g in rows[3]["draw"] for t in g["tasks"]]
-        if study==greedy.STUDY:
+        if study in greedy.STUDIES:
             require(tasks[:TOTAL//2]==tasks[TOTAL//2:],"different panel inputs")
             tasks=tasks[:TOTAL//2]
         require(len({t["context"] for t in tasks})==len({

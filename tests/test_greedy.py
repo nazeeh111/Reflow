@@ -258,7 +258,7 @@ class RecoveryTests(unittest.TestCase):
                 run=subprocess.run(["bash","-eu","-c",checks+'\necho reached'],cwd=tmp,env=env,
                                    capture_output=True,timeout=30)
                 return run.returncode==0 and run.stdout.strip()==b"reached"
-            for study in ("codex-steps","codex-greedy"):
+            for study in ("codex-steps","codex-greedy","codex-matched"):
                 for p in "ab":
                     self.assertTrue(accepted(study+"-"+p))
             self.assertFalse(accepted("smoke"))

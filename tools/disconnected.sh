@@ -16,6 +16,10 @@ if [ "$EXPERIMENT" = "guided" ]; then
         timeout 20 "$binary" sandbox -c 'sandbox_mode="read-only"' -- /usr/bin/printf 'sandbox self-test succeeded\n'
     )
 fi
+if [ "$EXPERIMENT" = "codex-wire" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.turn_fixture
+fi
 if [ "$EXPERIMENT" = "surface" ]; then
     exec python -m tools.codex_surface "$MODEL"
 fi
@@ -59,6 +63,10 @@ fi
 if [ "$EXPERIMENT" = "sampling" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.sampling evidence/live/sampling.jsonl --home work/profile
+fi
+if [ "$EXPERIMENT" = "codex-matched-a" ] || [ "$EXPERIMENT" = "codex-matched-b" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.agent_steps evidence/live/codex-matched.jsonl --home work/profile --codex work/codex/codex --panel "${EXPERIMENT#codex-matched-}" --registration work/registered.json
 fi
 if [ "$EXPERIMENT" = "codex-greedy-a" ] || [ "$EXPERIMENT" = "codex-greedy-b" ]; then
     test "$MODEL" = qwen35-4b
