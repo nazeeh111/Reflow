@@ -63,7 +63,7 @@ def get(port, key, path):
 @contextmanager
 def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
            cache_root=None, on_started=None, exact_cache=None, queue=8, queue_order="fifo", portable=False,
-           bin_dir=None, tuning_trace=None):
+           bin_dir=None, tuning_trace=None, on_ready=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -126,7 +126,10 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
                         if secret not in line and not any(s in line.lower() for s in ("token=", "secret", "bearer", "key=")):
                             print(line[:420], file=sys.stderr)
             raise RuntimeError(f"{mode} failed readiness with exit {proc.poll()}")
-        readiness = clock()-started
+        ready_at = clock()
+        readiness = ready_at-started
+        if on_ready is not None:
+            on_ready(proc.pid, ready_at)
         if mode not in UPSTREAM and get(port, "", "/v1/models")[0] != 401:
             raise RuntimeError("unauthenticated access unexpectedly succeeded")
         yield port, secret, proc.pid, readiness

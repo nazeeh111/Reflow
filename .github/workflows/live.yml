@@ -11,7 +11,7 @@ on:
       experiment:
         description: Protocol and Codex checks or matched serving trials
         type: choice
-        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, intermediate-a, intermediate-b, backlog, hint-pilot, hint-a, hint-b, guidance-a, guidance-b, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, tool-return]
+        options: [smoke, paired, inputs, trace, surface, guided, startup, frozen, agent, no-reuse, product, admission, reuse, disabled, codex-pairs, codex-pilot, codex-check, slots, four, provider, primed, sampling, prefill, wave, intermediate-a, intermediate-b, backlog, hint-pilot, hint-a, hint-b, guidance-a, guidance-b, variance, arithmetic, tool-order, codex-code, codex-format, codex-schema-pilot, codex-final-turn, codex-extract, codex-project, codex-steps-a, codex-steps-b, tool-return]
         default: smoke
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
       - name: Check experiment and reporting imports before preparing weights
         run: |
           python -m compileall -q tools research reflow tests
-          python -m unittest tests.test_report tests.test_project_check
+          python -m unittest tests.test_report tests.test_project_check tests.test_agent_steps
       - name: Restore the exact tested worker set
         id: restore
         if: inputs.experiment != 'inputs' && inputs.experiment != 'surface'
@@ -52,7 +52,7 @@ jobs:
           echo "d5bf12837f2ac3b8bb633158ad8eb942476e5518371d3cb5acf31fcb5a464dc3  build/stock-magnitude-engine" | sha256sum -c
           echo "eaf95385f8f8edd141a0f5157cfd223534be36c18e905e510a4fcf0f6abcc10f  reflow/bin/reflow-engine" | sha256sum -c
       - name: Recover the identical single-worker executable from its tested package on a cache miss
-        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-')) && steps.restore.outputs.cache-hit != 'true'
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-')) && steps.restore.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: reflow-linux-X64
@@ -61,7 +61,7 @@ jobs:
           path: work/deb
           digest-mismatch: error
       - name: Verify the single required executable before transfer
-        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-'))
+        if: (inputs.experiment == 'backlog' || startsWith(inputs.experiment, 'hint-') || startsWith(inputs.experiment, 'guidance-') || startsWith(inputs.experiment, 'codex-steps-'))
         run: |
           if [[ "${{ steps.restore.outputs.cache-hit }}" != "true" ]]; then
             package=work/deb/Reflow-0.1.0-native-linux-amd64.deb
@@ -105,10 +105,11 @@ jobs:
               tool-order|tool-return|hint-pilot|hint-a|hint-b|guidance-a|guidance-b) test "$MODEL" = qwen35-08b; context=4096; count=1 ;;
               product|admission|reuse|disabled|slots) context=4096 ;;
               four|primed) context=4096; count=4 ;;
+              codex-steps-*) test "$MODEL" = qwen35-4b; count=1 ;;
               smoke|agent|guided|codex-*|provider) count=1 ;;
             esac
             prefill=256
-            if [[ "$EXPERIMENT" == prefill || "$EXPERIMENT" == intermediate-* ]]; then prefill=512; fi
+            if [[ "$EXPERIMENT" == prefill || "$EXPERIMENT" == intermediate-* || "$EXPERIMENT" == codex-steps-* ]]; then prefill=512; fi
             if [[ "$EXPERIMENT" == wave ]]; then prefill=1024; fi
             python -m tools.prepare_models "$MODEL" --home work/profile --context "$context" --concurrency "$count" --prefill "$prefill" | tee evidence/live/download.jsonl
             if [[ "$EXPERIMENT" == "inputs" ]]; then exit 0; fi
@@ -116,7 +117,9 @@ jobs:
               git rev-parse HEAD > evidence/live/revision.txt
               exit 0
             fi
-            if [[ "$MODEL" == "qwen3-06b" ]]; then
+            if [[ "$EXPERIMENT" == codex-steps-* ]]; then
+              test -x reflow/bin/reflow-engine
+            elif [[ "$MODEL" == "qwen3-06b" ]]; then
               if ! test -x reflow/bin/llama-server; then python tools/build.py --only llama --jobs 3; fi
             else
               test -x build/stock-magnitude-engine
@@ -149,9 +152,13 @@ jobs:
           mv work/codex/codex-x86_64-unknown-linux-musl work/codex/codex
           sha256sum work/codex/codex | cut -d ' ' -f 1 >work/codex/verified.sha256
           if [[ "$EXPERIMENT" == "surface" ]]; then exit 0; fi
-          sha256sum reflow/bin/llama-server work/codex/codex > evidence/live/binaries.sha256
-          if [[ "$MODEL" != "qwen3-06b" ]]; then
-            sha256sum build/stock-magnitude-engine reflow/bin/reflow-engine >> evidence/live/binaries.sha256
+          if [[ "$EXPERIMENT" == codex-steps-* ]]; then
+            sha256sum reflow/bin/reflow-engine work/codex/codex > evidence/live/binaries.sha256
+          else
+            sha256sum reflow/bin/llama-server work/codex/codex > evidence/live/binaries.sha256
+            if [[ "$MODEL" != "qwen3-06b" ]]; then
+              sha256sum build/stock-magnitude-engine reflow/bin/reflow-engine >> evidence/live/binaries.sha256
+            fi
           fi
           git rev-parse HEAD > evidence/live/revision.txt
       - name: Save the verified portable build

@@ -13,6 +13,8 @@ from tools.public_trials import check, diagnose, extract, github, job_log, sha25
 
 WORKFLOWS={"native","release","live"}
 ALLOWED={"disconnected-qwen35-4b-smoke":"observations.jsonl",
+         "disconnected-qwen35-4b-codex-steps-a":"codex-steps.jsonl",
+         "disconnected-qwen35-4b-codex-steps-b":"codex-steps.jsonl",
          "disconnected-qwen35-4b-codex-project":"project.jsonl",
          "disconnected-qwen35-4b-intermediate-a":"intermediate.jsonl",
          "disconnected-qwen35-4b-intermediate-b":"intermediate.jsonl",
@@ -73,7 +75,7 @@ def facts(log):
 
 def assignments(sha,study="guidance"):
     """Require the two original live workflow dispatches for this revision."""
-    model={"guidance":"qwen35-08b","intermediate":"qwen35-4b"}[study]
+    model={"guidance":"qwen35-08b","intermediate":"qwen35-4b","codex-steps":"qwen35-4b"}[study]
     page=strict_json(github(f"actions/workflows/live.yml/runs?head_sha={sha}&event=workflow_dispatch&per_page=100"))
     rows=sorted(page["workflow_runs"],key=lambda r:r["run_number"])
     require(page["total_count"]==len(rows)==2 and len({r["id"] for r in rows})==2
@@ -106,7 +108,7 @@ def trial(result,folder,job,log):
     obs=dict(run=run,revision=result["revision"],job=job["id"],file=ALLOWED[name],
              attempt=job["run_attempt"],archive=name,outcome=job["conclusion"],id=archive["id"],
              bytes=archive["size_in_bytes"],digest=archive["digest"])
-    if obs["file"] in ("guidance.jsonl","intermediate.jsonl"):
+    if obs["file"] in ("guidance.jsonl","intermediate.jsonl","codex-steps.jsonl"):
         original=assignments(result["revision"],Path(obs["file"]).stem)
         require(original[name[-1]]==run,"replacement dispatch")
         obs["assignments"]=original

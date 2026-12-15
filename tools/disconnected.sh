@@ -60,6 +60,10 @@ if [ "$EXPERIMENT" = "sampling" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.sampling evidence/live/sampling.jsonl --home work/profile
 fi
+if [ "$EXPERIMENT" = "codex-steps-a" ] || [ "$EXPERIMENT" = "codex-steps-b" ]; then
+    test "$MODEL" = qwen35-4b
+    exec python -m research.agent_steps evidence/live/codex-steps.jsonl --home work/profile --codex work/codex/codex --panel "${EXPERIMENT#codex-steps-}"
+fi
 if [ "$EXPERIMENT" = "codex-project" ]; then
     test "$MODEL" = qwen35-4b
     exec python -m research.project_check evidence/live/project.jsonl --home work/profile --codex work/codex/codex

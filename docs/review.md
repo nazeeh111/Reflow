@@ -267,3 +267,11 @@ A fresh AI reviewer reconstructed [the paired handler result](native-api.md) acr
 The reader identified two limitations in future runs. A recording failure could lose a finished first response, and the decision flag could omit the separate mixed guard. I injected a broken second stream and a shutdown timeout, preserved the first reply and its clock, and required the matching 36-check guard before any favorable flag. The original summary still regenerates byte for byte. The reviewer could count all 27 mixed cancellation triplets but had no access to the original worker logs or the earlier exclusion ledgers.
 
 Review packet `d16b473a332de425c8063dbfaee760ba1eb2cd0f2c5a6e272629e41c2d672857` and checked revision `e014765cb583819cf683838278972f219d6230086d1f5f15a20d9a7bc6a4d30c`.
+
+## Paired Codex planner design
+
+A fresh AI reviewer checked [the design](../research/AGENT_STEPS.md), source manifest, workflow and synthetic fixtures before dispatch. The original first-task clock skipped work between readiness and profile setup. A hypothetical response lasting 89 seconds could earn credit after two additional seconds of setup. The [revised clock](../research/agent_steps.py) starts at the first authenticated model response. The [regression test](../tests/test_agent_steps.py) counts 91 seconds and withholds the credit.
+
+The reviewer also showed that the reader could accept more timer delay than elapsed time, accept different kernel inventories across jobs and report a positive task rate after every submission failed. The new checks bound summed delay by observed ranks, require the same initial inventory across both jobs, and distinguish offered, completed and credited rates. The two jobs can recover the pinned worker from the verified package on a cache miss. A failed original job still counts. This review concerned design and execution conditions. It preceded model execution.
+
+Review packet `87a6b39fede2fc4fddbb148193a11fd132e8e9bb01f9f76f2321e9e706d54002` and checked revision `f92842db25b5152e45ded40d413cb8e8fdc661dbd13f1d33ca72369e34aa52f4`.
