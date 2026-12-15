@@ -62,6 +62,41 @@ class LiveSlots(unittest.TestCase):
             self.assertEqual(pipe.read(3),b"XYZ")
             self.assertEqual(wait.call_count,1)
 
+    def test_partial_mac_run_keeps_observations_without_granting_a_pass(self):
+        from pathlib import Path
+        from tools.report import SENSITIVE
+        file=Path(__file__).resolve().parents[1]/"evidence/mac/native/live-slots-interrupted.jsonl"
+        self.assertEqual(live.file_hash(file),"feceab5448567f6b0980f25d14d858d4ae4b11cd1e8cacada93393fc767ae330")
+        self.assertIsNone(SENSITIVE.search(file.read_text(encoding="ascii")))
+        rows=list(map(live.strict_json,file.read_bytes().splitlines()))
+        self.assertEqual(len(rows),16)
+        self.assertEqual(rows[0]["configuration"],live.SPEC)
+        self.assertEqual(rows[0]["plan"],live.identity(list(live.plan())))
+        self.assertEqual(rows[0]["inputs"]["probe"],"7ff8ed5e0de34bceec4a1bf8d338b6ca47669f327e11655b82b224702ea230cc")
+        self.assertEqual([r["case"] for r in rows[1:]],list(live.plan())[:15])
+        self.assertNotIn("stable",rows[-1])
+        with self.assertRaises(ValueError):
+            live.grade(rows)
+        for i in range(1,len(rows),3):
+            group={r["case"]["kind"]:r for r in rows[i:i+3]}
+            mixed=group["live"]
+            self.assertEqual(live.observe(mixed["events"],True),
+                             dict(complete=True,overlap=True,reused=True))
+            for role,item in zip(("stop","keep","after"),mixed["answers"],strict=True):
+                correct=live.score(item,mixed["case"],role,int(role=="keep"),mixed["ready_s"],mixed["wall_s"])
+                if role=="stop":
+                    self.assertFalse(correct)
+                    continue
+                self.assertTrue(correct)
+                ref=group[role]
+                self.assertTrue(live.observe(ref["events"],False)["complete"])
+                [reference]=ref["answers"]
+                self.assertTrue(live.score(reference,ref["case"],role,0,ref["ready_s"],ref["wall_s"]))
+                self.assertEqual(item["answer"],reference["answer"])
+                self.assertGreater(item["end_s"]-item["arrival_s"],live.SPEC["seconds"])
+                self.assertGreater(reference["end_s"],live.SPEC["seconds"])
+
+
     def test_log_requires_both_active_slots_and_cancelled_slot_reused(self):
         log = [b"1.02 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0",
                b"1.12 I slot launch_slot_: id  1 | task 11 | processing task, is_child = 0",

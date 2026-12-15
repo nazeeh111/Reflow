@@ -1,0 +1,123 @@
+{
+  "revision": "bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",
+  "run": 49465714156,
+  "jobs": [
+    {
+      "job": 152274116676,
+      "asset": "Reflow-0.1.0-native-linux-amd64.deb",
+      "digest": "9e3b5c39dde03700ea2bd600e1a7ef8379896df3cd537d58ee02a0d275e9a170",
+      "calibration_attempts": 3,
+      "calibration_correct": 0,
+      "calibration_outcomes": {
+        "correct": 0,
+        "incomplete": 0,
+        "other_integer": 0,
+        "unexpected_text": 3
+      },
+      "calibration_total_s": 2.701706919000003,
+      "cancelled": 3,
+      "context": 1024,
+      "mixed": 12,
+      "model": "checked",
+      "platform": "linux",
+      "profile_undone": true,
+      "rejected": 0,
+      "responses_completed": 5,
+      "responses_started": 6,
+      "slots": 1,
+      "stopped": true,
+      "structured": {
+        "attempts": 3,
+        "calibration_seconds": 1.2436885930000017,
+        "correct": 3,
+        "outcomes": {
+          "correct": 3,
+          "incomplete": 0,
+          "other_integer": 0,
+          "unexpected_text": 0
+        },
+        "p50_accepted_ms": 428.91717700001664
+      },
+      "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "worker": "8b51ab300d8da265f9bf6c19f388330a7d965873b411f01bef21f07890e2139a"
+    },
+    {
+      "job": 152274116700,
+      "asset": "Reflow-0.1.0-native-windows.zip",
+      "digest": "69ce7227c81b14f9b27e0cdfaff4f14b9bc5c33cc8dc07eac15dda9fd3843388",
+      "calibration_attempts": 3,
+      "calibration_correct": 0,
+      "calibration_outcomes": {
+        "correct": 0,
+        "incomplete": 0,
+        "other_integer": 0,
+        "unexpected_text": 3
+      },
+      "calibration_total_s": 4.370799300000044,
+      "cancelled": 3,
+      "context": 1024,
+      "mixed": 12,
+      "model": "checked",
+      "platform": "win32",
+      "profile_undone": true,
+      "rejected": 0,
+      "responses_completed": 5,
+      "responses_started": 6,
+      "slots": 1,
+      "stopped": true,
+      "structured": {
+        "attempts": 3,
+        "calibration_seconds": 2.0683943999999883,
+        "correct": 3,
+        "outcomes": {
+          "correct": 3,
+          "incomplete": 0,
+          "other_integer": 0,
+          "unexpected_text": 0
+        },
+        "p50_accepted_ms": 654.1419999999789
+      },
+      "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "worker": "1b3eeb22705a91378d5c52db7aaf0af7e3ca393d8a9cadd5eb9e25ecc5e52009"
+    },
+    {
+      "job": 152274116711,
+      "asset": "Reflow-0.1.0-native-macos.pkg",
+      "digest": "5325d861dbca2c21089b62c473590ea151477bdb05795d4f39b9ed1613b9fda9",
+      "calibration_attempts": 3,
+      "calibration_correct": 0,
+      "calibration_outcomes": {
+        "correct": 0,
+        "incomplete": 0,
+        "other_integer": 0,
+        "unexpected_text": 3
+      },
+      "calibration_total_s": 1.6702315829999748,
+      "cancelled": 3,
+      "context": 1024,
+      "mixed": 12,
+      "model": "checked",
+      "platform": "darwin",
+      "profile_undone": true,
+      "rejected": 0,
+      "responses_completed": 5,
+      "responses_started": 6,
+      "slots": 1,
+      "stopped": true,
+      "structured": {
+        "attempts": 3,
+        "calibration_seconds": 0.8534100420000073,
+        "correct": 3,
+        "outcomes": {
+          "correct": 3,
+          "incomplete": 0,
+          "other_integer": 0,
+          "unexpected_text": 0
+        },
+        "p50_accepted_ms": 266.43204200001946
+      },
+      "weights": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "worker": "f99413ac0bbdb84beb03b495f6a551501ee8595abf216ae31b5894897ffec435"
+    }
+  ]
+}

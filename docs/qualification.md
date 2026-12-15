@@ -107,3 +107,19 @@ On the Mac, suppressing the effect of cross-thread socket shutdown reproduced th
 The [measurement client](../research/nvidia.py) now caps each underlying read by the remaining absolute time, retaining any shorter idle timeout. The same local controls took 0.831 s and 0.808 s. These one-off timings check the cutoff. Neither earns a serving credit. The [regression tests](../tests/test_sampling.py) include status lines, headers, chunk framing, incomplete streams and complete content-length and chunked responses. The original five-second bound and all earlier records remain unchanged.
 
 The [targeted Windows rebuild](https://github.com/nazeeh111/Reflow/actions/runs/49431602789/job/152157895125) at [fe2aa26](https://github.com/nazeeh111/Reflow/commit/fe2aa269cd5826f4bd3e7d2c8a6525132f8c7317) passed the client suite, built and checked the package, and uploaded the Windows archive. This was a build check. Installation still requires a matched three-platform run. The same earlier candidate also had [two exact Codex file answers in three attempts and three late planner answers](project-check.md#repeat-on-the-installer-candidate). Those results stay with their original source.
+
+## Three-platform rehearsal after the Linux instruction change
+
+[Build 49462983634](https://github.com/nazeeh111/Reflow/actions/runs/49462983634) ran 497 tests on each system at [bc6fa0f](https://github.com/nazeeh111/Reflow/tree/bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb). [Rehearsal 49465714156](https://github.com/nazeeh111/Reflow/actions/runs/49465714156) installed the same three files. The [reconstructed checks](../evidence/qualification/staged-checks.json) matched the staged CHECKS.json digest. This run stopped at staging. New installers require their own verification.
+
+| Installed platform | API checks | Additional Magnitude interruptions | Desktop checks | Plain calibration | Structured calibration |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [macOS 15 arm64](https://github.com/nazeeh111/Reflow/actions/runs/49465714156/job/152274116711) | 108/108 | 6/6 | 12/12 | 0/3 | 3/3 |
+| [Windows x64](https://github.com/nazeeh111/Reflow/actions/runs/49465714156/job/152274116700) | 108/108 | 6/6 | 12/12 | 0/3 | 3/3 |
+| [Ubuntu 24.04 x64](https://github.com/nazeeh111/Reflow/actions/runs/49465714156/job/152274116676) | 108/108 | 6/6 | 12/12 | 0/3 | 3/3 |
+
+For every installer the suite tested Qwen3 0.6B on llama.cpp and Qwen3.5 0.8B on both workers. Each combination had three rounds of four checks on each API with 4,096 context tokens, prefill 256 and one slot. Each round included one cancellation and a matching follow-up per API. Additional interruptions on Magnitude covered three partial prefills and three decodes. The Linux profile used the separate-call instruction. The other two used the repeated-call instruction.
+
+The desktop imported the verified 0.6B file under a new name and used 1,024 context tokens. Each desktop cancelled three calls, reversed setup and stopped the worker. All nine plain arithmetic answers included unexpected text. The separate structured checks returned all nine exact values. These are fixed calibration questions. The result supplies no serving comparison.
+
+[Desktop measurements](../evidence/qualification/staged-desktop.json) · [Recount](../tests/test_package_calls.py) · [Archived build checks](https://github.com/nazeeh111/Reflow/actions/runs/49463663584) · [Archived installation checks](https://github.com/nazeeh111/Reflow/actions/runs/49467805440)

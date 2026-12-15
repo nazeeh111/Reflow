@@ -199,3 +199,34 @@ class InstallerFindings(unittest.TestCase):
                 previous=self.records("x64.json")
                 [earlier]=[j["lines"] for j in previous["jobs"] if j["system"]=="linux"]
                 self.assertIn(hint,earlier)
+
+    def test_matched_preview_rehearsal(self):
+        from pathlib import Path
+        from tools.release import digest, receipt
+        base=Path(__file__).resolve().parents[1]/"evidence/qualification"
+        self.assertEqual(digest(base/"staged-checks.json"),
+                         "15e29eb356f3579fe1b6bc0dce1e9ec0f749971b62d72648abfb8c3b3ec11150")
+        self.assertEqual(digest(base/"staged-desktop.json"),
+                         "74f8f57bf2eddd9ce698b194ad84be80b4f2fcf202b68e02be0d3232f68a77ac")
+        data=self.records("staged-checks.json")
+        ui=self.records("staged-desktop.json")
+        self.assertEqual(ui["revision"],data["source"])
+        self.assertEqual(ui["run"],data["verification_run"])
+        self.assertEqual((data["source"],data["build"],data["verification_run"]),
+                         ("bc6fa0f0e1e0f692557eb5bfb385b8acbed1b1cb",49462983634,49465714156))
+        self.assertEqual({job["platform"] for job in ui["jobs"]},{"darwin","win32","linux"})
+        self.assertEqual(set(data["installers"]),{job["asset"] for job in ui["jobs"]})
+        self.assertEqual({job["job"] for job in ui["jobs"]},{152274116676,152274116700,152274116711})
+        for j in ui["jobs"]:
+            package=data["installers"][j["asset"]]
+            self.assertEqual(j["digest"],package["sha256"])
+            checks=package["checks"]
+            receipt(data["source"],data["build"],j["asset"],j["digest"],ui["run"],checks)
+            self.assertEqual(j["worker"],checks["qwen3-06b/llama"]["worker"])
+            self.assertEqual(j["weights"],checks["qwen3-06b/llama"]["weights"])
+            self.assertEqual(sum(outcome=="pass" for record in checks.values()
+                                 for r in record["rounds"] for outcome in r.values()),108)
+            self.assertEqual((j["mixed"],j["cancelled"],j["rejected"]),(12,3,0))
+            self.assertTrue(j["profile_undone"] and j["stopped"])
+            self.assertEqual(j["calibration_outcomes"]["unexpected_text"],3)
+            self.assertEqual((j["calibration_correct"],j["structured"]["correct"]),(0,3))
