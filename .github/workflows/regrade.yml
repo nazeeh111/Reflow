@@ -157,7 +157,9 @@ jobs:
           meta = strict_json(github(f"actions/runs/{run}"))
           assert meta["path"] in (".github/workflows/native.yml", ".github/workflows/live.yml", ".github/workflows/checks.yml")
           assert meta["run_attempt"] == 1 and meta["conclusion"] == "failure"
-          assert meta["head_repository"]["full_name"] == REPO and meta["head_branch"] == "main"
+          assert meta["head_repository"]["full_name"] == REPO and (
+              meta["head_branch"] == "main" or
+              (meta["head_branch"] == "codex/sampling-control" and meta["path"] == ".github/workflows/live.yml"))
           jobs = strict_json(github(f"actions/runs/{run}/jobs?per_page=100"))["jobs"]
           failures = [j for j in jobs if j["conclusion"] == "failure"]
           assert failures
@@ -166,15 +168,12 @@ jobs:
               log = job_log(dict(run=run, job=job["id"]))
               data = diagnose(log)
               if meta["path"] == ".github/workflows/live.yml":
-                  import io, hashlib, zipfile
-                  [item] = strict_json(github(f"actions/runs/{run}/artifacts"))["artifacts"]
-                  raw = github(f"actions/artifacts/{item['id']}/zip")
-                  assert item["digest"] == "sha256:" + hashlib.sha256(raw).hexdigest()
-                  assert item["size_in_bytes"] == len(raw)
-                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                      size = sum(i.file_size for i in z.infolist() if i.filename == "codex-steps.jsonl")
-                  headers = sum(s.startswith("LEDGER codex-steps.jsonl ") for s in log)
-                  print("::notice::Job", job["id"], "planner bytes", size, "planner headers", headers)
+                  from tools.qualification import planner_inventory
+                  info = planner_inventory(meta, log)
+                  print("::notice::Job", job["id"], info["file"], "planner bytes", info["ledger_bytes"],
+                        "planner headers", info["headers"])
+                  if not data:
+                      continue
               assert data
               for item in data:
                   print("::notice::Job", job["id"], meta["head_sha"], item)

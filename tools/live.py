@@ -63,7 +63,7 @@ def get(port, key, path):
 @contextmanager
 def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=900, tuning=None,
            cache_root=None, on_started=None, exact_cache=None, queue=8, queue_order="fifo", portable=False,
-           bin_dir=None, tuning_trace=None, on_ready=None):
+           bin_dir=None, tuning_trace=None, on_ready=None, greedy_plan=None):
     """Start a single verified backend for direct comparison or through the gateway."""
     if not isolation():
         raise RuntimeError("tests must run with only the loopback interface")
@@ -77,6 +77,11 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         raise ValueError("worker selection requires the application gateway")
     if mode == "product":
         module = "tools.agent_diagnostic" if os.environ.get("REFLOW_PUBLIC_TEST") == "1" and os.environ.get("EXPERIMENT") == "guided" else "reflow"
+        if greedy_plan is not None:
+            if (os.environ.get("REFLOW_PUBLIC_TEST") != "1" or
+                    os.environ.get("EXPERIMENT") not in ("codex-greedy-a", "codex-greedy-b")):
+                raise ValueError("isolated planner study required")
+            module = "research.greedy_gateway"
         cmd = [sys.executable, "-m", module, "--home", str(home), "serve", name, "--port", str(port),
                "--context", str(context), "--concurrency", str(slots), "--prefill", str(prefill),
                "--queue", str(queue), "--queue-order", queue_order]
@@ -89,6 +94,8 @@ def server(home, name, mode, context, slots, prefill=256, threads=None, timeout=
         if tuning is not None:
             cmd += ["--tuning-seconds", str(tuning)]
         env = dict(os.environ, REFLOW_DIAGNOSTICS="1", PYTHONUNBUFFERED="1")
+        if greedy_plan is not None:
+            env["REFLOW_GREEDY_PLAN"] = str(greedy_plan.resolve())
     else:
         if info["engine"] != "magnitude" or mode not in (*UPSTREAM,"reflow"):
             raise ValueError("a stock comparison requires exactly the Magnitude-compatible file")

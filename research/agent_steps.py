@@ -19,7 +19,7 @@ from reflow.protocols import require
 from tools.installed import interruption_checks
 from tools.live import cpu_name, server
 from tools.release import verify_integrity
-from . import project_check as project
+from . import greedy, project_check as project
 from .frozen import copy_snapshot, snapshot
 from .measure import Pulse, distribution, identity, paired_interval
 from .repeat_calls import covered, exact_interval
@@ -62,8 +62,9 @@ def draw(seed, panel):
                  order=list(STEPS[::1 if (i+side)%2==0 else -1])) for i in range(ROUNDS)]
 
 
-def check_worker(port, key, step):
-    state=status_at(port,key)
+def check_worker(port, key, step, state=None):
+    if state is None:
+        state=status_at(port,key)
     require(state["model"]==project.MODEL and state["worker_sha256"]==project.WORKER
             and state["sha256"]==project.WEIGHTS and state["engine"]=="magnitude" and state["device"]=="cpu"
             and state["threads"] is None and state["batch_threads"] is None and state["tuning_seconds"]==2
@@ -90,7 +91,9 @@ class Window(ExitStack):
                     host_ms=distribution(self.timer.delay), peak_rss=max((v for _,v in self.tree.values),default=0))
 
 
-def run(home, binary, path, panel):
+def run(home, binary, path, panel, registration=None):
+    controlled=registration is not None
+    study=greedy.STUDY if controlled else SPEC["study"]
     revision=os.environ["REFLOW_REVISION"]
     trial=int(os.environ["REFLOW_RUN"])
     cache=home/"kernels"/"cpu-auto-tune-2"
@@ -98,7 +101,7 @@ def run(home, binary, path, panel):
         return (os.geteuid()!=0 and project.isolation() and digest(binary)==project.CODEX
                 and digest(project.BINS[-1])==project.WORKER and Library(home).load(project.MODEL)["sha256"]==project.WEIGHTS)
     require(trusted() and not cache.exists() and os.environ["REFLOW_ATTEMPT"]=="1"
-            and os.environ["EXPERIMENT"]=="codex-steps-"+panel, "fresh verified job required")
+            and os.environ["EXPERIMENT"]==study+"-"+panel, "fresh verified job required")
     with tempfile.TemporaryDirectory(dir=home) as tmp, path.open("x",encoding="ascii",newline="\n") as file:
         root=Path(tmp)
         folder=private_dir(root/"checkout")
@@ -107,12 +110,16 @@ def run(home, binary, path, panel):
         def emit(row):
             print(json.dumps(row,sort_keys=True,separators=(",",":"),allow_nan=False),file=file,flush=True)
             os.fsync(file.fileno())
-        def launch(step, on_ready):
-            return server(home,project.MODEL,"product",32768,1,prefill=step,tuning=2,on_ready=on_ready)
+        def launch(step, on_ready, plan=None):
+            return server(home,project.MODEL,"product",32768,1,prefill=step,tuning=2,on_ready=on_ready,greedy_plan=plan)
         def intact():
             return project.files(folder)==original and project.isolation()
         cfg=dict(SPEC, revision=revision, panel=panel, run=trial, attempt=1,
                  hardware=cpu_name(), cpus=os.cpu_count(), available=len(os.sched_getaffinity(0)))
+        if controlled:
+            cfg.update(study=study,registration=registration,capture_ms=time.time_ns()//1_000_000,
+                       controls=greedy.CONTROLS)
+            assigned=greedy.check_registration(registration,revision,panel,trial,cfg["capture_ms"])
         emit(dict(configuration=cfg,id=identity(cfg)))
         start=time.perf_counter()
         completed=0
@@ -130,16 +137,20 @@ def run(home, binary, path, panel):
             master=root/"calibration"
             cache.rename(master)
             baseline=snapshot(master)
-            seed=secrets.randbits(63)
-            tasks=draw(seed,panel)
+            seed=assigned if controlled else secrets.randbits(63)
+            tasks=greedy.draw(seed,panel) if controlled else draw(seed,panel)
             emit(dict(draw=tasks,seed=seed,calibrated=baseline))
             for group in tasks:
+                if controlled:
+                    prompts=private_dir(root/f"templates-{group['index']}")
                 for step in group["order"]:
+                    plan=greedy.configure(prompts,group,step) if controlled else None
+                    cursor=0
                     stage="launch"
                     tag=(group["index"],step)
                     copy_snapshot(master,cache,baseline)
                     launched=time.perf_counter()
-                    with Window() as window, launch(step,window.begin) as (port,key,pid,worker_s):
+                    with Window() as window, launch(step,window.begin,plan) as (port,key,pid,worker_s):
                         session=check_worker(port,key,step)
                         emit(dict(launch=list(tag),initial=baseline,ready_s=window.submitted-launched,
                                   worker_s=worker_s,session_hash=session))
@@ -153,9 +164,16 @@ def run(home, binary, path, panel):
                             answer,counts,stable=project.attempt(home,binary,profile,port,folder,
                                                                task["context"],task["slots"])
                             reading=window.finish(launched,profile_at)
-                            verified=bool(stable and intact() and check_worker(port,key,step)==session)
+                            state=status_at(port,key)
+                            verified=bool(stable and intact() and check_worker(port,key,step,state)==session)
+                            extra={}
+                            if controlled:
+                                calls=state["sampling_calls"]
+                                require(len(calls)>=cursor,"lost sampling records")
+                                extra["calls"]=calls[cursor:]
+                                cursor=len(calls)
                             emit(dict(task=[*tag,n],request=task,result=answer,counters=counts,
-                                      verified=verified,reading=reading))
+                                      verified=verified,reading=reading,**extra))
                             completed+=1
                             require(verified,"worker or source drift")
                     stage="drain"
@@ -192,7 +210,7 @@ def plausible_timer(reading):
     return lower-1e-6<=delay<=upper+1e-6 and span<=seconds+1e-6 and seconds-span<=.05+wake["max"]/1000
 
 
-def task_result(row, task, n, launch, previous):
+def task_result(row, task, n, launch, previous, controlled=False):
     require(row["verified"] is True and identity(row["request"])==identity(task),"changed planner request")
     counters=row["counters"]
     require(set(counters)=={"responses_started","responses_completed","rejected","cancelled"}
@@ -203,7 +221,7 @@ def task_result(row, task, n, launch, previous):
     offered,profile,end=(reading[k] for k in ("submitted_s","profile_s","finished_s"))
     require(all(positive(s) for s in (seconds,offered,profile,end)) and previous<=offered<=profile<=end
             and (n!=0 or offered==launch) and abs(end-offered-seconds)<1e-6,"invalid task clock")
-    eligible=valid(reading) and plausible_timer(reading)
+    eligible=valid(reading) and plausible_timer(reading) and (not controlled or greedy.confirmed(row))
     result=row["result"]
     right=project.credit(result,counters,task["context"],task["slots"])
     finished=bool("error" not in result and type(result.get("exit")) is int and result["exit"]==0
@@ -218,11 +236,15 @@ def task_result(row, task, n, launch, previous):
 
 def score(rows):
     cfg=rows[0]["configuration"]
-    require(identity(cfg)==rows[0]["id"] and identity({k:cfg[k] for k in SPEC})==identity(SPEC)
+    controlled=cfg["study"]==greedy.STUDY
+    spec=dict(SPEC,study=greedy.STUDY,controls=greedy.CONTROLS) if controlled else SPEC
+    require(identity(cfg)==rows[0]["id"] and identity({k:cfg[k] for k in spec})==identity(spec)
             and type(cfg["attempt"]) is type(cfg["run"]) is int and cfg["attempt"]==1 and cfg["run"]>0
             and re.fullmatch("[0-9a-f]{40}",cfg["revision"]) and cfg["panel"] in ("a","b")
             and cfg["hardware"]!="unknown" and type(cfg["cpus"]) is type(cfg["available"]) is int
             and cfg["cpus"]>=cfg["available"]>0,"unmatched planner configuration")
+    if controlled:
+        assigned=greedy.check_registration(cfg["registration"],cfg["revision"],cfg["panel"],cfg["run"],cfg["capture_ms"])
     if "stopped" in rows[-1]:
         count=sum("task" in r for r in rows[1:-1])
         require(count==rows[-1]["recorded"]==TOTAL-rows[-1]["remaining"] and 0<=count<=TOTAL
@@ -242,7 +264,9 @@ def score(rows):
         verify_integrity(item["checks"])
     refs=rows[1]["checks"]["reference"]==rows[2]["checks"]["reference"]
     seed=rows[3]["seed"]
-    groups=draw(seed,cfg["panel"])
+    if controlled:
+        require(seed==assigned,"unregistered draw")
+    groups=greedy.draw(seed,cfg["panel"]) if controlled else draw(seed,cfg["panel"])
     baseline=rows[3]["calibrated"]
     require(identity(groups)==identity(rows[3]["draw"]) and type(baseline["count"]) is type(baseline["bytes"]) is int
             and min(baseline["count"],baseline["bytes"])>0 and re.fullmatch("[a-f0-9]{64}",baseline["sha256"]),
@@ -262,7 +286,7 @@ def score(rows):
             previous=header["ready_s"]
             for n,(row,task) in enumerate(zip(records,group["tasks"],strict=True)):
                 require(row["task"]==key+[n],"unpaired planner task")
-                attempts.append(task_result(row,task,n,header["ready_s"],previous))
+                attempts.append(task_result(row,task,n,header["ready_s"],previous,controlled))
                 previous=row["reading"]["finished_s"]
             require(positive(end["wall_s"]) and end["wall_s"]>=previous,"uncovered launch")
             unchanged &= end["final"]==baseline
@@ -295,10 +319,16 @@ def score(rows):
     exact=exact_interval(deltas)
     qualified=bool(refs and unchanged and min(ci[0],exact[0])>0 and not lost and not lost_correct
                    and all(m["correct"]==m["eligible"]==18 for m in metrics.values()))
+    extra={}
+    if controlled:
+        stream=greedy.streams(rows,metrics)
+        extra["stream"]=stream
+        qualified &= all(stream["matched_tasks"][k]==TOTAL//2 for k in
+                         ("first_wires","first_inputs","first_usage","all_wires","all_usage"))
     return dict(panel=cfg["panel"],offers=TOTAL,hardware=cfg["hardware"],calibration_s=sum(
                 x["seconds"] for x in rows[1:3]),reference_match=refs,cache_unchanged=unchanged,metrics=metrics,
                 delta=deltas,lost=lost,lost_correct=lost_correct,gained=gained,paired_95=ci,paired_97_5=exact,
-                qualified=qualified,serving_gain=False,gpu_measured=False,default_change=False,tuning_payback=None)
+                qualified=qualified,serving_gain=False,gpu_measured=False,default_change=False,tuning_payback=None,**extra)
 
 
 def compare(sets, *, raw, dispatch, records):
@@ -316,13 +346,15 @@ def compare(sets, *, raw, dispatch, records):
             and type(records["review"]) is int and records["review"]>0
             and all(len({r[field] for r in proof})==2 for field in ("run","job","id")),
             "incorrect original archive receipts")
-    if SPEC["study"] in ARCHIVES:
-        verify_archived(SPEC["study"],rev,records)
+    study=sets[0][0]["configuration"]["study"]
+    if study in ARCHIVES:
+        verify_archived(study,rev,records)
     for panel,rows,body,obs in zip("ab",sets,raw,proof,strict=True):
         cfg=rows[0]["configuration"]
-        require(obs["revision"]==cfg["revision"]==rev and cfg["panel"]==panel
+        require(cfg["study"]==study and (study!=greedy.STUDY or cfg["registration"]["assignments"]==assignments)
+                and obs["revision"]==cfg["revision"]==rev and cfg["panel"]==panel
                 and obs["assignments"]==assignments and obs["run"]==assignments[panel]
-                and obs["file"]=="codex-steps.jsonl" and obs["records"]==len(rows)
+                and obs["file"]==study+".jsonl" and obs["records"]==len(rows)
                 and obs["outcome"] in ("success","failure")
                 and all(type(obs[k]) is int and obs[k]>0 for k in ("id","job","run","bytes"))
                 and re.fullmatch("sha256:[a-f0-9]{64}",obs["digest"])
@@ -335,8 +367,11 @@ def compare(sets, *, raw, dispatch, records):
     same_reference=same_inventory=False
     if complete:
         tasks=[t for rows in sets for g in rows[3]["draw"] for t in g["tasks"]]
+        if study==greedy.STUDY:
+            require(tasks[:TOTAL//2]==tasks[TOTAL//2:],"different panel inputs")
+            tasks=tasks[:TOTAL//2]
         require(len({t["context"] for t in tasks})==len({
-            project.expected(t["context"],t["slots"]) for t in tasks})==TOTAL,"overlap in fresh draws")
+            project.expected(t["context"],t["slots"]) for t in tasks})==len(tasks),"overlap in fresh draws")
         same_reference=len({identity(x["checks"]["reference"]) for rows in sets for x in rows[1:3]})==1
         same_inventory=identity(sets[0][3]["calibrated"])==identity(sets[1][3]["calibrated"])
     passed=bool(complete and same_reference and same_inventory and all(r["qualified"] for r in reports)
@@ -353,9 +388,11 @@ if __name__=="__main__":
     parser.add_argument("--home",type=Path)
     parser.add_argument("--codex",type=Path)
     parser.add_argument("--panel",choices=["a","b"])
+    parser.add_argument("--registration",type=Path)
     opts=parser.parse_args()
-    if opts.home or opts.panel or opts.codex:
+    if opts.home or opts.panel or opts.codex or opts.registration:
         require(opts.home and opts.panel and opts.codex,"supply both verified inputs and a panel")
-        run(opts.home.resolve(),opts.codex.resolve(),opts.path,opts.panel)
+        run(opts.home.resolve(),opts.codex.resolve(),opts.path,opts.panel,
+            strict_json(opts.registration.read_bytes()) if opts.registration else None)
     report=score(list(map(strict_json,opts.path.read_bytes().splitlines())))
     print(json.dumps(report,sort_keys=True,indent=2,allow_nan=False))

@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 from pathlib import Path
 import re
+import zipfile
 
 from reflow.client import strict_json
 from reflow.protocols import require
@@ -15,6 +17,8 @@ WORKFLOWS={"native","release","live"}
 ALLOWED={"disconnected-qwen35-4b-smoke":"observations.jsonl",
          "disconnected-qwen35-4b-codex-steps-a":"codex-steps.jsonl",
          "disconnected-qwen35-4b-codex-steps-b":"codex-steps.jsonl",
+         "disconnected-qwen35-4b-codex-greedy-a":"codex-greedy.jsonl",
+         "disconnected-qwen35-4b-codex-greedy-b":"codex-greedy.jsonl",
          "disconnected-qwen35-4b-codex-project":"project.jsonl",
          "disconnected-qwen35-4b-intermediate-a":"intermediate.jsonl",
          "disconnected-qwen35-4b-intermediate-b":"intermediate.jsonl",
@@ -77,7 +81,8 @@ def facts(log):
 
 def assignments(sha,study="guidance"):
     """Require the two original live workflow dispatches for this revision."""
-    model={"guidance":"qwen35-08b","intermediate":"qwen35-4b","codex-steps":"qwen35-4b"}[study]
+    model={"guidance":"qwen35-08b","intermediate":"qwen35-4b","codex-steps":"qwen35-4b",
+           "codex-greedy":"qwen35-4b"}[study]
     page=strict_json(github(f"actions/workflows/live.yml/runs?head_sha={sha}&event=workflow_dispatch&per_page=100"))
     rows=sorted(page["workflow_runs"],key=lambda r:r["run_number"])
     require(page["total_count"]==len(rows)==2 and len({r["id"] for r in rows})==2
@@ -102,6 +107,50 @@ def bind_assignment(obs,body):
             "archive contains another assignment")
 
 
+def planner_inventory(source, log):
+    """Locate this panel's evidence even if startup failed before acquisition."""
+    match=re.fullmatch(r"Disconnected (codex-(?:steps|greedy))-([ab]) on qwen35-4b",
+                       source.get("display_title",""))
+    require(match is not None,"unrecognized planner panel")
+    study,panel=match.groups()
+    run=source["id"]
+    name=study+".jsonl"
+    archive="disconnected-qwen35-4b-"+study+"-"+panel
+    items=strict_json(github(f"actions/runs/{run}/artifacts"))["artifacts"]
+    seen=dict(file=name,panel=panel,archive=archive,artifact=None,ledger_bytes=None,
+              headers=sum(line.startswith("LEDGER "+name+" ") for line in log),
+              ends=sum(line.startswith("END_LEDGER "+name+" ") for line in log))
+    if items:
+        [item]=items
+        require(item["name"]==archive and not item["expired"] and type(item["id"]) is int,
+                "unexpected planner archive")
+        data=github(f"actions/artifacts/{item['id']}/zip")
+        require(item["size_in_bytes"]==len(data) and item["digest"]=="sha256:"+sha256(data).hexdigest(),
+                "planner archive changed")
+        seen["artifact"]={k:item[k] for k in ("id","digest","size_in_bytes")}
+        with zipfile.ZipFile(io.BytesIO(data)) as saved:
+            entries=[f for f in saved.infolist() if f.filename==name]
+            require(len(entries)<=1,"ambiguous ledger")
+            seen["ledger_bytes"]=entries[0].file_size if entries else 0
+    return seen
+
+
+def planner_failure(source, job, log):
+    """Absent evidence never earns a pass or implies zero client submissions."""
+    require(source["conclusion"]==job["conclusion"]=="failure","failure only")
+    obs=planner_inventory(source,log)
+    if obs["ledger_bytes"] and obs["headers"]==obs["ends"]==1:
+        return None  # Full ledger must go through the normal digest checks.
+    ids=assignments(source["head_sha"],Path(obs["file"]).stem)
+    require(ids[obs["panel"]]==source["id"],"replaced assignment")
+    steps=[s for s in job["steps"] if s["name"]=="Exercise servers without external network interfaces"]
+    skipped=(len(steps)==1 and steps[0]["conclusion"]=="skipped" and not obs["ledger_bytes"]
+             and obs["headers"]==obs["ends"]==0)
+    return dict(obs,revision=source["head_sha"],assignments=ids,run=source["id"],job=job["id"],attempt=1,
+                outcome="failure",planned=36,submitted=0 if skipped else None,unstarted=36 if skipped else None,
+                unknown=0 if skipped else 36,qualified=False)
+
+
 def trial(result,folder,job,log):
     run=result["run"]
     [archive]=strict_json(github(f"actions/runs/{run}/artifacts"))["artifacts"]
@@ -110,7 +159,7 @@ def trial(result,folder,job,log):
     obs=dict(run=run,revision=result["revision"],job=job["id"],file=ALLOWED[name],
              attempt=job["run_attempt"],archive=name,outcome=job["conclusion"],id=archive["id"],
              bytes=archive["size_in_bytes"],digest=archive["digest"])
-    if obs["file"] in ("guidance.jsonl","intermediate.jsonl","codex-steps.jsonl"):
+    if obs["file"] in ("guidance.jsonl","intermediate.jsonl","codex-steps.jsonl","codex-greedy.jsonl"):
         original=assignments(result["revision"],Path(obs["file"]).stem)
         require(original[name[-1]]==run,"replacement dispatch")
         obs["assignments"]=original
@@ -140,7 +189,14 @@ def summarize(run,sha,folder):
         log=job_log(dict(run=run,job=job["id"]))
         entry=dict(id=job["id"],outcome=job["conclusion"],facts=facts(log),diagnostics=diagnose(log))
         if kind=="live":
-            entry["trial"]=trial(result,folder,job,log)
+            missing=None
+            if source["conclusion"]=="failure" and re.fullmatch(
+                    r"Disconnected codex-(?:steps|greedy)-[ab] on qwen35-4b",source.get("display_title","")):
+                missing=planner_failure(source,job,log)
+            if missing is None:
+                entry["trial"]=trial(result,folder,job,log)
+            else:
+                entry["unavailable"]=missing
         result["jobs"].append(entry)
     require(result["jobs"],"no jobs found")
     raw=json.dumps(result,indent=2,sort_keys=True,allow_nan=False)+"\n"
