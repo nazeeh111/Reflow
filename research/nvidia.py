@@ -8,6 +8,7 @@ import concurrent.futures as futures
 import contextlib
 from functools import lru_cache
 import http.client
+import io
 import json
 import math
 import os
@@ -141,6 +142,38 @@ def grade(result, job):
     return obj == {"n": job["expected"]} and type(obj["n"]) is int
 
 
+class _DeadlineReader(io.RawIOBase):
+    """Give HTTPResponse an absolute deadline even within a partial SSE line."""
+
+    def __init__(self, connection, deadline):
+        self.connection = connection
+        self.deadline = deadline
+        self.idle_timeout = connection.gettimeout()
+        # A real socket file retains the descriptor when the HTTP peer says
+        # Connection: close. There must be only one buffer above the raw reads.
+        self.raw = connection.makefile("rb", buffering=0)
+
+    def makefile(self, mode):
+        if mode != "rb":
+            raise ValueError("expected a binary response reader")
+        return io.BufferedReader(self)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        remaining = self.deadline - CLOCK()
+        if remaining <= 0:
+            raise TimeoutError()
+        self.connection.settimeout(remaining if self.idle_timeout is None else min(self.idle_timeout, remaining))
+        return self.raw.readinto(buffer)
+
+    def close(self):
+        if not self.closed:
+            self.raw.close()
+        super().close()
+
+
 def request(port, key, job, origin, ready):
     arrived = origin + job["at_ms"] / 1000
     time.sleep(max(0, arrived-CLOCK()))
@@ -149,15 +182,7 @@ def request(port, key, job, origin, ready):
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=job.get("socket_timeout_s",30))
     events, stamps, queued_at, queued_ms = [], [], None, 0.0
     row["dispatch_wait_ms"] = max(0, (CLOCK()-arrived)*1000)
-    alarm = None
     deadline = max(arrived,ready)+job["observation_s"] if "observation_s" in job else None
-    def interrupt_reader(connection):
-        # Only the synthetic client's own socket. Do not await another SSE
-        # event to notice the deadline, even in the middle of a line.
-        try:
-            connection.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
     try:
         if deadline is not None:
             client.timeout=min(client.timeout,deadline-CLOCK())
@@ -169,10 +194,11 @@ def request(port, key, job, origin, ready):
             row["target_ms"] = max(1, int(job["budget_ms"] - row["dispatch_wait_ms"]))
             headers["X-Reflow-Target-Ms"] = str(row["target_ms"])
         client.request("POST", "/v1/chat/completions", json.dumps(job["body"]).encode(), headers)
-        if deadline is not None and client.sock is not None:
-            alarm=threading.Timer(max(0,deadline-CLOCK()),interrupt_reader,args=(client.sock,))
-            alarm.daemon=True
-            alarm.start()
+        if deadline is not None:
+            # Closing a blocked socket from another thread need not wake recv.
+            # Bound every underlying read, including status, headers and framing.
+            client.response_class = lambda sock, *args, **opts: http.client.HTTPResponse(
+                _DeadlineReader(sock, deadline), *args, **opts)
         response = client.getresponse()
         row["http"] = response.status
         if deadline is not None and CLOCK()>=deadline:
@@ -228,8 +254,6 @@ def request(port, key, job, origin, ready):
     except Exception as e:
         row.update(status=type(e).__name__, correct=False)
     finally:
-        if alarm is not None:
-            alarm.cancel()
         if deadline is not None and row["status"]!="complete" and CLOCK()>=deadline:
             row.update(status="TimeoutError",correct=False)
         client.close()

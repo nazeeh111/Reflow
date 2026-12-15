@@ -210,6 +210,88 @@ class Sampling(unittest.TestCase):
             done.set()
             worker.join(7)
 
+    def test_fragmented_reader_keeps_the_original_deadline_without_socket_shutdown(self):
+        import http.client
+        import socket
+        import threading
+        from research import nvidia
+        # Exercise status, headers, incomplete chunk framing and incomplete SSE.
+        response=b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+        starts=(b"HTTP/1.1 200 ", response+b"X-Test: ",
+                response+b"Transfer-Encoding: chunked\r\n\r\n8",
+                response+b"Connection: close\r\n\r\ndata: [DON")
+        job=dict(s.workload(1,False)[0],observation_s=.8)
+        for head in starts:
+            done=threading.Event()
+            entered=threading.Event()
+            client,peer=socket.socketpair()
+            def stalled():
+                with peer:
+                    peer.settimeout(5)
+                    try:
+                        if peer.recv(16384):
+                            peer.sendall(head)
+                            entered.set()
+                            for _ in range(24):
+                                if done.wait(.25):
+                                    return
+                                peer.sendall(b"1")
+                    except OSError:
+                        return
+            worker=threading.Thread(target=stalled,daemon=True)
+            worker.start()
+            try:
+                with (client,patch.object(http.client.HTTPConnection,"connect",lambda conn:setattr(conn,"sock",client)),
+                      patch.object(socket.socket,"shutdown",return_value=None)):
+                    start=nvidia.CLOCK()
+                    row=nvidia.request(0,"test",job,start,start)
+                    self.assertTrue(entered.is_set())
+                    self.assertEqual(row["status"],"TimeoutError")
+                    self.assertFalse(row["correct"])
+                    self.assertGreaterEqual(row["e2e_ms"],750)
+                    self.assertLess(row["e2e_ms"],5000)
+            finally:
+                done.set()
+                worker.join(7)
+            self.assertFalse(worker.is_alive())
+
+    def test_bounded_reader_accepts_complete_http_and_preserves_a_shorter_idle_limit(self):
+        import http.client
+        import socket
+        from research import nvidia
+        job=dict(s.workload(1,False)[0],observation_s=10)
+        events=[dict(choices=[dict(index=0,delta=dict(content=str(job["expected"])),finish_reason=None)]),
+                dict(choices=[dict(index=0,delta={},finish_reason="stop")]),
+                dict(choices=[],usage=dict(prompt_tokens=12,completion_tokens=2,
+                                          prompt_tokens_details=dict(cached_tokens=0)))]
+        body=b"".join(b"data: "+json.dumps(item).encode()+b"\r\n\r\n" for item in events)+b"data: [DONE]\r\n\r\n"
+        for chunked in (False,True):
+            client,peer=socket.socketpair()
+            with (client,peer,patch.object(http.client.HTTPConnection,"connect",lambda conn:setattr(conn,"sock",client))):
+                client.settimeout(3)
+                headers=b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/event-stream\r\n"
+                if chunked:
+                    peer.sendall(headers+b"Transfer-Encoding: chunked\r\n\r\n"+f"{len(body):x}".encode()
+                                 +b"\r\n"+body+b"\r\n0\r\n\r\n")
+                else:
+                    peer.sendall(headers+f"Content-Length: {len(body)}\r\n\r\n".encode()+body)
+                start=nvidia.CLOCK()
+                row=nvidia.request(0,"test",job,start,start)
+                self.assertEqual((row["status"],row["correct"],row["input_tokens"],row["output_tokens"]),
+                                 ("complete",True,12,2))
+        client,peer=socket.socketpair()
+        with client,peer,nvidia._DeadlineReader(client,nvidia.CLOCK()+20) as reader:
+            peer.sendall(b"ab")
+            self.assertEqual(reader.readinto(bytearray(2)),2)
+            self.assertTrue(0<client.gettimeout()<=20)
+        client,peer=socket.socketpair()
+        with client,peer:
+            client.settimeout(3)
+            with nvidia._DeadlineReader(client,nvidia.CLOCK()+20) as reader:
+                peer.sendall(b"a")
+                self.assertEqual(reader.readinto(bytearray(2)),1)
+                self.assertEqual(client.gettimeout(),3)
+
     def test_otherwise_positive_comparison_needs_prepared_workers_and_actual_capacity(self):
         panels=[report(),report(14)]
         for data in panels:
