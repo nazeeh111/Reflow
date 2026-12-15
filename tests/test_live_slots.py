@@ -50,6 +50,13 @@ class LiveSlots(unittest.TestCase):
         self.assertEqual(live.file_hash(ledger),"50b3e075f4d658e80e21da1a3c1650857757d2ea019626f35bd69289f5d71cb3")
         header,stop=map(live.strict_json,ledger.read_bytes().splitlines())
         self.assertEqual(stop,dict(exception="TimeoutError",stopped=0,unscored=45))
+        frames=ledger.with_name("live-slots-startup-frames.json")
+        self.assertEqual(live.file_hash(frames),"ed24aed1d12dc3d672faff979a9b6080cfc2b41fe8e483d50fc86ea58b45d123")
+        trace=live.strict_json(frames.read_bytes())
+        self.assertEqual(trace["record_sha256"],live.file_hash(ledger))
+        self.assertEqual(trace["selected_source_frames"][-2:],
+                         [["live_slots.py",187,"exercise"],["portable_routes.py",39,"read"]])
+        self.assertIsNone(trace["measured_wait_s"])
         self.assertEqual(header["configuration"]["seconds"],live.SPEC["seconds"])
         self.assertEqual(live.SPEC["seconds"],90)
         pipe=live.SlotStream(SimpleNamespace(stdout=1))
@@ -70,6 +77,7 @@ class LiveSlots(unittest.TestCase):
         self.assertIsNone(SENSITIVE.search(file.read_text(encoding="ascii")))
         rows=list(map(live.strict_json,file.read_bytes().splitlines()))
         self.assertEqual(len(rows),16)
+        self.assertEqual(sum(r["ready_s"]>180 for r in rows[1:]),6)
         self.assertEqual(rows[0]["configuration"],live.SPEC)
         self.assertEqual(rows[0]["plan"],live.identity(list(live.plan())))
         self.assertEqual(rows[0]["inputs"]["probe"],"7ff8ed5e0de34bceec4a1bf8d338b6ca47669f327e11655b82b224702ea230cc")
@@ -172,3 +180,70 @@ class LiveSlots(unittest.TestCase):
                      dict(choices=[dict(finish_reason="stop")])):
             with self.assertRaises(ValueError):
                 live.partial(stop)
+
+    def test_replay_all_measured_apple_slots_separately(self):
+        from collections import Counter
+        from pathlib import Path
+        from tools.report import SENSITIVE
+        root=Path(__file__).resolve().parents[1]/"evidence/mac/native"
+        digests={
+            "live-slots.jsonl":"2107c9026048909c4f8e2d25d575e8443c1ed7fe7e2eace731b5f72f3e0be4e1",
+            "live-slots-summary.json":"f617e4e979e694b7209cfece8a84b22faca32d2af4c07ce7ead5b04760f2265c",
+            "live-slots-link.json":"335644f60be9cd67e4a47239fad826fa32629148c50ce9d8b1d93e715be91c5f",
+        }
+        for name,wanted in digests.items():
+            self.assertEqual(live.file_hash(root/name),wanted)
+            self.assertIsNone(SENSITIVE.search((root/name).read_text(encoding="ascii")))
+        rows=list(map(live.strict_json,(root/"live-slots.jsonl").read_bytes().splitlines()))
+        report=live.grade(rows)
+        self.assertEqual(report,live.strict_json((root/"live-slots-summary.json").read_bytes()))
+        self.assertFalse(report["speedup"] or report["measured_gpu"])
+        link=live.strict_json((root/"live-slots-link.json").read_bytes())
+        prior=live.strict_json((root/"route-link.json").read_bytes())
+        self.assertEqual((link["archives"],link["inputs"]),(prior["archives"],prior["inputs"]))
+        self.assertEqual(link["binary"],rows[0]["inputs"]["probe"])
+        self.assertEqual(link["cpp"],rows[0]["inputs"]["cpp"])
+        self.assertEqual(len(link["archives"]),14)
+        self.assertEqual(len(rows),29)
+        cases=Counter()
+        matches=late=correct=0
+        on_time=Counter()
+        for name in ("routes","suite-default","suite-plain"):
+            plan=live.strict_json((root/(name+".jsonl")).read_bytes().splitlines()[0])["plan"]
+            self.assertEqual(plan["ram_needed"],2166807264)
+            self.assertEqual(plan["ram_needed"]+plan["workload"]["reserve"],3240549088)
+        for start in range(1,28,3):
+            group={r["case"]["kind"]:r for r in rows[start:start+3]}
+            active=group["live"]
+            cases[active["case"]["stop"]]+=1
+            first,second,cancel,release,resume,*finish=active["events"]
+            _,keep,after=active["answers"]
+            self.assertGreaterEqual(after["end_s"]-keep["arrival_s"],128.60)
+            self.assertEqual([first[0],second[0]],["launch","launch"])
+            self.assertNotEqual(first[1],second[1])
+            self.assertEqual(cancel,["cancel",None,first[2]])
+            self.assertEqual(release,["release",first[1],first[2]])
+            self.assertEqual(resume[:2],["launch",first[1]])
+            self.assertNotIn(resume[2],(first[2],second[2]))
+            self.assertCountEqual(finish,[["release",*resume[1:]],["release",*second[1:]]])
+            both=True
+            for answer in active["answers"][1:]:
+                [reference]=group[answer["role"]]["answers"]
+                self.assertEqual(reference["request"],answer["request"])
+                both &= bool(reference.get("answer") and reference.get("answer")==answer.get("answer"))
+                late += answer["end_s"]-answer["arrival_s"]>90
+                late += reference["end_s"]>90
+                if answer["end_s"]-answer["arrival_s"]<=90:
+                    on_time[answer["role"]]+=1
+                if reference["end_s"]<=90:
+                    on_time["reference"]+=1
+                correct += answer["correct"]+reference["correct"]
+            matches+=both
+        self.assertEqual(cases,{"chat":3,"messages":3,"responses":3})
+        self.assertEqual(on_time,{"after":2,"reference":1})
+        self.assertEqual(matches,report["verified"])
+        self.assertEqual(report["counts"]["timely"],sum(on_time.values()))
+        self.assertEqual(late,report["counts"]["late"])
+        self.assertEqual(correct,report["counts"]["correct"])
+        self.assertEqual(report["responses"],36)
+        self.assertEqual(report["interruptions"],9)

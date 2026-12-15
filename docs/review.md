@@ -291,3 +291,15 @@ A fresh AI reviewer independently reproduced the [72 application outcomes](plann
 The reviewer also found missing evidence for decoding and dispatch timing. The [source trace and timestamps](planner-steps.md#what-the-decoding-check-found) show that the client omitted the sampling options and the pinned engine defaults to sampling. Both dispatch numbers were preserved before grading, with the limitations of local timestamps stated. The result remains a record of ordinary application behavior. It fails the requested greedy condition and does not support changing prefill or claiming a serving gain.
 
 Review packet `40b2d7839d6a55c4b4947141c0d1dc5ccba132b245a0e2d3987b415a23030e69` and checked revision `77622d09186fdb7a090f27724bfd6d93cab36b6f8b629262402e8f8b13b38ebb`.
+
+## Controlled decoding and live-slot checks
+
+Two fresh AI reviews used independent, fixed copies of the requirements, source and evidence. Neither represents a human audit.
+
+- Before the [explicit decoding study](../research/GREEDY.md), the reviewer found an accidental dependency on a second executable after a cache miss, missing start-failure accounting and a case where serial calls exceeded their task window. The [repair and tests](../tests/test_greedy.py) exercise the single-worker path, retain the successful sibling when one job has no ledger and reject two 50-second worker intervals inside 89 seconds. The diagnostic records which settings were present at ingress and preserves live tool history in the requests. The study has no effect on installed clients.
+- The [native handler recount](native-api.md#can-a-cancelled-slot-be-reused-while-another-request-is-live) confirmed nine logical slot reuses, 36 correct replies and three credits. The reviewer identified delayed survivor reads, a separate host reserve and a faster repeat that lost credit on timer coverage. We checked all three against the recording and source. The startup error now links to [selected traceback locations](../evidence/mac/native/live-slots-startup-frames.json). The observed matches cannot establish numerical equivalence or physical memory release.
+
+| Review | Initial packet | Resolved packet |
+| --- | --- | --- |
+| Planner design | `6cb0c179773792cf273cf8819a2c027c16b3f280a14eeb22104ba7ec85cdfd4e` | `6e80d81d3b7ca1471f79c63e41498bf5f61b81e119e62bca57f722ec79603fab` |
+| Apple slot and reuse records | `9838319d42e17388cc8022da6dd1f9f5726ed5a1644894734ece09b6c613ab07` | `2a7420d1d249fa2cc6b579287f32a0779d166293af81cc95f9a7b4570c38a438` |

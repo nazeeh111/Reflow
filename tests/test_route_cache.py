@@ -73,6 +73,23 @@ class RouteCache(unittest.TestCase):
         self.assertEqual(summary["repeated"]["plain"]["lost_credit"],1)
         self.assertFalse(summary["measured_gpu"] or summary["serving_gain"] or summary["change_default"])
 
+    def test_faster_chat_repeat_lost_credit_on_coverage(self):
+        rows=list(map(cache.strict_json,(DATA/"route-cache.jsonl").read_bytes().splitlines()))
+        off,on=rows[2:4]
+        self.assertEqual([r["case"]["reuse"] for r in (off,on)],[False,True])
+        self.assertEqual(on["case"],dict(off["case"],reuse=True))
+        self.assertEqual(on["case"]["api"],"chat")
+        self.assertTrue(all(r["answers"][1]["correct"] for r in (off,on)))
+        self.assertLess(on["answers"][1]["elapsed_s"],off["answers"][1]["elapsed_s"])
+        self.assertLess(off["answers"][1]["elapsed_s"],90)
+        for row in (off,on):
+            wake=row["wake_ms"]
+            self.assertLess(wake["p99"],50)
+            gap=abs(row["wall_s"]*1000-50*wake["n"]-row["wake_sum_ms"])
+            self.assertEqual(gap>50+wake["max"],row is on)
+        self.assertGreater(rows[18]["answers"][1]["elapsed_s"],90)
+        self.assertLess(rows[19]["answers"][1]["elapsed_s"],90)
+
     def test_native_diagnostic_timing_and_prompt_counts(self):
         rows, observed = old()
         self.assertEqual(cache.route_order.review(rows)["offers"], 36)

@@ -225,6 +225,9 @@ def native_calls(root):
 
 
 HANDLER_FILES = {
+    "live-slots.jsonl": "2107c9026048909c4f8e2d25d575e8443c1ed7fe7e2eace731b5f72f3e0be4e1",
+    "live-slots-summary.json": "f617e4e979e694b7209cfece8a84b22faca32d2af4c07ce7ead5b04760f2265c",
+    "live-slots-link.json": "335644f60be9cd67e4a47239fad826fa32629148c50ce9d8b1d93e715be91c5f",
     "route-cache.jsonl": "022578d774d69d4790548ec9098239efe5af356bada4f37755f6fdbce78c7494",
     "route-cache-summary.json": "d76e84a115e749153b729c45e83c5b8ecbec11da62c29f0bd2485df0c69cf865",
 }

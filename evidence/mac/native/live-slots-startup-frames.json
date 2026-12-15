@@ -1,0 +1,25 @@
+{
+  "configured_wait_s": 180,
+  "exception": "TimeoutError",
+  "measured_wait_s": null,
+  "phase": "readiness",
+  "record_sha256": "50b3e075f4d658e80e21da1a3c1650857757d2ea019626f35bd69289f5d71cb3",
+  "revision": "2af617d406b611ac8c9a3b6e233419dd76a5708c",
+  "selected_source_frames": [
+    [
+      "live_slots.py",
+      225,
+      "collect"
+    ],
+    [
+      "live_slots.py",
+      187,
+      "exercise"
+    ],
+    [
+      "portable_routes.py",
+      39,
+      "read"
+    ]
+  ]
+}

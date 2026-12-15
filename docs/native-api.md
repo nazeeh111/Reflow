@@ -18,7 +18,7 @@ Each run made 54 requests in three rounds. It checked exact text, a JSON integer
 | [Default again](../evidence/mac/native/suite-default.jsonl) | 35 | 9 | 4.14 | 1,689.22 | 5.56 |
 | [Without repacking](../evidence/mac/native/suite-plain.jsonl) | 36 | 9 | 5.95 | 1,486.75 | 6.04 |
 
-The two default runs failed their first Messages tools check with status 200. Those rows preserve the exception class only. The separate diagnostics below retained the actual call counts and arguments. The first recorder also failed to remove an empty temporary directory after writing all observations. The [revised recorder](../research/portable_routes.py) uses a temporary file. The 2,166,807,264-byte RAM estimate included a 1 GiB reserve. The child peaks exclude the rest of the host. An idle process or a single active request cannot validate a two-client capacity prediction.
+The two default runs failed their first Messages tools check with status 200. Those rows preserve the exception class only. The separate diagnostics below retained the actual call counts and arguments. The first recorder also failed to remove an empty temporary directory after writing all observations. The [revised recorder](../research/portable_routes.py) uses a temporary file. The planner estimated 2,166,807,264 bytes for the workload. It [adds the 1 GiB reserve separately](../reflow/plan.py), requiring 3,240,549,088 available bytes. The child peaks exclude the rest of the host. An idle process or a single active request cannot validate a two-client capacity prediction.
 
 ## Isolate a repeat
 
@@ -73,13 +73,38 @@ Each row covers nine fresh launches, three per API. Every process received the s
 | Disabled | Off | 9 | 9 | 8 | 10 | 308.26 |
 | Disabled | On | 9 | 9 | 5 | 11 | 669.66 |
 
-Every stream finished. All 27 wrong answers omitted the second lookup. On default settings all nine repeated requests recovered that lookup with reuse enabled. With weight repacking disabled, repeat correctness was unchanged and reuse gained one timely repeat while losing another. There was one distinct question. The result does not show that cached state is always correct, and cannot predict performance on new questions.
+Every stream finished. All 27 wrong answers omitted the second lookup. On default settings all nine repeated requests recovered that lookup with reuse enabled. With weight repacking disabled, every repeat was correct. In [the paired records](../evidence/mac/native/route-cache.jsonl), one Messages repeat went from 94.62 s to 47.74 s and earned credit. A Chat Completions repeat also got faster, from 54.39 s to 36.77 s. It lost credit because the recorded waits left 143.25 ms unaccounted for, above the 122.46 ms allowance. Aggregate timing cannot distinguish an individual gap from accumulated measurement overhead. There was one distinct question. The result does not show that cached state is always correct, and cannot predict performance on new questions.
 
-On this busy M4, readiness ranged from 9.94 to 170.23 seconds. Peak child RSS was 1,690.17 MiB. The largest process p99 host wake delay was 34.88 ms. Ten launches failed the check that summed timer intervals covered the measured run. Their 20 replies remain in the totals and earn zero credit. Of 72 replies, 45 were correct, 41 were late and 18 earned credit. Host load and the one-question design rule out a serving speed claim. The [lost first answer on a new question](#isolate-a-repeat) remains a reason to keep the original default.
+On this busy M4, readiness ranged from 9.94 to 170.23 seconds. Peak child RSS was 1,690.17 MiB. The largest process p99 host wake delay was 34.88 ms. Ten launches failed the check that summed timer intervals covered the measured run. Their 20 replies remain in the totals and earn zero credit. Of 72 replies, 45 were correct, 41 were late and 18 earned credit. Host load and the one-question design rule out a serving speed claim. The [lost first answer on a new question](#test-36-new-questions) remains a reason to keep the original default.
 
 [All 36 launches](../evidence/mac/native/route-cache.jsonl) · [Recomputed totals](../evidence/mac/native/route-cache-summary.json) · [Probe identity](../evidence/mac/native/route-link.json)
 
 ```sh
 python3 -m research.route_cache evidence/mac/native/route-cache.jsonl
 python3 -m unittest tests.test_route_cache
+```
+
+## Can a cancelled slot be reused while another request is live?
+
+**All nine cancellations released the intended slot. The replacement acquired it while the other request was still running. All nine surviving streams and nine replacements matched their fresh references on decoded text and calls. Of 36 replies including references, 36 were correct and 3 met the deadline and resource rules.** The combined check failed because it also requires all 36 replies to earn credit. These are logical slot and answer checks. No physical memory return or GPU behavior was measured.
+
+The [first run timed out](../evidence/mac/native/live-slots-startup.jsonl) while waiting for readiness. The [selected traceback frames](../evidence/mac/native/live-slots-startup-frames.json) identify the wait. Its exact duration was unrecorded. Another [interrupted run](../evidence/mac/native/live-slots-interrupted.jsonl) recorded five of nine groups and no final identity check. Both remain separate. The [full recovery](../evidence/mac/native/live-slots.jsonl) used a fresh checkout of [c028e5f](https://github.com/nazeeh111/Reflow/commit/c028e5fe3e040e134c7df4f9a8a1396aff08f0ae), the same [linked executable](../evidence/mac/native/live-slots-link.json) as the interrupted run and all 27 launches in the [specified order](../research/LIVE_SLOTS.md). The final binary and weight check passed.
+
+The native Apple M4 CPU test used Qwen3 0.6B Q4_K_M, two 4,096-token slots and prefill 512. Metal was disabled. It called the llama.cpp server handlers directly. Every group closed a visible stream after the second stream had also emitted text. Engine logs establish which request occupied each slot. Each API took the interrupted position three times. The 45 operations include nine deliberate interruptions, excluded from the productive denominator. The same short prompts were repeated. This diagnostic cannot establish correctness on unseen tasks or equality of all logits.
+
+| Reply | Count | p50 s | p95 s | p99 s |
+| --- | ---: | ---: | ---: | ---: |
+| Surviving stream | 9 | 301.26 | 347.95 | 347.95 |
+| Replacement | 9 | 157.36 | 191.17 | 191.17 |
+| Fresh reference including startup | 18 | 171.98 | 297.96 | 297.96 |
+
+The 90 s budget starts at submission for both live replies. Reference timing starts at process launch. The three credits came from one fresh reference (86.58 s) and two replacements (74.27 and 87.05 s). The [client](../research/live_slots.py) read the replacement to completion before resuming the surviving stream. By then at least 128.60 s had elapsed since that stream was submitted in every group. No survivor could earn credit under this reading order. The end times include the client delay. They cannot isolate inference latency.
+
+Nearest-rank p95 and p99 are maxima in these small groups. 33 replies were late. 30 of 36 had eligible resource windows. An answer can be both late and ineligible. Across the 27 process windows, the highest p99 host timer overshoot was 23.73 ms. The cumulative child RSS high-water mark was 1,655.00 MiB against a 2,048 MiB limit. The forecast was 2,066.43 MiB before the separate reserve. This short workload left most context space unused. Four process windows failed the timer coverage check despite passing p99. All six affected replies were already late. Host load varied throughout. Process lifetimes summed to 7,576.26 s, giving 0.00475 replies/s and 0.00040 credited replies/s for this test.
+
+[Recomputed summary](../evidence/mac/native/live-slots-summary.json) · [Independent recount in the test suite](../tests/test_live_slots.py)
+
+```sh
+python3 -m research.live_slots evidence/mac/native/live-slots.jsonl
+python3 -m unittest tests.test_live_slots
 ```

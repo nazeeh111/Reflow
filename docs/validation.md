@@ -10,6 +10,7 @@ The Linux serving comparisons use four logical CPUs per hosted runner. Compare s
 
 | Experiment | What changed | Decision |
 | --- | --- | --- |
+| [Live slot reuse on the M4](native-api.md#can-a-cancelled-slot-be-reused-while-another-request-is-live) | All nine interrupted slots were reused before a survivor finished. The client read each replacement first. Of 36 correct answers, three qualified. | Logical reuse observed. No latency or physical memory claim. |
 | [72 disconnected planner submissions](planner-steps.md) | The 512-token step gained one timely answer on B and lost five correct answers on A. Every submission on A was late. | Keep 256. |
 | [Three installed packages](qualification.md#three-platform-rehearsal-after-the-linux-instruction-change) | All three completed 108 checks each. Desktop plain arithmetic was 0/9. Structured arithmetic was 9/9. | Keep API and calibration scores separate. |
 | [Prompt reuse on the Apple M4](native-api.md#does-reuse-explain-the-second-answer) | With default weight packing, nine repeats recovered a missing lookup with reuse on and none did with it off. | One known question cannot establish a speedup. |

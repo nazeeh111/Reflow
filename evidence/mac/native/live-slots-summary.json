@@ -1,0 +1,118 @@
+{
+  "all_pass": false,
+  "counts": {
+    "correct": 36,
+    "eligible": 30,
+    "incomplete": 0,
+    "late": 33,
+    "timely": 3
+  },
+  "groups": [
+    {
+      "after": true,
+      "api": "chat",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 0
+    },
+    {
+      "after": true,
+      "api": "responses",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 0
+    },
+    {
+      "after": true,
+      "api": "messages",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 0
+    },
+    {
+      "after": true,
+      "api": "responses",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 1
+    },
+    {
+      "after": true,
+      "api": "messages",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 1
+    },
+    {
+      "after": true,
+      "api": "chat",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 1
+    },
+    {
+      "after": true,
+      "api": "messages",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 2
+    },
+    {
+      "after": true,
+      "api": "chat",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 2
+    },
+    {
+      "after": true,
+      "api": "responses",
+      "keep": true,
+      "overlap": true,
+      "reused": true,
+      "round": 2
+    }
+  ],
+  "interruptions": 9,
+  "latency_s": {
+    "after": {
+      "max": 191.17438587499964,
+      "min": 74.27004691700006,
+      "n": 9,
+      "p50": 157.3594081249994,
+      "p95": 191.17438587499964,
+      "p99": 191.17438587499964
+    },
+    "keep": {
+      "max": 347.9523452090002,
+      "min": 161.47065320800004,
+      "n": 9,
+      "p50": 301.2555461249999,
+      "p95": 347.9523452090002,
+      "p99": 347.9523452090002
+    },
+    "reference": {
+      "max": 297.95548875000077,
+      "min": 86.57964820900003,
+      "n": 18,
+      "p50": 171.98026958400033,
+      "p95": 297.95548875000077,
+      "p99": 297.95548875000077
+    }
+  },
+  "measured_gpu": false,
+  "operations": 45,
+  "peak_child": 1735393280,
+  "peak_within_forecast": true,
+  "responses": 36,
+  "speedup": false,
+  "verified": 9
+}
