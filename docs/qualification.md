@@ -135,3 +135,43 @@ The [entry rehearsal](https://github.com/nazeeh111/Reflow/actions/runs/494733658
 | [macOS](https://github.com/nazeeh111/Reflow/actions/runs/49473365886/job/152298954716) | Application bundle executable named by Info.plist | Local import, external networking available |
 
 The Linux job brought up only loopback in a new network namespace after fetching and importing the file. The macOS and Windows checks cannot independently establish network isolation. The Unix tests executed the commands that launch the desktop. Finder and Linux menu clicks were outside the test. The separate desktop driver exercised the controls, import identity, calibration, profile reversal and shutdown.
+
+## What happened on 8abc6ef?
+
+**The installers passed. The 4B model failed both agent reliability checks.** The [candidate](https://github.com/nazeeh111/Reflow/commit/8abc6efc63058e5849f6961e59151d1c9971939e) reached staging before a [README update](https://github.com/nazeeh111/Reflow/commit/4d972ca54a5f6173ec385ea513500952dba19e57) changed a packaged file. These are first attempts on that earlier source. Keep them separate from the actual release checks.
+
+[Build](https://github.com/nazeeh111/Reflow/actions/runs/49522781359) · [Installation](https://github.com/nazeeh111/Reflow/actions/runs/49524889467) · [Reconstructed installation receipts](https://github.com/nazeeh111/Reflow/tree/0e5f4623905bb15e9894b5e14a4777c488f89e0c/evidence/reconciled) · [Agent records and receipts](https://github.com/nazeeh111/Reflow/tree/67d07c399ca7a903ace4c1ea60e356ad2e3a2cc7/evidence/reconciled)
+
+Each native build passed 544 tests. The three systems installed packages with the same SHA-256 digests and per-file inventories as the builds. Each system passed three rounds on each of three worker and model routes. Across 324 checks, 81 verified cancellation and an unchanged follow-up. Separate controls covered nine interrupted prefills and nine interrupted decodes on Magnitude. Each installed CLI and desktop passed another 12 checks with a local 0.6B import. All nine plain calibration replies had unexpected text. All nine structured replies passed. Linux enforced loopback after preparation. The macOS and Windows local-file checks retained network access.
+
+### Disconnected Codex outcomes
+
+All four Linux jobs used only loopback, with the same Codex, Qwen3.5 4B Q4_K_M and worker digests. They ran the real CLI. The file tasks used three new inputs. All 36 protocol probes in these jobs passed, including nine cancellations. Only the first file task returned the exact answer with the required read evidence. The second reply contained the ticket but failed the exact check. The third command mentioned `counts.txt`. Its output contained neither required value. The three-consecutive-pass rule failed.
+
+| File record | Four logical CPUs available | Successful commands | Completed Responses calls | Read verified | Correct | Seconds |
+| --- | --- | ---: | ---: | --- | --- | ---: |
+| [1](https://github.com/nazeeh111/Reflow/blob/67d07c399ca7a903ace4c1ea60e356ad2e3a2cc7/evidence/reconciled/job-152466743831.jsonl) | Xeon 6975P-C | 1 | 2 | Yes | Yes | 17.39 |
+| [2](https://github.com/nazeeh111/Reflow/blob/67d07c399ca7a903ace4c1ea60e356ad2e3a2cc7/evidence/reconciled/job-152467792864.jsonl) | EPYC 7763 | 8 | 9 | Yes | No | 158.56 |
+| [3](https://github.com/nazeeh111/Reflow/blob/67d07c399ca7a903ace4c1ea60e356ad2e3a2cc7/evidence/reconciled/job-152468139292.jsonl) | EPYC 9V74 | 1 | 2 | No | No | 44.05 |
+
+In the [project job](https://github.com/nazeeh111/Reflow/blob/67d07c399ca7a903ace4c1ea60e356ad2e3a2cc7/evidence/reconciled/job-152468361844.jsonl), Codex ran the real memory planner on a read-only copy of 14 source files. The Xeon 6975P-C worker was ready in 182.64 seconds with one serving slot and 32,768 context tokens. The questions asked about the 0.8B model. All six Responses calls completed. Each command succeeded and returned the expected KV byte count. The third stripped reply had the SHA-256 of `0`. Two correct, timely answers failed the three-question requirement. The records cannot isolate the reason for the incorrect replies.
+
+| Context | Requested slots | Planner KV bytes | Correct answer | Task / budget, s |
+| ---: | ---: | ---: | --- | ---: |
+| 4,770 | 1 | 59,768,832 | Yes | 27.95 / 90 |
+| 6,281 | 2 | 157,286,400 | Yes | 27.29 / 60 |
+| 3,217 | 4 | 163,577,856 | No | 19.59 / 60 |
+
+### Mixed replay from a separate GitHub clone
+
+The [first fixed-seed recording](../evidence/mac/preview-mixed.jsonl) used the [CPU probe](REPLAY.md#numerical-cpu-probe) with three integrity rounds. All 33 prediction records matched fresh processes in this Rosetta build. Each interrupted decode cleared seven positions and each partial prefill cleared two. Every subsequent start had zero stale hits. The [native Apple CPU study](native-arm.md) limits how far these results generalize.
+
+Under heavy host load all ten arrivals missed their deadlines. Two answers were correct in each phase. The cold phase rejected one request and took 229.29 s. The warm phase rejected two and took 221.55 s. Rejections remain in the denominator. Neither a serving gain nor GPU behavior can be inferred from this replay.
+
+```sh
+python3 -m research.analyze evidence/mac/preview-mixed.jsonl
+```
+
+### Verifying another build
+
+For a changed source revision, take the first three independent file jobs and one project job on that revision at the same settings. Keep all attempts and identify every tested SHA. Do not pool revisions or replace failures. A file reliability claim requires all three successes. A project pass requires all three credits. The installer checks exercise the 0.6B and 0.8B routes separately.

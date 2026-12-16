@@ -339,3 +339,9 @@ A fresh AI reviewer reconstructed the [two-turn study](planner-matched.md), incl
 The reviewer found that every warm first-call cache hit came on the third question in a launch. We [checked](../tests/test_planner_study.py) all such positions in both jobs. The task always asked about four slots. Its position and preceding inputs prevent attributing the timing difference to cache reuse alone. We also verified the clock and memory boundaries against the source. The report now includes request parsing in the queue clock, inventory hashing in total wall time and the controller, client and tools in peak RSS. No model or scheduler change followed.
 
 Review packet `ed666bdbeb2123f7e4feb05a40c79c984fa6112307b8abefb76b5c9a44df1ba6` and checked revision `6108f6f656d9c792ace5fa15a2ce58050e17a6ba7b21363d5de681f36e578da5`.
+
+## Agent checks for the staged 8abc6ef packages
+
+A separate AI reviewer matched all four [first-attempt records](qualification.md#what-happened-on-8abc6ef) with their job receipts. The reviewer reproduced the planner questions, command and reply digests and the two failed reliability criteria. The review covered seven of the fourteen source modules. A separate Git tree comparison checked all fourteen. The reviewer flagged fixture output in the agent logs. The installer digest checks use the native build and actual installation receipts. We kept the three missed agent answers in the release history.
+
+Review packet `e7abed5bc1cb91ff0c1d16918a36af95c30167d439f0105ff6c665d8c8583932` and checked revision `96bf4e22806a81538d32bbfb528553e273d042ef625ee9186fcba3c36b8130ae`.
