@@ -6,13 +6,13 @@ Reflow combines a desktop, a headless CLI and an authenticated server around [Ma
 
 **0.1.0 preview** · Apache-2.0 · Python 3.11+ · No hosted inference, accounts or usage reporting. Model licenses are separate.
 
-[Download the preview](https://github.com/nazeeh111/Reflow/releases/tag/v0.1.0) · [Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Trace a request](docs/trace.md) · [Codex and CPU results](docs/validation.md) · [Replay](docs/REPLAY.md) · [Independent review](docs/review.md) · [Simulation](docs/simulation.md) · [Raw observations](evidence/README.md)
+No prebuilt release is published yet. [Run from source](https://github.com/nazeeh111/Reflow/blob/main/README.md#check-fit-offline) · [Install on macOS, Windows or Linux](docs/INSTALL.md) · [Build from source](runtime/README.md) · [Trace a request](docs/trace.md) · [Codex and CPU results](docs/validation.md) · [Replay](docs/REPLAY.md) · [Independent review](docs/review.md) · [Simulation](docs/simulation.md) · [Raw observations](evidence/README.md)
 
 No repeatable increase in correct tasks by deadline over Magnitude has been established. On two CPU hosts, the first JSON and tool-argument delta events arrived earlier with the stock trace exporter disabled. The first selected comparison lost a correct answer. Three runs from one revision passed all 36 API checks. Codex solved two of the three file tasks. Consumer NVIDIA results are unverified.
 
 For the disconnected planner task, [normal client settings](docs/planner-steps.md) produced 61 correct answers and 33 deadline credits in 72 attempts. A [separate test with explicit decoding](docs/planner-greedy.md) produced 72 correct answers and 63 deadline credits in 72 attempts. The hosts and questions changed between studies. The results cannot isolate the effect of decoding. A [third study](docs/planner-matched.md) matched both model requests within each pair. All 72 answers were correct. Intel earned all 18 deadline credits at each prefill setting. AMD earned none. Reflow keeps the 256-token default.
 
-The [separate simulation](docs/simulation.md) tests what happens when graph capture competes with the KV pool. Under tight modeled capacity, smaller prefill chunks preserved more timely completions than surrendering a 336 MiB slab. Open [the results download](https://github.com/nazeeh111/Reflow/releases/download/v0.1.0/RESULTS.html) or `evidence/simulation/results.html` from a clone to inspect all six scenarios offline. The scheduler remains unchanged.
+The [separate simulation](docs/simulation.md) tests what happens when graph capture competes with the KV pool. Under tight modeled capacity, smaller prefill chunks preserved more timely completions than surrendering a 336 MiB slab. Open [evidence/simulation/results.html](https://github.com/nazeeh111/Reflow/blob/main/evidence/simulation/results.html) on main, or the same path from a clone, to inspect all six scenarios offline. The scheduler remains unchanged.
 
 ## Check fit offline
 
