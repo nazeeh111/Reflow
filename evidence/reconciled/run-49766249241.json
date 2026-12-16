@@ -1,0 +1,50 @@
+{
+  "jobs": [
+    {
+      "diagnostics": [
+        "Ran 32 tests in 1.434s",
+        "OK",
+        "Ran 544 tests in 55.962s",
+        "OK"
+      ],
+      "facts": [
+        "Ran 32 tests in 1.434s",
+        "OK",
+        "5ed7d6ad9510b177ead7c645260c035dc80210c69ffb7944eff0f4adb91a9a0b  CHECKS.json",
+        "d0ae9bd9e237a0b1e31a1c086e2ccbf89c60415fbca66e9e33c19fdd70539faf  RESULTS.html",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-linux-amd64.deb",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-macos.pkg",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Reflow-0.1.0-native-windows.zip",
+        "5a84b79716842f146f7533d890cc7308cad7b21abdc29c1852c6b3bb8ad66672  SOURCE.txt",
+        "Installed interruption 0 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 0 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 1 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 prefill {'prefill': 256, 'prompt': 800} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Installed interruption 2 decode {'visible_chunks': 2} {'sha256': 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'completion_tokens': 4, 'prompt_tokens': 25}",
+        "Ran 544 tests in 55.962s",
+        "OK"
+      ],
+      "id": 153313334191,
+      "outcome": "success",
+      "trial": {
+        "archive": "disconnected-qwen35-4b-smoke",
+        "attempt": 1,
+        "bytes": 3382,
+        "digest": "sha256:a31dbf8c10f2f8d7000b6679a32cea55bc964dcc11503761675416d84248d214",
+        "file": "observations.jsonl",
+        "id": 16983383688,
+        "job": 153313334191,
+        "outcome": "success",
+        "records": 19,
+        "revision": "55a51542f4322389948d91d565a8b9888f413af9",
+        "run": 49766249241,
+        "sha256": "93064c209bc02a5ec45cdd1de10336fd96dfe5f7a5927341de3a35934f422f3e"
+      }
+    }
+  ],
+  "outcome": "success",
+  "revision": "55a51542f4322389948d91d565a8b9888f413af9",
+  "run": 49766249241,
+  "workflow": "live"
+}
