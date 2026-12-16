@@ -1,0 +1,25 @@
+{
+  "build": 49765854240,
+  "payloads": {
+    "linux": {
+      "asset": "Reflow-0.1.0-native-linux-amd64.deb",
+      "digest": "994d5c56638401c51bad1065a94d84c17fd7cfa40772a7ede1e6d338e0627acd",
+      "files": 112,
+      "sha256": "536b5be20236a1a5fd7527e69fcf3d6e64f1f9310c5ca9e310a6d4f7de66185e"
+    },
+    "macos": {
+      "asset": "Reflow-0.1.0-native-macos.pkg",
+      "digest": "9f021442bdf3680e10586782881176a11a3ae0245a1809d55136a8a39724ffbd",
+      "files": 111,
+      "sha256": "798f1d80aa905dbbabb7842440534ab94c55c4d80bf2e6047d2cdef2f70b8189"
+    },
+    "windows": {
+      "asset": "Reflow-0.1.0-native-windows.zip",
+      "digest": "96e940c91624362847780eef10287504e446df0eefc34254e9ab6914b9c12e8d",
+      "files": 114,
+      "sha256": "a39e64225253a74ef5a937c2078fe2c4736e1cf252f14ac3022def466d5f59b8"
+    }
+  },
+  "source": "55a51542f4322389948d91d565a8b9888f413af9",
+  "verification": 49800536061
+}

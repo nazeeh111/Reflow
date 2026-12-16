@@ -1,0 +1,30 @@
+{
+  "build": 49765854240,
+  "build_review": 49766961429,
+  "payloads": [
+    {
+      "build_job": 153311970716,
+      "digest": "994d5c56638401c51bad1065a94d84c17fd7cfa40772a7ede1e6d338e0627acd",
+      "files": 112,
+      "platform": "linux",
+      "verification_job": 153431886271
+    },
+    {
+      "build_job": 153311970625,
+      "digest": "9f021442bdf3680e10586782881176a11a3ae0245a1809d55136a8a39724ffbd",
+      "files": 111,
+      "platform": "macos",
+      "verification_job": 153431885955
+    },
+    {
+      "build_job": 153311970173,
+      "digest": "96e940c91624362847780eef10287504e446df0eefc34254e9ab6914b9c12e8d",
+      "files": 114,
+      "platform": "windows",
+      "verification_job": 153431886131
+    }
+  ],
+  "source": "55a51542f4322389948d91d565a8b9888f413af9",
+  "verification": 49800536061,
+  "verification_review": 49802746735
+}
